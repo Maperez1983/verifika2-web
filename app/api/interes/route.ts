@@ -50,6 +50,7 @@ export async function POST(request: Request) {
   const horario = normalize(form.get("horario"));
   const consent = normalize(form.get("consent"));
   const privacyVersion = normalize(form.get("privacy_version"));
+  const eventId = normalize(form.get("event_id"));
 
   const contact = email || phone;
   const next = sanitizeRelativePath(form.get("next"), "/inmuebles");
@@ -91,7 +92,7 @@ export async function POST(request: Request) {
     listing = null;
     privacyNotice = null;
   }
-  if (!listingId || !privacyNotice || privacyVersion !== privacyNotice.version) {
+  if (!listingId || !privacyNotice || privacyVersion !== privacyNotice.version || !/^[0-9a-f-]{36}$/i.test(eventId)) {
     const url = new URL("/interes", origin);
     if (listingId) url.searchParams.set("listing", listingId);
     url.searchParams.set("tipo", tipo);
@@ -110,7 +111,26 @@ export async function POST(request: Request) {
   ]);
 
   try {
-    await createPortalContact({ listingId, name, phone, email, message: note });
+    await createPortalContact({
+      listingId,
+      eventId,
+      name,
+      phone,
+      email,
+      message: note,
+      intent,
+      reason: motivo,
+      urgency: urgencia,
+      preferredTime: horario,
+      privacyVersion,
+      sourcePath: new URL(request.url).pathname,
+      sourceHref: request.headers.get("referer") ?? "",
+      utm: Object.fromEntries(
+        ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]
+          .map((key) => [key, normalize(form.get(key))])
+          .filter(([, value]) => Boolean(value)),
+      ),
+    });
   } catch (error) {
     const url = new URL("/interes", origin);
     url.searchParams.set("listing", listingId);
@@ -142,6 +162,7 @@ export async function POST(request: Request) {
       path: new URL(request.url).pathname,
       href: request.headers.get("referer") ?? "",
     },
+    external_event_id: eventId,
   };
 
   let buyerCode = "";

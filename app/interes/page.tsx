@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
@@ -34,6 +35,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const detail = normalize(params.detail);
   const buyerCode = normalize(params.buyer_code);
   const next = sanitizeNextPath(params.next, "/inmuebles");
+  const eventId = randomUUID();
   const isDossierRequest = ["dossier_basico", "dossier_completo"].includes(motivo);
   const listing = listingId
     ? await fetchPortalListing(listingId).catch(() => null)
@@ -181,6 +183,10 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 <input type="hidden" name="tipo" value={tipo} />
                 <input type="hidden" name="next" value={next} />
                 <input type="hidden" name="privacy_version" value={privacyNotice?.version || ""} />
+                <input type="hidden" name="event_id" value={eventId} />
+                {(["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"] as const).map((key) => (
+                  <input key={key} type="hidden" name={key} value={normalize(params[key])} />
+                ))}
                 <div className="grid gap-2 sm:grid-cols-3">
                   <select
                     name="motivo"
@@ -243,7 +249,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 </p>
 
                 <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
-                  <input type="checkbox" name="consent" value="1" className="mt-1" disabled={!privacyNotice} />
+                  <input type="checkbox" name="consent" value="1" className="mt-1" required disabled={!privacyNotice} />
                   <span>
                     {privacyNotice
                       ? "He leído la información de privacidad y solicito que la agencia gestione y responda esta petición."

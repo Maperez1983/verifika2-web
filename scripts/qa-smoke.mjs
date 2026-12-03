@@ -464,6 +464,8 @@ async function main() {
       mensaje: "Necesito nota simple",
       consent: "1",
       privacy_version: "qa-privacy-v1",
+      event_id: "9b6fb5c0-1122-4c33-8444-556677889900",
+      utm_source: "qa_campaign",
       next: `/inmuebles/${listingId}`,
     }, portalCookie);
     assert(leadRes.status === 302, "interest POST should redirect");
@@ -471,7 +473,7 @@ async function main() {
     assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
     assert(leadLocation.includes("buyer_code=CB-QA-2026"), "interest POST should expose buyer code");
     assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
-    assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the commercial contact in CRM with privacy evidence");
+    assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
 
     const publishRes = await postForm(baseUrl, "/api/publicar", {
       nombre: "Owner QA",
