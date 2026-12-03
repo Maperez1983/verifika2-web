@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import express from "express";
 import pg from "pg";
-import { createContactOutbox, createPostgresContactOutboxStore, parseBoundedNumber } from "./crm-contact-outbox.js";
+import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 
 const { Pool } = pg;
 
@@ -22,6 +22,10 @@ const CRM_CONTACT_ENDPOINT = process.env.CRM_CONTACT_ENDPOINT || (() => {
 const CRM_OUTBOX_MAX_ATTEMPTS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_MAX_ATTEMPTS, 5, { min: 1, max: 100 }));
 const CRM_OUTBOX_RETRY_BASE_SECONDS = parseBoundedNumber(process.env.CRM_OUTBOX_RETRY_BASE_SECONDS, 60, { min: 1, max: 86400 });
 const CRM_OUTBOX_WORKER_INTERVAL_MS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_WORKER_INTERVAL_MS, 30000, { min: 0, max: 3600000 }));
+const CRM_OUTBOX_RETRY_TTL_HOURS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_RETRY_TTL_HOURS, 168, { min: 1, max: 8760 }));
+const CRM_OUTBOX_DLQ_TTL_HOURS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_DLQ_TTL_HOURS, 720, { min: 1, max: 8760 }));
+const CRM_OUTBOX_SLO_SUCCESS_RATE = parseBoundedNumber(process.env.CRM_OUTBOX_SLO_SUCCESS_RATE, 0.99, { min: 0.5, max: 1 });
+const CRM_OUTBOX_SLO_MAX_PENDING_SECONDS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_SLO_MAX_PENDING_SECONDS, 300, { min: 30, max: 86400 }));
 const OWNER_CODE_SALT = process.env.OWNER_CODE_SALT || "";
 const BUYER_CODE_SALT = process.env.BUYER_CODE_SALT || OWNER_CODE_SALT || "";
 
@@ -96,6 +100,8 @@ async function ensureSchema() {
       updated_at timestamptz not null default now()
     );
   `);
+  await pool.query("alter table public.crm_contact_outbox add column if not exists dlq_alerted_at timestamptz;");
+  await pool.query("alter table public.crm_contact_outbox add column if not exists dlq_alert_claimed_at timestamptz;");
   await pool.query("create index if not exists crm_contact_outbox_due_idx on public.crm_contact_outbox(status, next_attempt_at);");
   await pool.query(`
     create table if not exists public.leads (
@@ -439,6 +445,19 @@ app.get("/healthz", async (_req, res) => {
     res.status(200).json({ ok: true });
   } catch (error) {
     res.status(500).json({ ok: false, error: String(error) });
+  }
+});
+
+app.get("/readyz", async (_req, res) => {
+  const configured = isOutboxReady({ databaseUrl: DATABASE_URL, endpoint: CRM_CONTACT_ENDPOINT, workerIntervalMs: CRM_OUTBOX_WORKER_INTERVAL_MS });
+  try {
+    const snapshot = buildOperationalSnapshot(await contactOutbox.operationalStats(), {
+      successRateTarget: CRM_OUTBOX_SLO_SUCCESS_RATE,
+      maxPendingSeconds: CRM_OUTBOX_SLO_MAX_PENDING_SECONDS,
+    });
+    res.status(configured ? 200 : 503).json({ ok: configured, configured, database: true, outbox: snapshot });
+  } catch {
+    res.status(503).json({ ok: false, configured, database: false });
   }
 });
 
@@ -1909,9 +1928,9 @@ app.post("/v1/crm-contacts", async (req, res) => {
   const token = bearerToken(req);
   if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   if (!isRecord(req.body)) return res.status(400).json({ ok: false, error: "invalid_payload" });
-  const eventId = normalize(req.body.external_event_id);
-  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return res.status(400).json({ ok: false, error: "invalid_event_id" });
-  const result = await contactOutbox.enqueue(eventId, req.body);
+  const eventId = normalizeExternalEventId(req.body.external_event_id);
+  if (!eventId) return res.status(400).json({ ok: false, error: "invalid_event_id" });
+  const result = await contactOutbox.enqueue(eventId, { ...req.body, external_event_id: eventId });
   return res.status(result.status === "delivered" ? 200 : 202).json({ ok: true, event_id: eventId, delivery_status: result.status, replay: result.replay });
 });
 
@@ -1919,9 +1938,10 @@ app.post("/v1/crm-contacts/retry", async (req, res) => {
   if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
   const token = bearerToken(req);
   if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
-  const eventId = normalize(req.body?.event_id);
-  if (eventId) {
-    if (!/^[0-9a-f-]{36}$/i.test(eventId)) return res.status(400).json({ ok: false, error: "invalid_event_id" });
+  const rawEventId = req.body?.event_id;
+  if (rawEventId != null && String(rawEventId).trim()) {
+    const eventId = normalizeExternalEventId(rawEventId);
+    if (!eventId) return res.status(400).json({ ok: false, error: "invalid_event_id" });
     const result = await contactOutbox.replayDeadLetter(eventId);
     return res.status(result.accepted ? 200 : 409).json({ ok: result.accepted, event_id: eventId, delivery_status: result.status });
   }
@@ -1934,6 +1954,17 @@ app.get("/v1/crm-contacts/status", async (req, res) => {
   const token = bearerToken(req);
   if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   return res.status(200).json({ ok: true, ...(await contactOutbox.status()) });
+});
+
+app.get("/v1/crm-contacts/metrics", async (req, res) => {
+  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
+  const token = bearerToken(req);
+  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
+  const outbox = buildOperationalSnapshot(await contactOutbox.operationalStats(), {
+    successRateTarget: CRM_OUTBOX_SLO_SUCCESS_RATE,
+    maxPendingSeconds: CRM_OUTBOX_SLO_MAX_PENDING_SECONDS,
+  });
+  return res.status(200).json({ ok: true, configured: Boolean(DATABASE_URL && CRM_CONTACT_ENDPOINT), dlq_alert_configured: Boolean(SLACK_WEBHOOK_URL), outbox });
 });
 
 app.post("/v1/leads", async (req, res) => {
@@ -2107,8 +2138,11 @@ ensureSchema()
         if (running) return;
         running = true;
         try {
+          const purged = await contactOutbox.purgeExpired(CRM_OUTBOX_RETRY_TTL_HOURS, CRM_OUTBOX_DLQ_TTL_HOURS);
           const results = await contactOutbox.retryDue(25);
           if (results.length) console.log(`[lead-hub] crm contact outbox processed=${results.length}`);
+          if (purged.retry || purged.dead_letter) console.log(`[lead-hub] crm contact outbox expired=${purged.retry + purged.dead_letter}`);
+          if (SLACK_WEBHOOK_URL) await contactOutbox.alertDeadLetters(postToSlack, 100);
         } catch (error) {
           console.warn("[lead-hub] crm contact outbox worker failed", error?.name || "error");
         } finally {
