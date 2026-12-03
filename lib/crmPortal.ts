@@ -265,22 +265,41 @@ export async function fetchPortalContactNotice(id: string): Promise<PortalContac
 
 export async function createPortalContact(payload: {
   listingId: string;
+  eventId: string;
   name?: string;
   phone?: string;
   email?: string;
   message?: string;
+  intent?: string;
+  reason?: string;
+  urgency?: string;
+  preferredTime?: string;
+  privacyVersion?: string;
+  sourcePath?: string;
+  sourceHref?: string;
+  utm?: Record<string, string>;
 }) {
   const res = await fetch(new URL("/api/portal_contacto", crmOrigin()), {
     method: "POST",
     cache: "no-store",
+    signal: AbortSignal.timeout(8_000),
     headers: { "content-type": "application/json" },
     body: JSON.stringify({
       listing_id: payload.listingId,
+      external_event_id: payload.eventId,
       nombre: payload.name || "Interesado",
       telefono: payload.phone || "",
       email: payload.email || "",
       mensaje: payload.message || "",
       privacidad: true,
+      privacy_version: payload.privacyVersion || "",
+      intent: payload.intent || "",
+      motivo: payload.reason || "",
+      urgencia: payload.urgency || "",
+      horario_preferido: payload.preferredTime || "",
+      source_path: payload.sourcePath || "",
+      source_href: payload.sourceHref || "",
+      ...(payload.utm || {}),
     }),
   });
   if (res.ok) return;
