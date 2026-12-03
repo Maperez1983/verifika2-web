@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import express from "express";
 import pg from "pg";
-import { createContactOutbox, createPostgresContactOutboxStore } from "./crm-contact-outbox.js";
+import { createContactOutbox, createPostgresContactOutboxStore, parseBoundedNumber } from "./crm-contact-outbox.js";
 
 const { Pool } = pg;
 
@@ -19,9 +19,9 @@ const CRM_AUTH_TOKEN = CRM_TOKEN || HUB_TOKEN;
 const CRM_CONTACT_ENDPOINT = process.env.CRM_CONTACT_ENDPOINT || (() => {
   try { return new URL("/api/portal_contacto", CRM_LEADS_ENDPOINT).toString(); } catch { return ""; }
 })();
-const CRM_OUTBOX_MAX_ATTEMPTS = Math.max(1, Number(process.env.CRM_OUTBOX_MAX_ATTEMPTS || 5));
-const CRM_OUTBOX_RETRY_BASE_SECONDS = Math.max(1, Number(process.env.CRM_OUTBOX_RETRY_BASE_SECONDS || 60));
-const CRM_OUTBOX_WORKER_INTERVAL_MS = Math.max(0, Number(process.env.CRM_OUTBOX_WORKER_INTERVAL_MS || 30000));
+const CRM_OUTBOX_MAX_ATTEMPTS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_MAX_ATTEMPTS, 5, { min: 1, max: 100 }));
+const CRM_OUTBOX_RETRY_BASE_SECONDS = parseBoundedNumber(process.env.CRM_OUTBOX_RETRY_BASE_SECONDS, 60, { min: 1, max: 86400 });
+const CRM_OUTBOX_WORKER_INTERVAL_MS = Math.trunc(parseBoundedNumber(process.env.CRM_OUTBOX_WORKER_INTERVAL_MS, 30000, { min: 0, max: 3600000 }));
 const OWNER_CODE_SALT = process.env.OWNER_CODE_SALT || "";
 const BUYER_CODE_SALT = process.env.BUYER_CODE_SALT || OWNER_CODE_SALT || "";
 
@@ -1919,6 +1919,12 @@ app.post("/v1/crm-contacts/retry", async (req, res) => {
   if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
   const token = bearerToken(req);
   if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
+  const eventId = normalize(req.body?.event_id);
+  if (eventId) {
+    if (!/^[0-9a-f-]{36}$/i.test(eventId)) return res.status(400).json({ ok: false, error: "invalid_event_id" });
+    const result = await contactOutbox.replayDeadLetter(eventId);
+    return res.status(result.accepted ? 200 : 409).json({ ok: result.accepted, event_id: eventId, delivery_status: result.status });
+  }
   const results = await contactOutbox.retryDue(req.body?.limit);
   return res.status(200).json({ ok: true, processed: results.length, results });
 });

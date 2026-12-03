@@ -7,7 +7,7 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 - `GET /healthz` – healthcheck (incluye ping a Postgres)
 - `POST /v1/leads` – ingesta de lead (requiere `Authorization: Bearer <HUB_TOKEN>`)
 - `POST /v1/crm-contacts` – persiste de forma idempotente y entrega un contacto a `/api/portal_contacto`
-- `POST /v1/crm-contacts/retry` – ejecuta manualmente un lote de reintentos pendientes
+- `POST /v1/crm-contacts/retry` – ejecuta un lote pendiente o reencola una DLQ con `{ "event_id": "..." }`
 - `GET /v1/crm-contacts/status` – recuentos y fallos operativos sin datos personales
 - `GET /v1/leads/recent` – últimos leads (requiere `Authorization: Bearer <HUB_TOKEN>`)
 - `GET /v1/leads/search?listing_id=...` – leads por inmueble (opcional `intent=visita|info|contacto`)
