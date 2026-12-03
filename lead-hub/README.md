@@ -6,6 +6,9 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 
 - `GET /healthz` – healthcheck (incluye ping a Postgres)
 - `POST /v1/leads` – ingesta de lead (requiere `Authorization: Bearer <HUB_TOKEN>`)
+- `POST /v1/crm-contacts` – persiste de forma idempotente y entrega un contacto a `/api/portal_contacto`
+- `POST /v1/crm-contacts/retry` – ejecuta un lote pendiente o reencola una DLQ con `{ "event_id": "..." }`
+- `GET /v1/crm-contacts/status` – recuentos y fallos operativos sin datos personales
 - `GET /v1/leads/recent` – últimos leads (requiere `Authorization: Bearer <HUB_TOKEN>`)
 - `GET /v1/leads/search?listing_id=...` – leads por inmueble (opcional `intent=visita|info|contacto`)
 - `POST /v1/leads/:id/status` – actualizar estado/resultado (visitas y seguimiento)
@@ -41,6 +44,10 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 - `BUYER_CODE_SALT` (obligatorio si se separa del salt de propietario) – salt para accesos de comprador
 - `SLACK_WEBHOOK_URL` (opcional) – notificación inmediata
 - `CRM_LEADS_ENDPOINT` (opcional) – POST al CRM
+- `CRM_CONTACT_ENDPOINT` (opcional) – endpoint CRM de contactos; por defecto deriva `/api/portal_contacto` del origen de `CRM_LEADS_ENDPOINT`
+- `CRM_OUTBOX_MAX_ATTEMPTS` (opcional, por defecto `5`)
+- `CRM_OUTBOX_RETRY_BASE_SECONDS` (opcional, por defecto `60`)
+- `CRM_OUTBOX_WORKER_INTERVAL_MS` (opcional, por defecto `30000`; `0` desactiva el worker automático)
 - `CRM_TOKEN` (opcional) – Bearer token para el CRM
 
 ## Conectar con `verifika2-web`
