@@ -244,3 +244,46 @@ export async function fetchPortalListing(id: string): Promise<Listing | null> {
   const row = listing || (data as Record<string, unknown>).row;
   return mapCrmListing(row);
 }
+
+export type PortalContactNotice = {
+  version: string;
+  paragraphs: string[];
+};
+
+export async function fetchPortalContactNotice(id: string): Promise<PortalContactNotice | null> {
+  const url = new URL("/api/portal_contacto_aviso", crmOrigin());
+  url.searchParams.set("id", id);
+  const res = await fetch(url, { cache: "no-store" });
+  if (!res.ok) return null;
+  const data = (await res.json()) as Record<string, unknown>;
+  const version = normalize(data.version);
+  const paragraphs = Array.isArray(data.parrafos)
+    ? data.parrafos.map(normalize).filter(Boolean)
+    : [];
+  return version && paragraphs.length ? { version, paragraphs } : null;
+}
+
+export async function createPortalContact(payload: {
+  listingId: string;
+  name?: string;
+  phone?: string;
+  email?: string;
+  message?: string;
+}) {
+  const res = await fetch(new URL("/api/portal_contacto", crmOrigin()), {
+    method: "POST",
+    cache: "no-store",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({
+      listing_id: payload.listingId,
+      nombre: payload.name || "Interesado",
+      telefono: payload.phone || "",
+      email: payload.email || "",
+      mensaje: payload.message || "",
+      privacidad: true,
+    }),
+  });
+  if (res.ok) return;
+  const body = await res.text().catch(() => "");
+  throw new Error(`crm_contact_failed:${res.status}:${body.slice(0, 160)}`);
+}

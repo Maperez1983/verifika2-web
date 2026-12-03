@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { fetchPortalListing } from "@/lib/crmPortal";
+import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 
@@ -38,6 +38,9 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const listing = listingId
     ? await fetchPortalListing(listingId).catch(() => null)
     : undefined;
+  const privacyNotice = listingId
+    ? await fetchPortalContactNotice(listingId).catch(() => null)
+    : null;
 
   const title =
     tipo === "visita"
@@ -161,6 +164,10 @@ export default async function InterestPage({ searchParams }: PageProps) {
                         ? "Para pedir visita necesitamos un teléfono."
                       : error === "missing_consent"
                         ? "Debes aceptar el consentimiento."
+                      : error === "privacy_unavailable"
+                        ? "La agencia debe completar su perfil legal antes de recibir solicitudes."
+                      : error === "crm_failed"
+                        ? "El CRM de la agencia no ha podido registrar la solicitud. Inténtalo de nuevo."
                         : "Error al registrar la solicitud. Inténtalo de nuevo."}
                   </p>
                   {detail ? (
@@ -173,6 +180,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 <input type="hidden" name="listing" value={listingId} />
                 <input type="hidden" name="tipo" value={tipo} />
                 <input type="hidden" name="next" value={next} />
+                <input type="hidden" name="privacy_version" value={privacyNotice?.version || ""} />
                 <div className="grid gap-2 sm:grid-cols-3">
                   <select
                     name="motivo"
@@ -235,15 +243,26 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 </p>
 
                 <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
-                  <input type="checkbox" name="consent" value="1" className="mt-1" />
+                  <input type="checkbox" name="consent" value="1" className="mt-1" disabled={!privacyNotice} />
                   <span>
-                    Acepto que se registren mis datos para gestionar esta solicitud y
-                    contactarme sobre este inmueble.
+                    {privacyNotice
+                      ? "He leído la información de privacidad y solicito que la agencia gestione y responda esta petición."
+                      : "La agencia debe completar su perfil legal antes de poder recibir solicitudes."}
                   </span>
                 </label>
 
+                {privacyNotice ? (
+                  <details className="rounded-2xl border border-[color:var(--border)] px-4 py-3 text-xs leading-5 text-slate-600">
+                    <summary className="cursor-pointer font-semibold text-slate-800">Información sobre privacidad</summary>
+                    <div className="pt-3 grid gap-2">
+                      {privacyNotice.paragraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+                    </div>
+                  </details>
+                ) : null}
+
                 <button
                   type="submit"
+                  disabled={!privacyNotice}
                   className="mt-1 inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]"
                 >
                   Registrar solicitud

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
 import { publicOrigin, sanitizeRelativePath } from "@/lib/http";
-import { fetchPortalListing } from "@/lib/crmPortal";
+import { createPortalContact, fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 
 function normalize(value: unknown) {
   return String(value ?? "").trim();
@@ -49,6 +49,7 @@ export async function POST(request: Request) {
   const urgencia = normalize(form.get("urgencia"));
   const horario = normalize(form.get("horario"));
   const consent = normalize(form.get("consent"));
+  const privacyVersion = normalize(form.get("privacy_version"));
 
   const contact = email || phone;
   const next = sanitizeRelativePath(form.get("next"), "/inmuebles");
@@ -78,12 +79,27 @@ export async function POST(request: Request) {
   }
 
   let listing: Awaited<ReturnType<typeof fetchPortalListing>> | null = null;
+  let privacyNotice: Awaited<ReturnType<typeof fetchPortalContactNotice>> | null = null;
   try {
-    if (listingId) listing = await fetchPortalListing(listingId);
+    if (listingId) {
+      [listing, privacyNotice] = await Promise.all([
+        fetchPortalListing(listingId),
+        fetchPortalContactNotice(listingId),
+      ]);
+    }
   } catch {
     listing = null;
+    privacyNotice = null;
+  }
+  if (!listingId || !privacyNotice || privacyVersion !== privacyNotice.version) {
+    const url = new URL("/interes", origin);
+    if (listingId) url.searchParams.set("listing", listingId);
+    url.searchParams.set("tipo", tipo);
+    url.searchParams.set("error", "privacy_unavailable");
+    return NextResponse.redirect(url, 302);
   }
   const note = buildNote([
+    `Privacidad: aceptada (${privacyNotice.version})`,
     paidServiceLabel(motivo),
     motivo ? `Motivo: ${motivo}` : null,
     urgencia ? `Prioridad: ${urgencia}` : null,
@@ -92,6 +108,17 @@ export async function POST(request: Request) {
     email ? `Email: ${email}` : null,
     message ? `Mensaje: ${message}` : null,
   ]);
+
+  try {
+    await createPortalContact({ listingId, name, phone, email, message: note });
+  } catch (error) {
+    const url = new URL("/interes", origin);
+    url.searchParams.set("listing", listingId);
+    url.searchParams.set("tipo", tipo);
+    url.searchParams.set("error", "crm_failed");
+    url.searchParams.set("detail", String(error).slice(0, 120));
+    return NextResponse.redirect(url, 302);
+  }
 
   const payload = {
     persona: "comprador",
@@ -125,23 +152,12 @@ export async function POST(request: Request) {
       body: JSON.stringify(payload),
     });
     if (!res.ok) {
-      const body = await res.text().catch(() => "");
-      const url = new URL("/interes", origin);
-      if (listingId) url.searchParams.set("listing", listingId);
-      url.searchParams.set("tipo", tipo);
-      url.searchParams.set("error", "hub_failed");
-      if (body) url.searchParams.set("detail", body.slice(0, 120));
-      return NextResponse.redirect(url, 302);
+      return NextResponse.redirect(okUrlForCrm(origin, listingId, tipo, motivo, next), 302);
     }
     const data = await res.json().catch(() => null);
     buyerCode = normalize(data?.buyer_code);
-  } catch (error) {
-    const url = new URL("/interes", origin);
-    if (listingId) url.searchParams.set("listing", listingId);
-    url.searchParams.set("tipo", tipo);
-    url.searchParams.set("error", "hub_not_configured");
-    url.searchParams.set("detail", String(error).slice(0, 120));
-    return NextResponse.redirect(url, 302);
+  } catch {
+    return NextResponse.redirect(okUrlForCrm(origin, listingId, tipo, motivo, next), 302);
   }
 
   const okUrl = new URL("/interes", origin);
@@ -152,4 +168,14 @@ export async function POST(request: Request) {
   okUrl.searchParams.set("next", next);
   if (buyerCode) okUrl.searchParams.set("buyer_code", buyerCode);
   return NextResponse.redirect(okUrl, 302);
+}
+
+function okUrlForCrm(origin: string, listingId: string, tipo: string, motivo: string, next: string) {
+  const url = new URL("/interes", origin);
+  url.searchParams.set("listing", listingId);
+  url.searchParams.set("tipo", tipo);
+  url.searchParams.set("motivo", motivo);
+  url.searchParams.set("sent", "1");
+  url.searchParams.set("next", next);
+  return url;
 }
