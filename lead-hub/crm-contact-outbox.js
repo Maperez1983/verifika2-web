@@ -63,7 +63,7 @@ export function createPostgresContactOutboxStore(pool) {
       return { row: existing.rows[0], replay: true };
     },
     async claim(eventId) {
-      const result = await pool.query(`update public.crm_contact_outbox set status='processing',attempts=attempts+1,last_attempt_at=now(),updated_at=now() where external_event_id=$1 and (status in ('pending','retry') or (status='processing' and last_attempt_at<now()-interval '10 minutes')) returning *;`, [eventId]);
+      const result = await pool.query(`update public.crm_contact_outbox set status='processing',attempts=attempts+1,last_attempt_at=now(),updated_at=now() where external_event_id=$1 and (status='pending' or (status='retry' and (next_attempt_at is null or next_attempt_at<=now())) or (status='processing' and last_attempt_at<now()-interval '10 minutes')) returning *;`, [eventId]);
       return result.rows[0] || null;
     },
     async markDelivered(eventId, statusCode) {

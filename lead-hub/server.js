@@ -11,6 +11,7 @@ app.use(express.json({ limit: "512kb" }));
 
 const PORT = Number(process.env.PORT || 10000);
 const DATABASE_URL = process.env.DATABASE_URL || "";
+const DATABASE_SSL_MODE = (process.env.DATABASE_SSL_MODE || "require").trim().toLowerCase();
 const HUB_TOKEN = process.env.HUB_TOKEN || "";
 const SLACK_WEBHOOK_URL = (process.env.SLACK_WEBHOOK_URL || process.env.SLACK_WEBHOOK || "").trim();
 const CRM_LEADS_ENDPOINT = process.env.CRM_LEADS_ENDPOINT || "";
@@ -36,7 +37,7 @@ if (!DATABASE_URL) {
 
 const pool = new Pool({
   connectionString: DATABASE_URL || undefined,
-  ssl: DATABASE_URL ? { rejectUnauthorized: false } : undefined,
+  ssl: DATABASE_URL && DATABASE_SSL_MODE !== "disable" ? { rejectUnauthorized: false } : false,
 });
 
 const contactOutbox = createContactOutbox({
