@@ -48,7 +48,18 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 - `CRM_OUTBOX_MAX_ATTEMPTS` (opcional, por defecto `5`)
 - `CRM_OUTBOX_RETRY_BASE_SECONDS` (opcional, por defecto `60`)
 - `CRM_OUTBOX_WORKER_INTERVAL_MS` (opcional, por defecto `30000`; `0` desactiva el worker automático)
+- `CRM_OUTBOX_RETRY_TTL_HOURS` (opcional, por defecto `168`; anonimiza pendientes/reintentos vencidos)
+- `CRM_OUTBOX_DLQ_TTL_HOURS` (opcional, por defecto `720`; anonimiza DLQ vencida)
+- `CRM_OUTBOX_SLO_SUCCESS_RATE` (opcional, por defecto `0.99`)
+- `CRM_OUTBOX_SLO_MAX_PENDING_SECONDS` (opcional, por defecto `300`)
 - `CRM_TOKEN` (opcional) – Bearer token para el CRM
+
+## Operación del outbox CRM
+
+- `GET /readyz` expone readiness y agregados sin PII (configuración, base de datos, último éxito, edad y conteos).
+- `GET /v1/crm-contacts/metrics` requiere `HUB_TOKEN` y añade evaluación de SLO y estado de la alerta DLQ.
+- El worker anonimiza automáticamente el `payload` vencido. Los registros pasan a `expired` y ya no se pueden reentregar.
+- Si `SLACK_WEBHOOK_URL` está configurado, el worker envía una alerta agrupada por entradas nuevas en DLQ, sin IDs ni datos de contacto.
 
 ## Conectar con `verifika2-web`
 

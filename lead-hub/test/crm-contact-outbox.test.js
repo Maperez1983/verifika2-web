@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createContactOutbox, parseBoundedNumber } from "../crm-contact-outbox.js";
+import { buildDlqAlertMessage, buildOperationalSnapshot, createContactOutbox, parseBoundedNumber } from "../crm-contact-outbox.js";
 
 function memoryStore() {
   const rows = new Map();
@@ -9,7 +9,7 @@ function memoryStore() {
     async enqueue(eventId, payload) {
       const current = rows.get(eventId);
       if (current) return { row: current, replay: true };
-      const row = { external_event_id: eventId, payload, status: "pending", attempts: 0 };
+      const row = { id: rows.size + 1, external_event_id: eventId, payload, status: "pending", attempts: 0, created_at: new Date() };
       rows.set(eventId, row);
       return { row, replay: false };
     },
@@ -26,10 +26,24 @@ function memoryStore() {
     async requeueDeadLetter(eventId) {
       const row = rows.get(eventId);
       if (!row || row.status !== "dead_letter") return null;
-      Object.assign(row, { status: "retry", attempts: 0, code: null });
+      Object.assign(row, { status: "retry", attempts: 0, code: null, dlq_alerted_at: null });
       return row;
     },
     async status() { return {}; },
+    async purgeExpired(retryTtlHours, deadLetterTtlHours) {
+      const now = Date.now();
+      const purged = { retry: 0, dead_letter: 0 };
+      for (const row of rows.values()) {
+        const ageHours = (now - row.created_at.getTime()) / 3_600_000;
+        const bucket = row.status === "dead_letter" ? "dead_letter" : ["pending", "retry", "processing"].includes(row.status) ? "retry" : null;
+        const ttl = bucket === "dead_letter" ? deadLetterTtlHours : retryTtlHours;
+        if (bucket && ageHours > ttl) { row.status = "expired"; row.payload = {}; row.code = "payload_expired"; purged[bucket] += 1; }
+      }
+      return purged;
+    },
+    async operationalStats() { return {}; },
+    async pendingDlqAlerts(limit = 100) { return [...rows.values()].filter((row) => row.status === "dead_letter" && !row.dlq_alerted_at).slice(0, limit).map((row) => row.id); },
+    async markDlqAlerted(ids) { for (const row of rows.values()) if (ids.includes(row.id) && row.status === "dead_letter") row.dlq_alerted_at = new Date(); },
   };
 }
 
@@ -92,4 +106,66 @@ test("replay of an already delivered event is idempotent", async () => {
   const replay = await outbox.enqueue(eventId, { external_event_id: eventId });
   assert.deepEqual(replay, { accepted: true, status: "delivered", replay: true });
   assert.equal(calls, 1);
+});
+
+test("expired retry payload is anonymized and cannot be delivered", async () => {
+  const store = memoryStore();
+  const outbox = createContactOutbox({ store, endpoint: "https://crm.test/api/portal_contacto" });
+  await store.enqueue(eventId, { email: "private@example.test" });
+  Object.assign(store.rows.get(eventId), { status: "retry", created_at: new Date(Date.now() - 8 * 24 * 3_600_000) });
+  assert.deepEqual(await outbox.purgeExpired(168, 720), { retry: 1, dead_letter: 0 });
+  assert.equal(store.rows.get(eventId).status, "expired");
+  assert.equal(JSON.stringify(store.rows.get(eventId).payload).includes("private@example.test"), false);
+  assert.equal((await outbox.deliver(eventId)).status, "unchanged");
+});
+
+test("expired dead letter payload is anonymized while recent rows are retained", async () => {
+  const store = memoryStore();
+  const oldId = eventId;
+  const recentId = "223e4567-e89b-12d3-a456-426614174000";
+  await store.enqueue(oldId, { phone: "+34123456789" });
+  await store.enqueue(recentId, { email: "recent@example.test" });
+  Object.assign(store.rows.get(oldId), { status: "dead_letter", created_at: new Date(Date.now() - 31 * 24 * 3_600_000) });
+  Object.assign(store.rows.get(recentId), { status: "dead_letter", created_at: new Date(Date.now() - 29 * 24 * 3_600_000) });
+  assert.deepEqual(await createContactOutbox({ store, endpoint: "x" }).purgeExpired(168, 720), { retry: 0, dead_letter: 1 });
+  assert.deepEqual(store.rows.get(oldId).payload, {});
+  assert.equal(store.rows.get(recentId).payload.email, "recent@example.test");
+});
+
+test("operational snapshot is aggregate-only and evaluates SLOs", () => {
+  const snapshot = buildOperationalSnapshot({ pending: "2", retry: 1, processing: 0, dead_letter: 3, delivered: 20, expired: 4, delivered_24h: 98, dead_letter_24h: 2, oldest_pending_seconds: 420, last_success_at: "2026-12-03T10:00:00Z", email: "leak@example.test" }, { successRateTarget: 0.99, maxPendingSeconds: 300 });
+  assert.equal(snapshot.window_24h.success_rate, 0.98);
+  assert.equal(snapshot.slo.success_rate_breached, true);
+  assert.equal(snapshot.slo.pending_age_breached, true);
+  assert.equal(JSON.stringify(snapshot).includes("leak@example.test"), false);
+  assert.deepEqual(Object.keys(snapshot.counts), ["pending", "retry", "processing", "dead_letter", "delivered", "expired"]);
+});
+
+test("empty operational window does not report a false success-rate breach", () => {
+  const snapshot = buildOperationalSnapshot({}, { successRateTarget: 0.99, maxPendingSeconds: 300 });
+  assert.equal(snapshot.window_24h.success_rate, null);
+  assert.equal(snapshot.slo.success_rate_breached, false);
+  assert.equal(snapshot.slo.pending_age_breached, false);
+});
+
+test("DLQ alert is aggregate-only and rows are not alerted twice", async () => {
+  const store = memoryStore();
+  await store.enqueue(eventId, { email: "private@example.test" });
+  store.rows.get(eventId).status = "dead_letter";
+  const ids = await store.pendingDlqAlerts();
+  const message = buildDlqAlertMessage(ids.length);
+  assert.equal(message.includes("private@example.test"), false);
+  assert.equal(message.includes(eventId), false);
+  await store.markDlqAlerted(ids);
+  assert.deepEqual(await store.pendingDlqAlerts(), []);
+  await store.requeueDeadLetter(eventId);
+  store.rows.get(eventId).status = "dead_letter";
+  assert.deepEqual(await store.pendingDlqAlerts(), [store.rows.get(eventId).id]);
+});
+
+test("retention and SLO configuration clamps unsafe values", () => {
+  assert.equal(Math.trunc(parseBoundedNumber("NaN", 168, { min: 1, max: 8760 })), 168);
+  assert.equal(Math.trunc(parseBoundedNumber("999999", 720, { min: 1, max: 8760 })), 8760);
+  assert.equal(parseBoundedNumber("0.1", 0.99, { min: 0.5, max: 1 }), 0.5);
+  assert.equal(Math.trunc(parseBoundedNumber("Infinity", 300, { min: 30, max: 86400 })), 300);
 });
