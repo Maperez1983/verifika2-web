@@ -39,6 +39,7 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 ## Variables de entorno (Render)
 
 - `DATABASE_URL` (Render Postgres)
+- `DATABASE_SSL_MODE` (opcional, por defecto `require`; usar `disable` solo en PostgreSQL local/efímero sin TLS)
 - `HUB_TOKEN` (token compartido con el portal)
 - `OWNER_CODE_SALT` (obligatorio) – salt para hashear códigos de acceso propietario
 - `BUYER_CODE_SALT` (obligatorio si se separa del salt de propietario) – salt para accesos de comprador
@@ -60,6 +61,16 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 - `GET /v1/crm-contacts/metrics` requiere `HUB_TOKEN` y añade evaluación de SLO y estado de la alerta DLQ.
 - El worker anonimiza automáticamente el `payload` vencido. Los registros pasan a `expired` y ya no se pueden reentregar.
 - Si `SLACK_WEBHOOK_URL` está configurado, el worker envía una alerta agrupada por entradas nuevas en DLQ, sin IDs ni datos de contacto.
+
+## Prueba de integración PostgreSQL
+
+La prueba levanta y elimina un clúster PostgreSQL efímero local, arranca dos procesos worker concurrentes y no usa servicios ni datos de producción. Requiere `initdb` y `pg_ctl` en `PATH` (o `POSTGRES_BIN` apuntando a su directorio):
+
+```bash
+npm run test:postgres
+```
+
+Valida claim único, ACK perdido idempotente, lease de alertas DLQ, retención de un claim vivo, anonimización segura y el smoke HTTP de `/healthz`, `/readyz` y métricas protegidas.
 
 ## Conectar con `verifika2-web`
 

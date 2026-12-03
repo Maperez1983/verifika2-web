@@ -5,7 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "test:postgres": "REQUIRE_POSTGRES_INTEGRATION=1 node --test test/crm-contact-outbox.postgres.test.js"
   },
   "dependencies": {
     "express": "4.19.2",
