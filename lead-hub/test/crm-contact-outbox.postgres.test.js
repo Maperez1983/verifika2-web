@@ -118,6 +118,14 @@ async function waitForHub(child, baseUrl) {
   throw new Error(`hub did not become healthy: ${stderr}`);
 }
 
+async function stopChild(child) {
+  if (child.exitCode == null && child.signalCode == null) {
+    child.kill("SIGTERM");
+    await new Promise((resolve) => child.once("exit", resolve));
+  }
+  assert.notEqual(child.signalCode, null, "el proceso Hub debe quedar detenido al limpiar el smoke");
+}
+
 test("PostgreSQL real: concurrencia, ACK perdido, DLQ, TTL y smoke HTTP", { timeout: 120_000 }, async (t) => {
   let postgres;
   try {
@@ -217,37 +225,49 @@ test("PostgreSQL real: concurrencia, ACK perdido, DLQ, TTL y smoke HTTP", { time
       ]);
     });
 
-    await t.test("smoke real protege métricas y expone health/readiness sin crear leads", async () => {
-      const port = await unusedPort();
-      const child = spawn(process.execPath, [path.join(hubRoot, "server.js")], {
-        cwd: hubRoot,
-        env: {
-          ...process.env,
-          PORT: String(port),
-          DATABASE_URL: postgres.databaseUrl,
-          DATABASE_SSL_MODE: "disable",
-          HUB_TOKEN: "integration-only-token",
-          CRM_CONTACT_ENDPOINT: "http://127.0.0.1:9/not-called",
-          CRM_OUTBOX_WORKER_INTERVAL_MS: "60000",
-        },
-        stdio: ["ignore", "pipe", "pipe"],
-      });
-      const baseUrl = `http://127.0.0.1:${port}`;
+    await t.test("smoke real distingue worker inactivo/activo y protege métricas sin crear leads", async () => {
+      const processes = [];
       try {
-        await waitForHub(child, baseUrl);
-        const health = await fetch(`${baseUrl}/healthz`);
-        assert.equal(health.status, 200);
-        assert.deepEqual(await health.json(), { ok: true });
-        const ready = await fetch(`${baseUrl}/readyz`);
-        assert.equal(ready.status, 200);
-        assert.deepEqual({ ...(await ready.json()), outbox: undefined }, { ok: true, configured: true, database: true, outbox: undefined });
-        const metrics = await fetch(`${baseUrl}/v1/crm-contacts/metrics`);
-        assert.equal(metrics.status, 401);
-        assert.equal((await metrics.json()).error, "unauthorized");
+        for (const scenario of [
+          { workerInterval: "0", readyStatus: 503, configured: false },
+          { workerInterval: "60000", readyStatus: 200, configured: true },
+        ]) {
+          const port = await unusedPort();
+          const child = spawn(process.execPath, [path.join(hubRoot, "server.js")], {
+            cwd: hubRoot,
+            env: {
+              ...process.env,
+              PORT: String(port),
+              DATABASE_URL: postgres.databaseUrl,
+              DATABASE_SSL_MODE: "disable",
+              HUB_TOKEN: "integration-only-token",
+              CRM_CONTACT_ENDPOINT: "http://127.0.0.1:9/not-called",
+              CRM_OUTBOX_WORKER_INTERVAL_MS: scenario.workerInterval,
+            },
+            stdio: ["ignore", "pipe", "pipe"],
+          });
+          processes.push(child);
+          const baseUrl = `http://127.0.0.1:${port}`;
+          await waitForHub(child, baseUrl);
+          const health = await fetch(`${baseUrl}/healthz`);
+          assert.equal(health.status, 200);
+          assert.deepEqual(await health.json(), { ok: true });
+          const ready = await fetch(`${baseUrl}/readyz`);
+          assert.equal(ready.status, scenario.readyStatus);
+          const readiness = await ready.json();
+          assert.deepEqual(
+            { ok: readiness.ok, configured: readiness.configured, database: readiness.database },
+            { ok: scenario.configured, configured: scenario.configured, database: true },
+          );
+          const metrics = await fetch(`${baseUrl}/v1/crm-contacts/metrics`);
+          assert.equal(metrics.status, 401);
+          assert.equal((await metrics.json()).error, "unauthorized");
+        }
       } finally {
-        child.kill("SIGTERM");
-        await new Promise((resolve) => child.once("exit", resolve));
+        await Promise.all(processes.map(stopChild));
       }
+      assert.equal(processes.length, 2);
+      assert.ok(processes.every((child) => child.signalCode === "SIGTERM"));
     });
   } catch (error) {
     error.message += `\nPostgreSQL log:\n${await postgres.diagnostics()}`;
