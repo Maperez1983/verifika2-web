@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import express from "express";
 import pg from "pg";
+import { createContactOutbox, createPostgresContactOutboxStore } from "./crm-contact-outbox.js";
 
 const { Pool } = pg;
 
@@ -15,6 +16,12 @@ const SLACK_WEBHOOK_URL = (process.env.SLACK_WEBHOOK_URL || process.env.SLACK_WE
 const CRM_LEADS_ENDPOINT = process.env.CRM_LEADS_ENDPOINT || "";
 const CRM_TOKEN = process.env.CRM_TOKEN || "";
 const CRM_AUTH_TOKEN = CRM_TOKEN || HUB_TOKEN;
+const CRM_CONTACT_ENDPOINT = process.env.CRM_CONTACT_ENDPOINT || (() => {
+  try { return new URL("/api/portal_contacto", CRM_LEADS_ENDPOINT).toString(); } catch { return ""; }
+})();
+const CRM_OUTBOX_MAX_ATTEMPTS = Math.max(1, Number(process.env.CRM_OUTBOX_MAX_ATTEMPTS || 5));
+const CRM_OUTBOX_RETRY_BASE_SECONDS = Math.max(1, Number(process.env.CRM_OUTBOX_RETRY_BASE_SECONDS || 60));
+const CRM_OUTBOX_WORKER_INTERVAL_MS = Math.max(0, Number(process.env.CRM_OUTBOX_WORKER_INTERVAL_MS || 30000));
 const OWNER_CODE_SALT = process.env.OWNER_CODE_SALT || "";
 const BUYER_CODE_SALT = process.env.BUYER_CODE_SALT || OWNER_CODE_SALT || "";
 
@@ -26,6 +33,14 @@ if (!DATABASE_URL) {
 const pool = new Pool({
   connectionString: DATABASE_URL || undefined,
   ssl: DATABASE_URL ? { rejectUnauthorized: false } : undefined,
+});
+
+const contactOutbox = createContactOutbox({
+  store: createPostgresContactOutboxStore(pool),
+  endpoint: CRM_CONTACT_ENDPOINT,
+  token: CRM_AUTH_TOKEN,
+  maxAttempts: CRM_OUTBOX_MAX_ATTEMPTS,
+  retryBaseSeconds: CRM_OUTBOX_RETRY_BASE_SECONDS,
 });
 
 const ALLOWED_USER_SERVICES = new Set([
@@ -65,6 +80,23 @@ function normalizeServiceStatus(value) {
 }
 
 async function ensureSchema() {
+  await pool.query(`
+    create table if not exists public.crm_contact_outbox (
+      id bigserial primary key,
+      external_event_id text not null unique,
+      payload jsonb not null,
+      status text not null default 'pending',
+      attempts integer not null default 0,
+      next_attempt_at timestamptz,
+      last_attempt_at timestamptz,
+      last_error_code text,
+      crm_status_code integer,
+      delivered_at timestamptz,
+      created_at timestamptz not null default now(),
+      updated_at timestamptz not null default now()
+    );
+  `);
+  await pool.query("create index if not exists crm_contact_outbox_due_idx on public.crm_contact_outbox(status, next_attempt_at);");
   await pool.query(`
     create table if not exists public.leads (
       id bigserial primary key,
@@ -1872,6 +1904,32 @@ app.post("/v1/slack/test", async (req, res) => {
   }
 });
 
+app.post("/v1/crm-contacts", async (req, res) => {
+  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
+  const token = bearerToken(req);
+  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
+  if (!isRecord(req.body)) return res.status(400).json({ ok: false, error: "invalid_payload" });
+  const eventId = normalize(req.body.external_event_id);
+  if (!/^[0-9a-f-]{36}$/i.test(eventId)) return res.status(400).json({ ok: false, error: "invalid_event_id" });
+  const result = await contactOutbox.enqueue(eventId, req.body);
+  return res.status(result.status === "delivered" ? 200 : 202).json({ ok: true, event_id: eventId, delivery_status: result.status, replay: result.replay });
+});
+
+app.post("/v1/crm-contacts/retry", async (req, res) => {
+  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
+  const token = bearerToken(req);
+  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
+  const results = await contactOutbox.retryDue(req.body?.limit);
+  return res.status(200).json({ ok: true, processed: results.length, results });
+});
+
+app.get("/v1/crm-contacts/status", async (req, res) => {
+  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
+  const token = bearerToken(req);
+  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
+  return res.status(200).json({ ok: true, ...(await contactOutbox.status()) });
+});
+
 app.post("/v1/leads", async (req, res) => {
   if (!HUB_TOKEN) {
     res.status(500).json({ ok: false, error: "hub_not_configured" });
@@ -2037,6 +2095,22 @@ ensureSchema()
       // eslint-disable-next-line no-console
       console.log(`[lead-hub] listening on :${PORT}`);
     });
+    if (CRM_OUTBOX_WORKER_INTERVAL_MS > 0) {
+      let running = false;
+      const timer = setInterval(async () => {
+        if (running) return;
+        running = true;
+        try {
+          const results = await contactOutbox.retryDue(25);
+          if (results.length) console.log(`[lead-hub] crm contact outbox processed=${results.length}`);
+        } catch (error) {
+          console.warn("[lead-hub] crm contact outbox worker failed", error?.name || "error");
+        } finally {
+          running = false;
+        }
+      }, CRM_OUTBOX_WORKER_INTERVAL_MS);
+      timer.unref();
+    }
   })
   .catch((error) => {
     // eslint-disable-next-line no-console

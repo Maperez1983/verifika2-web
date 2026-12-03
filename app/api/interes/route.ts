@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
 import { publicOrigin, sanitizeRelativePath } from "@/lib/http";
-import { createPortalContact, fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
+import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 
 function normalize(value: unknown) {
   return String(value ?? "").trim();
@@ -110,33 +110,39 @@ export async function POST(request: Request) {
     message ? `Mensaje: ${message}` : null,
   ]);
 
+  const crmPayload = {
+    listing_id: listingId,
+    external_event_id: eventId,
+    nombre: name || "Interesado",
+    telefono: phone,
+    email,
+    mensaje: note || "",
+    privacidad: true,
+    privacy_version: privacyVersion,
+    intent,
+    motivo,
+    urgencia,
+    horario_preferido: horario,
+    source_path: new URL(request.url).pathname,
+    source_href: request.headers.get("referer") ?? "",
+    ...Object.fromEntries(
+      ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]
+        .map((key) => [key, normalize(form.get(key))])
+        .filter(([, value]) => Boolean(value)),
+    ),
+  };
   try {
-    await createPortalContact({
-      listingId,
-      eventId,
-      name,
-      phone,
-      email,
-      message: note,
-      intent,
-      reason: motivo,
-      urgency: urgencia,
-      preferredTime: horario,
-      privacyVersion,
-      sourcePath: new URL(request.url).pathname,
-      sourceHref: request.headers.get("referer") ?? "",
-      utm: Object.fromEntries(
-        ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]
-          .map((key) => [key, normalize(form.get(key))])
-          .filter(([, value]) => Boolean(value)),
-      ),
+    const durable = await leadHubFetch("/v1/crm-contacts", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(crmPayload),
     });
-  } catch (error) {
+    if (!durable.ok) throw new Error("contact_not_persisted");
+  } catch {
     const url = new URL("/interes", origin);
     url.searchParams.set("listing", listingId);
     url.searchParams.set("tipo", tipo);
     url.searchParams.set("error", "crm_failed");
-    url.searchParams.set("detail", String(error).slice(0, 120));
     return NextResponse.redirect(url, 302);
   }
 
