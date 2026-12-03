@@ -18,7 +18,7 @@ export function createPostgresContactOutboxStore(pool) {
       return { row: existing.rows[0], replay: true };
     },
     async claim(eventId) {
-      const result = await pool.query(`update public.crm_contact_outbox set status='processing',attempts=attempts+1,last_attempt_at=now(),updated_at=now() where external_event_id=$1 and status in ('pending','retry') returning *;`, [eventId]);
+      const result = await pool.query(`update public.crm_contact_outbox set status='processing',attempts=attempts+1,last_attempt_at=now(),updated_at=now() where external_event_id=$1 and (status in ('pending','retry') or (status='processing' and last_attempt_at<now()-interval '10 minutes')) returning *;`, [eventId]);
       return result.rows[0] || null;
     },
     async markDelivered(eventId, statusCode) {
@@ -28,7 +28,7 @@ export function createPostgresContactOutboxStore(pool) {
       await pool.query(`update public.crm_contact_outbox set status=$2,last_error_code=$3,crm_status_code=$4,next_attempt_at=case when $2='retry' then now()+($5*interval '1 second') else null end,updated_at=now() where external_event_id=$1;`, [eventId, status, code, statusCode || null, delaySeconds]);
     },
     async due(limit) {
-      const result = await pool.query(`select external_event_id from public.crm_contact_outbox where status in ('pending','retry') and (next_attempt_at is null or next_attempt_at<=now()) order by created_at asc limit $1;`, [limit]);
+      const result = await pool.query(`select external_event_id from public.crm_contact_outbox where (status in ('pending','retry') and (next_attempt_at is null or next_attempt_at<=now())) or (status='processing' and last_attempt_at<now()-interval '10 minutes') order by created_at asc limit $1;`, [limit]);
       return result.rows.map((row) => row.external_event_id);
     },
     async status() {
