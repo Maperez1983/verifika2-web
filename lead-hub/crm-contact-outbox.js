@@ -1,4 +1,10 @@
 const RETRYABLE_STATUS = new Set([408, 409, 425, 429]);
+const UUID_V4_RFC_4122 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+export function normalizeExternalEventId(value) {
+  const normalized = typeof value === "string" ? value.trim().toLowerCase() : "";
+  return UUID_V4_RFC_4122.test(normalized) ? normalized : "";
+}
 
 export function parseBoundedNumber(value, fallback, { min, max }) {
   const parsed = Number(value);
@@ -44,6 +50,10 @@ export function buildDlqAlertMessage(count) {
   return `[lead-hub] CRM contact outbox DLQ: ${Math.max(0, Number(count) || 0)} evento(s) nuevo(s). Revisa /v1/crm-contacts/metrics.`;
 }
 
+export function isOutboxReady({ databaseUrl, endpoint, workerIntervalMs }) {
+  return Boolean(databaseUrl && endpoint && Number(workerIntervalMs) > 0);
+}
+
 export function createPostgresContactOutboxStore(pool) {
   return {
     async enqueue(eventId, payload) {
@@ -67,7 +77,7 @@ export function createPostgresContactOutboxStore(pool) {
       return result.rows.map((row) => row.external_event_id);
     },
     async requeueDeadLetter(eventId) {
-      const result = await pool.query(`update public.crm_contact_outbox set status='retry',attempts=0,next_attempt_at=now(),last_error_code=null,crm_status_code=null,dlq_alerted_at=null,updated_at=now() where external_event_id=$1 and status='dead_letter' returning *;`, [eventId]);
+      const result = await pool.query(`update public.crm_contact_outbox set status='retry',attempts=0,next_attempt_at=now(),last_error_code=null,crm_status_code=null,dlq_alerted_at=null,dlq_alert_claimed_at=null,updated_at=now() where external_event_id=$1 and status='dead_letter' returning *;`, [eventId]);
       return result.rows[0] || null;
     },
     async status() {
@@ -76,7 +86,7 @@ export function createPostgresContactOutboxStore(pool) {
       return { counts: counts.rows, failures: failures.rows };
     },
     async purgeExpired(retryTtlHours, deadLetterTtlHours) {
-      const retry = await pool.query(`update public.crm_contact_outbox set status='expired',payload='{}'::jsonb,next_attempt_at=null,last_error_code='payload_expired',updated_at=now() where status in ('pending','retry','processing') and created_at<now()-($1*interval '1 hour') returning id;`, [retryTtlHours]);
+      const retry = await pool.query(`update public.crm_contact_outbox set status='expired',payload='{}'::jsonb,next_attempt_at=null,last_error_code='payload_expired',updated_at=now() where (status in ('pending','retry') or (status='processing' and last_attempt_at<now()-interval '10 minutes')) and created_at<now()-($1*interval '1 hour') returning id;`, [retryTtlHours]);
       const deadLetter = await pool.query(`update public.crm_contact_outbox set status='expired',payload='{}'::jsonb,next_attempt_at=null,last_error_code='payload_expired',updated_at=now() where status='dead_letter' and created_at<now()-($1*interval '1 hour') returning id;`, [deadLetterTtlHours]);
       return { retry: retry.rowCount || 0, dead_letter: deadLetter.rowCount || 0 };
     },
@@ -95,13 +105,19 @@ export function createPostgresContactOutboxStore(pool) {
         from public.crm_contact_outbox;`);
       return result.rows[0] || {};
     },
-    async pendingDlqAlerts(limit = 100) {
-      const result = await pool.query(`select id from public.crm_contact_outbox where status='dead_letter' and dlq_alerted_at is null order by updated_at asc limit $1;`, [limit]);
+    async claimDlqAlerts(limit = 100) {
+      const result = await pool.query(`with candidates as (
+        select id from public.crm_contact_outbox
+        where status='dead_letter' and dlq_alerted_at is null
+          and (dlq_alert_claimed_at is null or dlq_alert_claimed_at<now()-interval '10 minutes')
+        order by updated_at asc limit $1 for update skip locked
+      ) update public.crm_contact_outbox o set dlq_alert_claimed_at=now()
+        from candidates where o.id=candidates.id returning o.id;`, [limit]);
       return result.rows.map((row) => row.id);
     },
     async markDlqAlerted(ids) {
       if (!ids.length) return;
-      await pool.query(`update public.crm_contact_outbox set dlq_alerted_at=now() where id=any($1::bigint[]) and status='dead_letter';`, [ids]);
+      await pool.query(`update public.crm_contact_outbox set dlq_alerted_at=now(),dlq_alert_claimed_at=null where id=any($1::bigint[]) and status='dead_letter';`, [ids]);
     },
   };
 }
@@ -148,7 +164,12 @@ export function createContactOutbox({ store, endpoint, token, fetchImpl = fetch,
     status: () => store.status(),
     purgeExpired: (retryTtlHours, deadLetterTtlHours) => store.purgeExpired(retryTtlHours, deadLetterTtlHours),
     operationalStats: () => store.operationalStats(),
-    pendingDlqAlerts: (limit) => store.pendingDlqAlerts(limit),
-    markDlqAlerted: (ids) => store.markDlqAlerted(ids),
+    async alertDeadLetters(notify, limit = 100) {
+      const ids = await store.claimDlqAlerts(Math.max(1, Math.min(100, Number(limit) || 100)));
+      if (!ids.length) return { alerted: 0 };
+      await notify(buildDlqAlertMessage(ids.length));
+      await store.markDlqAlerted(ids);
+      return { alerted: ids.length };
+    },
   };
 }

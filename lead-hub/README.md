@@ -56,7 +56,7 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 
 ## Operación del outbox CRM
 
-- `GET /readyz` expone readiness y agregados sin PII (configuración, base de datos, último éxito, edad y conteos).
+- `GET /readyz` expone readiness y agregados sin PII (configuración, worker activo, base de datos, último éxito, edad y conteos); responde `503` si el worker está desactivado.
 - `GET /v1/crm-contacts/metrics` requiere `HUB_TOKEN` y añade evaluación de SLO y estado de la alerta DLQ.
 - El worker anonimiza automáticamente el `payload` vencido. Los registros pasan a `expired` y ya no se pueden reentregar.
 - Si `SLACK_WEBHOOK_URL` está configurado, el worker envía una alerta agrupada por entradas nuevas en DLQ, sin IDs ni datos de contacto.
