@@ -35,6 +35,7 @@ const captured = {
   buyerVerify: [],
   ownerVerify: [],
   consents: [],
+  crmContacts: [],
   operationServices: [],
 };
 
@@ -70,6 +71,20 @@ function createMockServer() {
     if (url.pathname === "/api/portal_inmueble") {
       const id = url.searchParams.get("id");
       return json(res, id === listingId ? 200 : 404, id === listingId ? { listing } : { error: "not_found" });
+    }
+
+    if (url.pathname === "/api/portal_contacto_aviso") {
+      const id = url.searchParams.get("id");
+      return json(res, id === listingId ? 200 : 404, id === listingId ? {
+        version: "qa-privacy-v1",
+        parrafos: ["Responsable del tratamiento: Grupo Modernia, NIF B00000000."],
+      } : { error: "not_found" });
+    }
+
+    if (url.pathname === "/api/portal_contacto" && req.method === "POST") {
+      const body = await readJson(req);
+      captured.crmContacts.push(body);
+      return json(res, 200, { ok: true });
     }
 
     if (url.pathname === "/v1/leads" && req.method === "POST") {
@@ -404,9 +419,8 @@ async function main() {
       assert(html.includes(expected), `${path} should include "${expected}"`);
     }
 
-    const protectedRes = await get(baseUrl, "/inmuebles");
-    assert(protectedRes.status === 302, "/inmuebles should redirect to access when portal password is configured");
-    assert((protectedRes.headers.get("location") || "").includes("/acceso"), "/inmuebles should redirect to /acceso");
+    const publicListingsRes = await get(baseUrl, "/inmuebles");
+    assert(publicListingsRes.status === 200, "/inmuebles should be public even when the beta portal password is configured");
 
     const authRes = await postForm(baseUrl, "/api/portal-auth", {
       password: ` ${portalPassword}\u200B `,
@@ -438,6 +452,7 @@ async function main() {
     assert(interestPage.status === 200, "/interes should return 200");
     assert(interestHtml.includes("Pedir documentación"), "/interes should reflect guided motive");
     assert(interestHtml.includes("Resumen de la solicitud"), "/interes should render summary");
+    assert(interestHtml.includes("Grupo Modernia, NIF B00000000"), "/interes should render the agency privacy notice");
 
     const leadRes = await postForm(baseUrl, "/api/interes", {
       listing: listingId,
@@ -448,6 +463,7 @@ async function main() {
       email: "buyer@example.com",
       mensaje: "Necesito nota simple",
       consent: "1",
+      privacy_version: "qa-privacy-v1",
       next: `/inmuebles/${listingId}`,
     }, portalCookie);
     assert(leadRes.status === 302, "interest POST should redirect");
@@ -455,6 +471,7 @@ async function main() {
     assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
     assert(leadLocation.includes("buyer_code=CB-QA-2026"), "interest POST should expose buyer code");
     assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
+    assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the commercial contact in CRM with privacy evidence");
 
     const publishRes = await postForm(baseUrl, "/api/publicar", {
       nombre: "Owner QA",
