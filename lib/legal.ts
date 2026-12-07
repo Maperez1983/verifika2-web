@@ -5,8 +5,7 @@
 export const TITULAR = {
   razonSocial: "Estudio Velazquez 2012, S.L.",
   nif: "B93227643",
-  // Calle de la ficha de la empresa en el CRM; faltan código postal y municipio.
-  domicilio: "",
+  domicilio: "Ildefonso Marzo, 18, 29003 Málaga",
   email: "info@grupomodernia.es",
   // Para ejercer los derechos de protección de datos (`email_rgpd` de la empresa).
   emailDerechos: "derechosconsumidor@grupomodernia.es",
