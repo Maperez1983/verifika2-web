@@ -204,6 +204,7 @@ function mapCrmListing(raw: unknown): Listing | null {
     // piso de otra agencia saldría con la marca de una ajena.
     agencyName: agencyName || "Grupo Modernia",
     agencyLogo: agencyLogo(source, agencyName),
+    chatSiteKey: normalize(source.chat_site_key) || null,
     address: firstText(source, ["direccion", "address"]),
     zone,
     province,
@@ -245,6 +246,11 @@ function agencyLogo(source: Record<string, unknown>, agencyName: string) {
 // Para enlazar al CRM desde las páginas de administración del portal.
 export function crmPublicOrigin() {
   return crmOrigin();
+}
+
+/** Clave del asistente de la casa, para las páginas que no son de un anuncio. */
+export function houseChatSiteKey() {
+  return normalize(process.env.PORTAL_CHAT_SITE_KEY) || null;
 }
 
 function crmOrigin() {

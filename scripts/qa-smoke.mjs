@@ -521,28 +521,33 @@ async function main() {
     assert(buyerArea.status === 200, "buyer area should return 200 with session");
     assert(buyerHtml.includes("Seguimiento privado de tu búsqueda"), "buyer area should render dashboard");
 
-    const ownerAuth = await postForm(baseUrl, "/api/owner-auth", {
-      code: "V2-QA-2026",
-      next: "/owner",
-    });
-    assert(ownerAuth.status === 302, "owner auth should redirect");
-    const ownerCookie = cookieFrom(ownerAuth, "v2_owner_session");
-    assert(ownerCookie, "owner auth should set owner session cookie");
-    assert((ownerAuth.headers.get("location") || "").includes("/owner/tratamiento-datos"), "owner auth should require consent first");
-    const ownerConsent = await postForm(baseUrl, "/api/owner-consent", {
-      signer_name: "Owner QA",
-      signer_id_doc: "11111111H",
-      signature_text: "Owner QA",
-      accepted_privacy: "1",
-      accepted_operations: "1",
-      accepted_rights: "1",
-      next: "/owner",
-    }, ownerCookie);
-    assert(ownerConsent.status === 302, "owner consent should redirect");
-    const ownerArea = await get(baseUrl, "/owner", ownerCookie);
-    const ownerHtml = await ownerArea.text();
-    assert(ownerArea.status === 200, "owner area should return 200 with session");
-    assert(ownerHtml.includes("Control comercial y documental"), "owner area should render dashboard");
+    // El portal del propietario es el del CRM: el antiguo de aquí queda apagado.
+    const ownerAuth = await postForm(baseUrl, "/api/owner-auth", { code: "V2-QA-2026", next: "/owner" });
+    assert(ownerAuth.status === 410, "retired owner auth should answer 410");
+    const ownerArea = await get(baseUrl, "/owner");
+    assert(ownerArea.status === 307, "retired owner area should redirect");
+    assert((ownerArea.headers.get("location") || "").endsWith("/propietarios/acceso"), "owner area should redirect to owner access page");
+    const ownerAccess = await get(baseUrl, "/propietarios/acceso");
+    const ownerAccessHtml = await ownerAccess.text();
+    assert(ownerAccess.status === 200, "owner access page should return 200");
+    assert(ownerAccessHtml.includes("Tu portal de propietario lo abre tu agencia"), "owner access page should explain the CRM portal");
+
+    const leadsBeforeOwner = captured.leads.length;
+    const ownerPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=contacto&motivo=acceso_propietario&next=/inmuebles/${listingId}`, portalCookie);
+    const ownerPageHtml = await ownerPage.text();
+    assert(ownerPageHtml.includes("Pide acceso a tu portal de propietario"), "owner request page should use owner copy");
+    const ownerEventId = ownerPageHtml.match(/name="event_id" value="([^"]+)"/)?.[1] || "";
+    const ownerPrivacy = ownerPageHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
+    const ownerReq = await postForm(baseUrl, "/api/interes", {
+      listing: listingId, tipo: "contacto", motivo: "acceso_propietario", nombre: "Owner QA",
+      telefono: "600000000", consent: "1", privacy_version: ownerPrivacy, event_id: ownerEventId,
+      next: `/inmuebles/${listingId}`,
+    }, portalCookie);
+    assert(ownerReq.status === 302, "owner request should redirect");
+    const ownerLocation = ownerReq.headers.get("location") || "";
+    assert(ownerLocation.includes("sent=1") && !ownerLocation.includes("buyer_code"), "owner request should succeed without buyer code");
+    assert(captured.leads.length === leadsBeforeOwner, "owner request should not create a buyer lead");
+    assert(captured.crmContacts.some((c) => c?.motivo === "acceso_propietario"), "owner request should reach the CRM inbox");
 
     const adminAuth = await postForm(baseUrl, "/api/admin-auth", {
       password: adminPassword,

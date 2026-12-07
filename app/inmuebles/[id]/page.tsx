@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchPortalListing } from "@/lib/crmPortal";
+import { crmPublicOrigin, fetchPortalListing, houseChatSiteKey } from "@/lib/crmPortal";
 import { sealLabel, type Listing } from "@/lib/listings";
 import ChatWidget from "@/components/chat/ChatWidget";
+import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
 import ViewTracker from "@/components/track/ViewTracker";
 import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
@@ -364,24 +365,43 @@ export default async function ListingDetailPage({ params }: PageProps) {
                   Ver experiencia comprador
                 </Link>
               </div>
+
+              <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface-2)] p-6">
+                <p className="text-sm font-semibold">¿Eres el propietario?</p>
+                <p className="pt-2 text-sm leading-6 text-slate-600">
+                  Sigue visitas, documentos, firmas y ofertas de tu inmueble desde tu portal. Tu agencia comprueba que eres tú y te envía el enlace.
+                </p>
+                <Link
+                  href={`/interes?listing=${encodeURIComponent(listing.id)}&tipo=contacto&motivo=acceso_propietario&next=${encodeURIComponent(`/inmuebles/${listing.id}`)}`}
+                  className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm font-semibold hover:bg-white"
+                >
+                  Pide tu acceso
+                </Link>
+              </div>
             </div>
           </aside>
         </div>
       </main>
-      <ChatWidget
-        scope="listing"
-        defaultPersona="comprador"
-        listing={{
-          id: listing.id,
-          title: listing.title,
-          city: listing.city,
-          operation: listing.operation,
-          verifiedAt: listing.verifiedAt,
-          certified: listing.certified,
-          priceLabel: listing.priceLabel,
-          detailsShort: listing.detailsShort,
-        }}
-      />
+      <AsistenteDelCrm
+        crmOrigin={crmPublicOrigin()}
+        siteKey={listing.chatSiteKey || houseChatSiteKey()}
+        listingId={listing.id}
+      >
+        <ChatWidget
+          scope="listing"
+          defaultPersona="comprador"
+          listing={{
+            id: listing.id,
+            title: listing.title,
+            city: listing.city,
+            operation: listing.operation,
+            verifiedAt: listing.verifiedAt,
+            certified: listing.certified,
+            priceLabel: listing.priceLabel,
+            detailsShort: listing.detailsShort,
+          }}
+        />
+      </AsistenteDelCrm>
       <ViewTracker listingId={listing.id} />
       <PublicFooter />
     </div>

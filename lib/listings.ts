@@ -39,6 +39,8 @@ export type Listing = {
   photos?: string[];
   agencyName?: string;
   agencyLogo?: string | null;
+  /** Clave pública del asistente del CRM de la agencia que publica el anuncio. */
+  chatSiteKey?: string | null;
   address?: string;
   zone?: string;
   province?: string;

@@ -11,7 +11,7 @@ const links = {
   pros: "/profesionales",
   publish: "/publicar",
   buyerAccess: "/comprador/acceso",
-  ownerAccess: "/owner/acceso",
+  ownerAccess: "/propietarios/acceso",
 };
 
 export default function PublicHeader({

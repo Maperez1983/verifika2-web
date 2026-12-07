@@ -8,7 +8,7 @@ export const revalidate = 3600;
 
 const PAGINAS = [
   "", "/inmuebles", "/verificacion", "/seguridad-juridica", "/como-funciona", "/certificacion",
-  "/compradores", "/propietarios", "/profesionales", "/publicar", "/dossier-verifika2",
+  "/compradores", "/propietarios", "/propietarios/acceso", "/profesionales", "/publicar", "/dossier-verifika2",
   "/aviso-legal", "/privacidad", "/cookies",
 ];
 

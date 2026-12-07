@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { PROPERTY_TYPES, propertyTypeLabel, sealLabel, type Listing } from "@/lib/listings";
-import { fetchPortalListings } from "@/lib/crmPortal";
+import { crmPublicOrigin, fetchPortalListings, houseChatSiteKey } from "@/lib/crmPortal";
 import ChatWidget from "@/components/chat/ChatWidget";
+import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
 import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
 import ListingCover from "@/components/listings/ListingCover";
@@ -361,7 +362,9 @@ export default async function ListingsPage({ searchParams }: PageProps) {
         </section>
       </main>
       <PublicFooter />
-      <ChatWidget scope="portal" defaultPersona="comprador" />
+      <AsistenteDelCrm crmOrigin={crmPublicOrigin()} siteKey={houseChatSiteKey()}>
+        <ChatWidget scope="portal" defaultPersona="comprador" />
+      </AsistenteDelCrm>
     </div>
   );
 }

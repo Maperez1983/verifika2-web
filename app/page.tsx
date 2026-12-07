@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import ChatWidget from "@/components/chat/ChatWidget";
+import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
+import { crmPublicOrigin, houseChatSiteKey } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 
@@ -453,7 +455,9 @@ export default function Home() {
       </main>
 
       <PublicFooter />
-      <ChatWidget scope="landing" defaultPersona="comprador" />
+      <AsistenteDelCrm crmOrigin={crmPublicOrigin()} siteKey={houseChatSiteKey()}>
+        <ChatWidget scope="landing" defaultPersona="comprador" />
+      </AsistenteDelCrm>
     </div>
   );
 }

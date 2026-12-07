@@ -37,6 +37,9 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const next = sanitizeNextPath(params.next, "/inmuebles");
   const eventId = randomUUID();
   const isDossierRequest = ["dossier_basico", "dossier_completo"].includes(motivo);
+  // «¿Eres el propietario?» desde la ficha: llega a la agencia como petición de acceso
+  // a su portal de venta, no como comprador.
+  const isOwnerAccess = motivo === "acceso_propietario";
   const listing = listingId
     ? await fetchPortalListing(listingId).catch(() => null)
     : undefined;
@@ -44,8 +47,9 @@ export default async function InterestPage({ searchParams }: PageProps) {
     ? await fetchPortalContactNotice(listingId).catch(() => null)
     : null;
 
-  const title =
-    tipo === "visita"
+  const title = isOwnerAccess
+    ? "Pide acceso a tu portal de propietario"
+    : tipo === "visita"
       ? "Pedir visita"
       : tipo === "contacto"
         ? "Contactar"
@@ -72,10 +76,14 @@ export default async function InterestPage({ searchParams }: PageProps) {
               Portal verificado
             </p>
             <h1 className="pt-3 max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
-              {sent ? "Solicitud registrada con trazabilidad" : title}
+              {sent ? (isOwnerAccess ? "Petición enviada a tu agencia" : "Solicitud registrada con trazabilidad") : title}
             </h1>
             <p className="pt-3 max-w-2xl text-sm leading-6 text-white/72">
-              {sent
+              {isOwnerAccess
+                ? sent
+                  ? "Tu agencia comprobará que eres el propietario y te enviará el enlace de tu portal al teléfono o email que tiene en tu ficha."
+                  : "Tu agencia comprueba que eres el propietario y te envía el enlace personal a tu portal, donde sigues visitas, documentos, firmas y ofertas."
+                : sent
                 ? "La solicitud queda conectada al inmueble, al contacto y al flujo comercial para que no se pierda el contexto."
                 : "Completa tus datos y el equipo recibirá la solicitud con el contexto del inmueble, motivo y preferencia de contacto."}
             </p>
@@ -98,22 +106,24 @@ export default async function InterestPage({ searchParams }: PageProps) {
               </p>
               <ol className="pt-4 space-y-3 text-sm leading-6 text-slate-700">
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">1.</span> La inmobiliaria (o
-                  el anunciante) recibe el interés.
+                  <span className="font-semibold">1.</span>{" "}
+                  {isOwnerAccess ? "La agencia recibe tu petición de acceso." : "La inmobiliaria (o el anunciante) recibe el interés."}
                 </li>
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">2.</span> Verifika2 lo registra
-                  con trazabilidad (fecha, canal y estado).
+                  <span className="font-semibold">2.</span>{" "}
+                  {isOwnerAccess ? "Comprueba que eres el propietario del inmueble." : "Verifika2 lo registra con trazabilidad (fecha, canal y estado)."}
                 </li>
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
                   <span className="font-semibold">3.</span>{" "}
-                  {isDossierRequest
+                  {isOwnerAccess
+                    ? "Te envía el enlace a tu portal al contacto que consta en tu ficha."
+                    : isDossierRequest
                     ? "El equipo confirma alcance, precio y forma de pago antes de preparar el dossier."
                     : "Puedes seguir consultando la ficha del inmueble."}
                 </li>
               </ol>
 
-              {buyerCode ? (
+              {buyerCode && !isOwnerAccess ? (
                 <div className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950">
                   <p className="font-semibold">Área comprador creada</p>
                   <p className="pt-2 leading-6">
@@ -188,19 +198,23 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   <input key={key} type="hidden" name={key} value={normalize(params[key])} />
                 ))}
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <select
-                    name="motivo"
-                    defaultValue={motivo}
-                    className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-                  >
-                    <option value="info">Información</option>
-                    <option value="documentacion">Documentación</option>
-                    <option value="dossier_basico">Verificación básica</option>
-                    <option value="dossier_completo">Dossier completo</option>
-                    <option value="visita">Visita</option>
-                    <option value="oferta">Oferta</option>
-                    <option value="duda">Tengo una duda</option>
-                  </select>
+                  {isOwnerAccess ? (
+                    <input type="hidden" name="motivo" value="acceso_propietario" />
+                  ) : (
+                    <select
+                      name="motivo"
+                      defaultValue={motivo}
+                      className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
+                    >
+                      <option value="info">Información</option>
+                      <option value="documentacion">Documentación</option>
+                      <option value="dossier_basico">Verificación básica</option>
+                      <option value="dossier_completo">Dossier completo</option>
+                      <option value="visita">Visita</option>
+                      <option value="oferta">Oferta</option>
+                      <option value="duda">Tengo una duda</option>
+                    </select>
+                  )}
                   <select
                     name="urgencia"
                     defaultValue={normalize(params.urgencia)}
@@ -315,7 +329,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
               ) : null}
               <div className="mt-4 grid gap-2 text-sm text-slate-700">
                 <SummaryRow label="Motivo" value={motivoLabel(motivo || tipo)} />
-                <SummaryRow label="Registro" value="Lead trazable" />
+                <SummaryRow label="Registro" value={isOwnerAccess ? "Petición de acceso" : "Lead trazable"} />
                 <SummaryRow label="Respuesta" value="Equipo comercial" />
               </div>
             </div>
@@ -323,9 +337,19 @@ export default async function InterestPage({ searchParams }: PageProps) {
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <p className="text-sm font-semibold tracking-tight">Qué ocurre después</p>
               <div className="pt-4 grid gap-3">
-                <ProcessStep index="01" title="Se registra el interés" desc="Queda vinculado al inmueble y al motivo indicado." />
-                <ProcessStep index="02" title="El equipo responde" desc="La inmobiliaria recibe contexto para priorizar la respuesta." />
-                <ProcessStep index="03" title="Puedes hacer seguimiento" desc="Si se genera código, podrás entrar en tu área comprador." />
+                {isOwnerAccess ? (
+                  <>
+                    <ProcessStep index="01" title="La agencia lo recibe" desc="Llega a su CRM como petición del propietario, no como comprador." />
+                    <ProcessStep index="02" title="Comprueba que eres tú" desc="Coteja tus datos con los de la ficha del inmueble." />
+                    <ProcessStep index="03" title="Te envía tu enlace" desc="Al teléfono o email de tu ficha, para entrar en tu portal de propietario." />
+                  </>
+                ) : (
+                  <>
+                    <ProcessStep index="01" title="Se registra el interés" desc="Queda vinculado al inmueble y al motivo indicado." />
+                    <ProcessStep index="02" title="El equipo responde" desc="La inmobiliaria recibe contexto para priorizar la respuesta." />
+                    <ProcessStep index="03" title="Puedes hacer seguimiento" desc="Si se genera código, podrás entrar en tu área comprador." />
+                  </>
+                )}
               </div>
             </div>
           </div>
@@ -342,6 +366,7 @@ function motivoLabel(value: string) {
   if (value === "oferta") return "Oferta";
   if (value === "duda") return "Duda";
   if (value === "contacto") return "Contacto";
+  if (value === "acceso_propietario") return "Acceso de propietario";
   return "Información";
 }
 
