@@ -3,11 +3,14 @@
 // Sólo datos reales que facilite el titular; lo que esté vacío se muestra como
 // pendiente, nunca se rellena con un dato inventado.
 export const TITULAR = {
-  razonSocial: "",
-  nif: "",
+  razonSocial: "Estudio Velazquez 2012, S.L.",
+  nif: "B93227643",
+  // Calle de la ficha de la empresa en el CRM; faltan código postal y municipio.
   domicilio: "",
-  email: "",
-  registro: "",
+  email: "info@grupomodernia.es",
+  // Para ejercer los derechos de protección de datos (`email_rgpd` de la empresa).
+  emailDerechos: "derechosconsumidor@grupomodernia.es",
+  registro: "Inscrita en el Registro Mercantil de Málaga el 1 de octubre de 2012",
   marca: "Verifika2",
   web: "https://www.verifika2.com",
 };

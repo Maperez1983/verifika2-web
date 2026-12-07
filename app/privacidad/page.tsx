@@ -16,7 +16,7 @@ export default function PrivacidadPage() {
           <li>Responsable: {dato(TITULAR.razonSocial)}</li>
           <li>NIF: {dato(TITULAR.nif)}</li>
           <li>Domicilio: {dato(TITULAR.domicilio)}</li>
-          <li>Contacto para protección de datos: {dato(TITULAR.email)}</li>
+          <li>Contacto para protección de datos: {dato(TITULAR.emailDerechos)}</li>
         </ul>
         <p>
           Cuando contactas por un inmueble concreto, la agencia que lo publica trata también tus datos para atender tu
@@ -68,7 +68,7 @@ export default function PrivacidadPage() {
       <Section title="Tus derechos">
         <p>
           Puedes pedir acceso, rectificación, supresión, oposición, limitación del tratamiento y portabilidad de tus
-          datos, y retirar tu consentimiento, escribiendo a {dato(TITULAR.email)}. Si consideras que no se han
+          datos, y retirar tu consentimiento, escribiendo a {dato(TITULAR.emailDerechos)}. Si consideras que no se han
           atendido correctamente, puedes reclamar ante la Agencia Española de Protección de Datos (www.aepd.es).
         </p>
       </Section>
