@@ -89,14 +89,14 @@ export default function ListingCover({
       <div className="absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.04),rgba(0,0,0,0.56))]" />
       <div className="absolute left-5 top-5 flex items-center gap-2 rounded-full bg-white/92 px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-white/70 backdrop-blur">
         <Image src="/brand/verifika2_mark.svg" alt="" width={16} height={16} />
-        <span>{label || "Verificado"}</span>
+        <span>{label || "Publicado"}</span>
       </div>
       <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
         <div className="rounded-full bg-white/92 px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-white/70 backdrop-blur">
           {showPhoto ? "Galería disponible" : "Dossier visual pendiente"}
         </div>
         <div className="rounded-full bg-[#0B1D33]/92 px-3 py-2 text-xs font-semibold text-white shadow-sm backdrop-blur">
-          Documentación revisada
+          Comprobaciones en la ficha
         </div>
       </div>
     </div>

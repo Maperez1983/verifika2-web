@@ -89,7 +89,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 <p className="text-sm font-semibold">Flujo de publicación premium</p>
                 <div className="mt-4 grid gap-3">
                   <ProofStep index="01" title="Captación en CRM" desc="Datos, fotos, propietario y operación." />
-                  <ProofStep index="02" title="Revisión documental" desc="Titularidad, cargas y situación registral cuando proceda." />
+                  <ProofStep index="02" title="Revisión documental" desc="Titularidad, cargas y situación registral cuando se aporta la nota simple." />
                   <ProofStep index="03" title="Publicación trazable" desc="Lead comprador, citas y reportes conectados." />
                 </div>
               </div>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { PRIVACY_CONSENT_VERSION } from "@/lib/privacyConsent";
+import { TITULAR } from "@/lib/legal";
 
 type ConsentFormProps = {
   area: "comprador" | "propietario";
@@ -141,7 +142,7 @@ export default function ConsentForm({
           <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
             <p className="text-sm font-semibold tracking-tight">Información básica</p>
             <div className="pt-5 grid gap-3">
-              <InfoRow label="Responsable" value="Grupo Modernia / Verifika2, según la entidad responsable indicada en la documentación contractual o informativa aplicable." />
+              <InfoRow label="Responsable" value={TITULAR.razonSocial ? `${TITULAR.razonSocial}${TITULAR.nif ? ` (NIF ${TITULAR.nif})` : ""}. Información completa en verifika2.com/privacidad` : "Información completa en verifika2.com/privacidad"} />
               <InfoRow label="Finalidad" value={area === "propietario"
                 ? "Gestionar el acceso privado, identificación, seguimiento comercial del inmueble, leads, citas, documentación, comunicaciones operativas y trazabilidad de la gestión."
                 : "Gestionar el acceso privado, identificación, solicitudes sobre inmuebles, visitas, documentación, ofertas, comunicaciones operativas y trazabilidad de la búsqueda."}

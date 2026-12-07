@@ -159,6 +159,7 @@ function mapCrmListing(raw: unknown): Listing | null {
   const description = buildCommercialDescription(source, crmDescription, operation, propertyType);
   const photos = parsePhotos(source);
   const lat = optionalNumber(source.lat);
+  const agencyName = firstText(source, ["empresa_nombre", "inmobiliaria_nombre", "agencyName"]);
   const lon = optionalNumber(source.lon);
 
   return {
@@ -170,28 +171,55 @@ function mapCrmListing(raw: unknown): Listing | null {
     priceLabel: firstText(source, ["priceLabel"]) || formatPrice(price, operation),
     priceValue: numberValue(price),
     detailsShort: details.length ? details.slice(0, 4).join(" · ") : "Información disponible bajo solicitud",
-    details: details.length ? details : ["Inmueble verificado", operation === "alquiler" ? "Alquiler" : "Venta"],
+    details: details.length ? details : ["Inmueble publicado", operation === "alquiler" ? "Alquiler" : "Venta"],
     description,
-    verifiedAt: firstText(source, ["publicado_at", "verifiedAt"]) || "Verificado",
+    // Antes, sin fecha, ponía «Verificado» en su lugar: un sello sin nada detrás.
+    publishedAt: firstText(source, ["publicado_at", "publishedAt"]),
+    verifiedAt: formatPublishedAt(firstText(source, ["publicado_at", "verifiedAt"])),
     certified: Boolean(Number(source.certificado ?? source.certified ?? 0)),
     published: source.publicado_at ? true : source.published !== false,
     photo: photos[0] || null,
     photos,
-    agencyName: "Grupo Modernia",
-    agencyLogo: "/brand/grupo_modernia_logo.png",
+    // La agencia de cada anuncio, la que manda el CRM. Fija a «Grupo Modernia», el
+    // piso de otra agencia saldría con la marca de una ajena.
+    agencyName: agencyName || "Grupo Modernia",
+    agencyLogo: agencyLogo(source, agencyName),
     address: firstText(source, ["direccion", "address"]),
     zone,
     province,
     lat,
     lon,
     seoSlug: firstText(source, ["seo_slug", "slug"]) || id,
-    verificationChecks: [
-      { label: "Anunciante identificado", status: "ok" },
-      { label: "Datos básicos revisados", status: "ok" },
-      { label: "Estado comercial actualizado", status: "ok" },
-      { label: "Documentación disponible bajo solicitud", status: "review" },
-    ],
+    // Sólo lo que consta en la ficha del CRM. Eran cuatro comprobaciones fijas, en
+    // verde para todos los anuncios, hubiera o no papel detrás.
+    verificationChecks: parseChecks(source.comprobaciones),
   };
+}
+
+function parseChecks(raw: unknown): NonNullable<Listing["verificationChecks"]> {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => {
+      const row = (item || {}) as Record<string, unknown>;
+      const label = normalize(row.label);
+      if (!label) return null;
+      return { label, status: normalize(row.status) === "ok" ? ("ok" as const) : ("review" as const) };
+    })
+    .filter((item): item is { label: string; status: "ok" | "review" } => Boolean(item));
+}
+
+function formatPublishedAt(raw: string) {
+  if (!raw) return "";
+  const date = new Date(raw.replace(" ", "T"));
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("es-ES", { day: "numeric", month: "long", year: "numeric" });
+}
+
+function agencyLogo(source: Record<string, unknown>, agencyName: string) {
+  const raw = firstText(source, ["empresa_logo", "inmobiliaria_logo"]);
+  if (/^https?:\/\//.test(raw)) return raw;
+  if (raw.startsWith("/")) return `${crmOrigin()}${raw}`;
+  return agencyName && agencyName !== "Grupo Modernia" ? null : "/brand/grupo_modernia_logo.png";
 }
 
 function crmOrigin() {

@@ -160,7 +160,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     }
     push(
       "bot",
-      `${base} Este inmueble figura revisado el ${listing.verifiedAt}. La documentación completa se confirma bajo solicitud comercial.`,
+      `${base} ${listing.verifiedAt ? `Está publicado desde el ${listing.verifiedAt}. ` : ""}Lo que consta comprobado figura en el dossier de la ficha; el resto de la documentación se confirma bajo solicitud comercial.`,
     );
   };
 

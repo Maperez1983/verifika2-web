@@ -17,8 +17,8 @@ const links = {
 const advantages = [
   {
     title: "Seguridad jurídica",
-    desc: "Inmuebles analizados documentalmente antes de presentarse como oportunidad: titularidad, situación registral y cargas.",
-    proof: "Nota simple, titularidad, situación registral, validación de cargas y documentación comercial.",
+    desc: "Cada anuncio enseña qué consta comprobado y qué está pendiente: encargo, nota simple, certificado energético y documentación.",
+    proof: "Nota simple, titularidad y cargas cuando constan en la ficha; si no, el anuncio lo dice.",
   },
   {
     title: "CRM inmobiliario",
@@ -157,10 +157,10 @@ export default function Home() {
                   ¿Cansado de la inseguridad jurídica de los portales inmobiliarios tradicionales?
                 </h1>
                 <p className="max-w-2xl text-base leading-7 text-white/72 md:text-lg">
-                  Los inmuebles publicados en Verifika2 han sido analizados
-                  documentalmente: titularidad, situación registral, validación
-                  de cargas y evidencias clave para que compradores, propietarios
-                  e inmobiliarias trabajen con más seguridad.
+                  Cada inmueble publicado en Verifika2 enseña qué está comprobado
+                  y qué no: encargo firmado, nota simple del Registro, certificado
+                  energético y documentación. Sin sellos genéricos: lo que consta,
+                  consta; lo que falta, se ve.
                 </p>
               </div>
 
@@ -180,7 +180,7 @@ export default function Home() {
               </div>
 
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
-                <HeroMetric value="Jurídico" label="titularidad, registro y cargas" />
+                <HeroMetric value="Documental" label="lo que consta, a la vista" />
                 <HeroMetric value="Comercial" label="leads, visitas y ofertas" />
                 <HeroMetric value="Privado" label="dashboards por perfil" />
               </div>
@@ -711,7 +711,7 @@ function LegalPreview() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold">Dossier del inmueble</p>
-            <p className="mt-1 text-xs text-slate-500">Visible en el anuncio premium</p>
+            <p className="mt-1 text-xs text-slate-500">Ejemplo de dossier premium</p>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             Apto

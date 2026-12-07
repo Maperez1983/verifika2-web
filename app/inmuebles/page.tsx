@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import type { Listing } from "@/lib/listings";
+import { sealLabel, type Listing } from "@/lib/listings";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import ChatWidget from "@/components/chat/ChatWidget";
 import PublicHeader from "@/components/site/PublicHeader";
@@ -56,7 +56,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
   }).sort((a, b) => {
     if (sort === "precio_asc") return a.priceValue - b.priceValue;
     if (sort === "precio_desc") return b.priceValue - a.priceValue;
-    return String(b.verifiedAt || "").localeCompare(String(a.verifiedAt || ""));
+    return String(b.publishedAt || "").localeCompare(String(a.publishedAt || ""));
   });
   const hasFilters = Boolean(q || operation || city || certifiedOnly || propertyType);
 
@@ -85,9 +85,9 @@ export default async function ListingsPage({ searchParams }: PageProps) {
               </div>
             </div>
             <div className="relative flex flex-wrap items-center gap-2 text-xs">
-              <span className="rounded-full bg-white/12 px-3 py-1 font-medium text-white ring-1 ring-white/18">Verificados</span>
+              <span className="rounded-full bg-white/12 px-3 py-1 font-medium text-white ring-1 ring-white/18">Comprobaciones a la vista</span>
               <span className="rounded-full bg-[color:var(--brand)] px-3 py-1 font-medium text-[color:var(--brand-foreground)]">
-                Documentación revisada
+                Lo que consta y lo que falta
               </span>
               <Link
                 href="/verificacion"
@@ -285,7 +285,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                   >
                     <ListingCover
                       id={listing.id}
-                      label={listing.certified ? "Certificado" : "Verificado"}
+                      label={sealLabel(listing)}
                       src={listing.photo}
                       title={listing.title}
                       location={listing.city}
