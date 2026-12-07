@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { sealLabel, type Listing } from "@/lib/listings";
+import { PROPERTY_TYPES, propertyTypeLabel, sealLabel, type Listing } from "@/lib/listings";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import ChatWidget from "@/components/chat/ChatWidget";
 import PublicHeader from "@/components/site/PublicHeader";
@@ -43,6 +43,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
   } catch {
     sourceListings = [];
   }
+  const typesPresent = new Set<string>(sourceListings.map((listing) => listing.propertyType));
   const filtered = sourceListings.filter((listing) => {
     if (certifiedOnly && !listing.certified) return false;
     if (operation && listing.operation !== operation) return false;
@@ -103,7 +104,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
           <div>
             <p className="text-sm font-semibold">{filtered.length} inmuebles publicados</p>
             <p className="pt-1 text-xs text-slate-500">
-              Grupo Modernia publica la cartera. Verifika2 revisa la información y registra cada solicitud con trazabilidad.
+              Cada anuncio lo publica su agencia. Verifika2 enseña lo que consta comprobado y registra cada solicitud.
             </p>
           </div>
           <div className="flex flex-wrap gap-2 text-sm">
@@ -116,12 +117,12 @@ export default async function ListingsPage({ searchParams }: PageProps) {
             <QuickLink href="/inmuebles?operacion=alquiler" active={operation === "alquiler" && !propertyType}>
               Alquiler
             </QuickLink>
-            <QuickLink href="/inmuebles?tipo=local" active={propertyType === "local"}>
-              Locales
-            </QuickLink>
-            <QuickLink href="/inmuebles?tipo=piso" active={propertyType === "piso"}>
-              Pisos
-            </QuickLink>
+            {/* Sólo los tipos que hay publicados: un filtro que da cero no ayuda. */}
+            {PROPERTY_TYPES.filter(([value]) => typesPresent.has(value)).map(([value, label]) => (
+              <QuickLink key={value} href={`/inmuebles?tipo=${encodeURIComponent(value)}`} active={propertyType === value}>
+                {label}
+              </QuickLink>
+            ))}
           </div>
         </div>
 
@@ -197,10 +198,9 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                     className="mt-2 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 text-sm outline-none focus:border-slate-400"
                   >
                     <option value="">Todos</option>
-                    <option value="piso">Piso</option>
-                    <option value="casa">Casa</option>
-                    <option value="ático">Ático</option>
-                    <option value="local">Local</option>
+                    {PROPERTY_TYPES.filter(([value]) => typesPresent.has(value) || value === propertyType).map(([value, label]) => (
+                      <option key={value} value={value}>{label}</option>
+                    ))}
                   </select>
                 </div>
                 <div>
@@ -305,7 +305,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                       <div className="flex items-start justify-between gap-3">
                         <div>
                           <p className="text-xs font-medium uppercase tracking-[0.14em] text-slate-500">
-                            {listing.operation === "alquiler" ? "Alquiler" : "Venta"} · {listing.propertyType}
+                            {listing.operation === "alquiler" ? "Alquiler" : "Venta"} · {propertyTypeLabel(listing.propertyType)}
                           </p>
                           <p className="pt-2 text-base font-semibold tracking-tight">
                             {listing.title}
@@ -327,7 +327,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                       </div>
                       <div className="mt-4 flex items-center justify-between border-t border-[color:var(--border)] pt-4">
                         <p className="text-xs text-slate-500">
-                          Publica Grupo Modernia
+                          Publica {listing.agencyName || "Grupo Modernia"}
                         </p>
                         <span className="text-sm font-medium text-[color:var(--foreground)] group-hover:underline">
                           Ver ficha

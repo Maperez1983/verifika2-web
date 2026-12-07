@@ -127,11 +127,11 @@ const commercialPlans = [
 ];
 
 const launchChecklist = [
-  "Demo comercial con inmuebles reales y fotos cuidadas",
-  "Recorrido completo comprador, propietario e inmobiliaria",
-  "CRM conectado a publicación, leads, citas y ofertas",
-  "Mensajes claros de verificación, límites y próximos pasos",
-  "Datos de contacto y alta profesional visibles en cada recorrido",
+  "Cada anuncio enseña lo que consta comprobado y lo que falta",
+  "Comprador, propietario y agencia, cada uno con su área privada",
+  "Publicación, solicitudes, visitas y ofertas conectadas al CRM",
+  "Cada solicitud queda registrada con su anuncio y su origen",
+  "Contacto directo con la agencia que publica el inmueble",
 ];
 
 export default function Home() {
@@ -253,7 +253,7 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Demo guiada
+                Por dentro
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
                 Mira cómo funciona Verifika2 por dentro.
@@ -377,20 +377,20 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Producto comercializable
+                Para agencias
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                Preparado para demos, pilotos y primeras altas comerciales.
+                Listo para publicar tu cartera.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
-                Verifika2 se presenta como plataforma comercial operativa: portal verificado, CRM conectado, áreas privadas y servicios activables desde administración.
+                Portal, CRM y áreas privadas funcionan juntos: lo que publicas en el CRM aparece aquí, y cada solicitud vuelve al CRM para que la atiendas.
               </p>
-              <div className="mt-6 rounded-[24px] border border-[#ead7a4] bg-[#fff8e5] p-5">
-                <p className="text-sm font-semibold text-[#5a4300]">Mensaje comercial recomendado</p>
-                <p className="mt-2 text-sm leading-6 text-[#5a4300]">
-                  Portal inmobiliario verificado con CRM, IA, trazabilidad de leads y áreas privadas para comprador y propietario.
-                </p>
-              </div>
+              <Link
+                href={links.pros}
+                className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]"
+              >
+                Ver la solución para agencias
+              </Link>
             </div>
             <div className="grid gap-3">
               {launchChecklist.map((item, index) => (

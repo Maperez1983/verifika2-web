@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useState } from "react";
+import { propertyTypeLabel } from "@/lib/listings";
 
 function hashHue(input: string) {
   let h = 0;
@@ -34,7 +35,7 @@ export default function ListingCover({
   const top = `hsla(${hue}, 18%, ${tone === "dark" ? "24%" : "90%"}, 1)`;
   const bottom = `hsla(${(hue + 34) % 360}, 16%, ${tone === "dark" ? "12%" : "78%"}, 1)`;
   const line = `hsla(${(hue + 12) % 360}, 18%, ${tone === "dark" ? "64%" : "36%"}, ${tone === "dark" ? "0.24" : "0.16"})`;
-  const typeLabel = propertyType ? propertyType.charAt(0).toUpperCase() + propertyType.slice(1) : "Inmueble";
+  const typeLabel = propertyType ? propertyTypeLabel(propertyType) : "Inmueble";
   const photoSrc = src && !failed ? src : null;
   const showPhoto = Boolean(photoSrc && loaded);
 

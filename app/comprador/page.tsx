@@ -7,7 +7,7 @@ import { fetchPortalListings } from "@/lib/crmPortal";
 import { hasBuyerService } from "@/lib/buyerAuth";
 import { getBuyerSession } from "@/lib/buyerSessionServer";
 import { leadHubFetch } from "@/lib/leadHub";
-import type { Listing } from "@/lib/listings";
+import { propertyTypeLabel, type Listing } from "@/lib/listings";
 import {
   consentRedirect,
   consentSubjectForBuyer,
@@ -570,7 +570,7 @@ function RecommendedListingCard({
             Recomendado
           </span>
           <span className="rounded-full bg-[color:var(--surface-2)] px-3 py-1 text-xs font-medium text-slate-700">
-            {listing.operation === "alquiler" ? "Alquiler" : "Venta"} · {listing.propertyType}
+            {listing.operation === "alquiler" ? "Alquiler" : "Venta"} · {propertyTypeLabel(listing.propertyType)}
           </span>
         </div>
         <h3 className="pt-4 text-base font-semibold tracking-tight">{listing.title}</h3>

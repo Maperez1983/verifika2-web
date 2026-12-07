@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchPortalListing } from "@/lib/crmPortal";
+import { crmPublicOrigin, fetchPortalListing } from "@/lib/crmPortal";
 import { leadHubFetch } from "@/lib/leadHub";
 import type { ReactNode } from "react";
 
@@ -192,25 +192,20 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
                     {published ? "Publicado" : "Oculto"}
                   </span>
                 </div>
-                <form method="post" action="/api/admin/crm/publish">
-                  <input type="hidden" name="listing_id" value={listing.id} />
-                  <input type="hidden" name="published" value={published ? "0" : "1"} />
-                  <input
-                    type="hidden"
-                    name="return_to"
-                    value={`/admin/listings/${encodeURIComponent(listing.id)}`}
-                  />
-                  <button
-                    type="submit"
-                    className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-medium text-white hover:bg-[#0F2742]"
-                  >
-                    {published ? "Ocultar en portal" : "Publicar en portal"}
-                  </button>
-                </form>
+                {/* Publicar desde aquí llamaba al CRM con una clave que el CRM no acepta:
+                    fallaba siempre. Se publica y se oculta en la ficha del inmueble del CRM. */}
+                <a
+                  href={`${crmPublicOrigin()}/?crm=inmo&inmueble=${encodeURIComponent(listing.id)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-medium text-white hover:bg-[#0F2742]"
+                >
+                  {published ? "Ocultar desde el CRM" : "Publicar desde el CRM"}
+                </a>
                 </div>
               </div>
               <p className="pt-3 text-xs text-slate-500">
-                Requiere `CRM_PORTAL_ADMIN_TOKEN` configurado en `verifika2-web`.
+                La publicación se gestiona en la ficha del inmueble del CRM.
               </p>
             </Panel>
 

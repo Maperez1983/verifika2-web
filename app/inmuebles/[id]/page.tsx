@@ -41,7 +41,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
   const locationLabel = [listing.address, listing.zone, listing.city, listing.province]
     .filter(Boolean)
     .join(", ");
-  const hasCoordinates = typeof listing.lat === "number" && typeof listing.lon === "number";
+  // 0,0 es el golfo de Guinea: un inmueble ahí es un dato vacío, no una ubicación.
+  const hasCoordinates =
+    typeof listing.lat === "number" && typeof listing.lon === "number" && !(listing.lat === 0 && listing.lon === 0);
   const mapHref = hasCoordinates
     ? `https://www.openstreetmap.org/?mlat=${listing.lat}&mlon=${listing.lon}#map=16/${listing.lat}/${listing.lon}`
     : null;
@@ -206,7 +208,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
                     <p className="pt-2 text-xs leading-5 text-slate-600">
                       {hasCoordinates
                         ? "Consulta el entorno antes de pedir visita. La dirección exacta se confirma con el equipo comercial."
-                        : "Mostramos la zona pública disponible. Grupo Modernia confirma la dirección al gestionar la visita."}
+                        : `Mostramos la zona pública disponible. ${listing.agencyName || "La agencia"} confirma la dirección al gestionar la visita.`}
                     </p>
                     {mapHref ? (
                       <a

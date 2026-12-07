@@ -52,6 +52,9 @@ export default function PublicFooter() {
               <Link className="hover:underline" href="/compradores">
                 Compradores
               </Link>
+              <Link className="hover:underline" href="/owner/acceso">
+                Área propietario
+              </Link>
             </div>
           </div>
         </div>

@@ -1,9 +1,29 @@
+// Antes sólo había cuatro y todo lo demás (garaje, trastero, terreno…) salía como «piso».
+export const PROPERTY_TYPES = [
+  ["piso", "Piso"],
+  ["casa", "Casa"],
+  ["ático", "Ático"],
+  ["local", "Local"],
+  ["oficina", "Oficina"],
+  ["garaje", "Garaje"],
+  ["trastero", "Trastero"],
+  ["terreno", "Terreno"],
+  ["nave", "Nave"],
+  ["edificio", "Edificio"],
+] as const;
+
+export type PropertyType = (typeof PROPERTY_TYPES)[number][0];
+
+export function propertyTypeLabel(type: string) {
+  return PROPERTY_TYPES.find(([value]) => value === type)?.[1] || "Inmueble";
+}
+
 export type Listing = {
   id: string;
   title: string;
   city: string;
   operation: "venta" | "alquiler";
-  propertyType: "piso" | "casa" | "ático" | "local";
+  propertyType: PropertyType;
   priceLabel: string;
   priceValue: number;
   detailsShort: string;

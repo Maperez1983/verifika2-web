@@ -1,4 +1,4 @@
-import type { Listing } from "@/lib/listings";
+import { propertyTypeLabel, type Listing } from "@/lib/listings";
 
 const DEFAULT_ORIGIN = "https://crm.verifika2.com";
 
@@ -15,24 +15,41 @@ function normalizeOperation(value: unknown): Listing["operation"] {
 function normalizePropertyType(value: unknown): Listing["propertyType"] {
   const raw = normalize(value).toLowerCase();
   if (raw.includes("ático") || raw.includes("atico")) return "ático";
-  if (raw.includes("casa") || raw.includes("chalet") || raw.includes("villa")) return "casa";
+  if (raw.includes("garaje") || raw.includes("parking") || raw.includes("aparcamiento") || raw.includes("plaza de")) return "garaje";
+  if (raw.includes("trastero")) return "trastero";
+  if (raw.includes("terreno") || raw.includes("solar") || raw.includes("parcela") || raw.includes("finca rústica")) return "terreno";
+  if (raw.includes("oficina") || raw.includes("despacho")) return "oficina";
+  if (raw.includes("nave") || raw.includes("almacén") || raw.includes("almacen")) return "nave";
+  if (raw.includes("edificio")) return "edificio";
+  if (raw.includes("casa") || raw.includes("chalet") || raw.includes("villa") || raw.includes("adosado") || raw.includes("pareado")) return "casa";
   if (raw.includes("local")) return "local";
   return "piso";
 }
 
-function numberValue(value: unknown) {
+// Lee importes en los dos formatos: «245000.00» (el del CRM) y «245.000,00».
+// Antes se quitaban todos los puntos y «245000.00» se leía como 24.500.000.
+export function numberValue(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  const raw = normalize(value)
-    .replace(/\./g, "")
-    .replace(",", ".")
-    .replace(/[^\d.-]/g, "");
+  let raw = normalize(value).replace(/[^\d.,-]/g, "");
+  if (!raw) return 0;
+  const lastComma = raw.lastIndexOf(",");
+  const lastDot = raw.lastIndexOf(".");
+  if (lastComma > lastDot) {
+    raw = raw.replace(/\./g, "").replace(",", ".");
+  } else if (lastDot > -1 && (raw.match(/\./g) || []).length === 1 && raw.length - lastDot - 1 <= 2) {
+    raw = raw.replace(/,/g, "");
+  } else {
+    raw = raw.replace(/[.,]/g, "");
+  }
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : 0;
 }
 
-function optionalNumber(value: unknown) {
+// Vacío es «sin dato», no cero: Number("") da 0 y el mapa se iba al punto 0,0.
+export function optionalNumber(value: unknown) {
   if (typeof value === "number" && Number.isFinite(value)) return value;
   const raw = normalize(value).replace(",", ".");
+  if (!raw) return null;
   const parsed = Number(raw);
   return Number.isFinite(parsed) ? parsed : null;
 }
@@ -92,6 +109,9 @@ function buildCommercialDescription(source: Record<string, unknown>, fallback: s
   const op = operation === "alquiler" ? "alquiler" : "venta";
   if (propertyType === "local") {
     return `Local comercial en ${location}, disponible en ${op}. Publicación revisada con información clara para valorar ubicación, superficie y condiciones antes de concertar visita.`;
+  }
+  if (!["piso", "casa", "ático"].includes(propertyType)) {
+    return `${propertyTypeLabel(propertyType)} en ${location}, disponible en ${op}. Revisa sus características y solicita visita para confirmar condiciones, disponibilidad y documentación.`;
   }
   if (operation === "alquiler") {
     return `Vivienda en ${location}, disponible en alquiler. Revisa sus características principales y solicita visita para confirmar condiciones, disponibilidad y documentación.`;
@@ -220,6 +240,11 @@ function agencyLogo(source: Record<string, unknown>, agencyName: string) {
   if (/^https?:\/\//.test(raw)) return raw;
   if (raw.startsWith("/")) return `${crmOrigin()}${raw}`;
   return agencyName && agencyName !== "Grupo Modernia" ? null : "/brand/grupo_modernia_logo.png";
+}
+
+// Para enlazar al CRM desde las páginas de administración del portal.
+export function crmPublicOrigin() {
+  return crmOrigin();
 }
 
 function crmOrigin() {

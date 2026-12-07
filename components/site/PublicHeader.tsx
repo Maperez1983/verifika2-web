@@ -11,6 +11,7 @@ const links = {
   pros: "/profesionales",
   publish: "/publicar",
   buyerAccess: "/comprador/acceso",
+  ownerAccess: "/owner/acceso",
 };
 
 export default function PublicHeader({
@@ -69,12 +70,23 @@ export default function PublicHeader({
             >
               Portal inmobiliario
             </Link>
-            <Link
-              href={links.buyerAccess}
-              className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-medium text-white shadow-sm hover:bg-[#0F2742]"
-            >
-              Entrar
-            </Link>
+            {/* «Entrar» llevaba siempre al área de comprador: el propietario no tenía
+                por dónde llegar a la suya. Un desplegable sin JavaScript con las dos. */}
+            <details className="relative">
+              <summary className="inline-flex h-10 cursor-pointer list-none items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-medium text-white shadow-sm hover:bg-[#0F2742] [&::-webkit-details-marker]:hidden">
+                Entrar
+              </summary>
+              <div className="absolute right-0 z-30 mt-2 grid w-56 gap-1 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-2 text-sm shadow-lg">
+                <Link className="rounded-xl px-3 py-2 hover:bg-[color:var(--surface-2)]" href={links.buyerAccess}>
+                  Soy comprador
+                  <span className="block text-xs text-slate-500">Mis solicitudes y visitas</span>
+                </Link>
+                <Link className="rounded-xl px-3 py-2 hover:bg-[color:var(--surface-2)]" href={links.ownerAccess}>
+                  Soy propietario
+                  <span className="block text-xs text-slate-500">La actividad de mi inmueble</span>
+                </Link>
+              </div>
+            </details>
           </div>
         </div>
 
@@ -106,7 +118,10 @@ export default function PublicHeader({
               Portal inmobiliario
             </Link>
             <Link className="hover:underline" href={links.buyerAccess}>
-              Entrar
+              Entrar como comprador
+            </Link>
+            <Link className="hover:underline" href={links.ownerAccess}>
+              Entrar como propietario
             </Link>
           </div>
         </details>

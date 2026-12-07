@@ -182,7 +182,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (!listing?.priceLabel) {
       push(
         "bot",
-        "El precio se confirma en la ficha o bajo solicitud. Puedo registrar tus datos para que Grupo Modernia te indique condiciones.",
+        "El precio se confirma en la ficha o bajo solicitud. Puedo registrar tus datos para que la agencia que lo publica te indique condiciones.",
       );
       return;
     }
