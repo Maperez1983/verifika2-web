@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 // El asistente de verdad vive en el CRM de la agencia: búsqueda sobre su cartera,
 // consentimiento y paso a una persona. Aquí solo se carga y se monta. Si la agencia no
 // lo tiene configurado (o el CRM no responde), se queda el chat con guion de siempre.
-const VERSION_DEL_WIDGET = "3";
+const VERSION_DEL_WIDGET = "4";
 
 type Widget = { destroy: () => void };
 type Montador = {
