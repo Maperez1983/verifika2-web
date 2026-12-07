@@ -10,8 +10,8 @@ export default function PublicFooter() {
           <div className="md:col-span-2">
             <p className="text-sm font-semibold tracking-tight">Verifika2</p>
             <p className="pt-3 max-w-md text-sm leading-6 text-slate-600">
-              Portal inmobiliario con anuncios verificados documentalmente. Menos incertidumbre, más trazabilidad y
-              confianza para comprador, inquilino y propietario.
+              Portal inmobiliario con las comprobaciones de cada anuncio a la vista. Menos incertidumbre, más
+              trazabilidad y confianza para comprador, inquilino y propietario.
             </p>
           </div>
 
