@@ -63,7 +63,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 Publicar no es subir un anuncio. Es presentar un inmueble con confianza.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
-                En Verifika2 cada inmueble debe pasar por una revisión documental y comercial antes de mostrarse.
+                En Verifika2 cada inmueble se publica con lo que consta comprobado a la vista, y lo que falta también.
                 El resultado es un portal más serio para compradores, propietarios e inmobiliarias.
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
@@ -89,7 +89,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 <p className="text-sm font-semibold">Flujo de publicación premium</p>
                 <div className="mt-4 grid gap-3">
                   <ProofStep index="01" title="Captación en CRM" desc="Datos, fotos, propietario y operación." />
-                  <ProofStep index="02" title="Revisión documental" desc="Titularidad, cargas y situación registral cuando proceda." />
+                  <ProofStep index="02" title="Revisión documental" desc="Titularidad, cargas y situación registral cuando se aporta la nota simple." />
                   <ProofStep index="03" title="Publicación trazable" desc="Lead comprador, citas y reportes conectados." />
                 </div>
               </div>
@@ -144,7 +144,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
               Servicio premium
             </p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Además de “Verificado”, ofrecemos un servicio premium de{" "}
+              Además de las comprobaciones de cada anuncio, ofrecemos un servicio premium de{" "}
               <span className="font-medium">certificación de idoneidad</span>{" "}
               emitida por Verifika2 tras analizar la documentación.
             </p>

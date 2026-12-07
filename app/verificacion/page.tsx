@@ -6,7 +6,7 @@ import PublicFooter from "@/components/site/PublicFooter";
 export const metadata: Metadata = {
   title: "Verificación",
   description:
-    "Qué significa “verificado” en Verifika2: evidencias visibles, estado documental y trazabilidad para reducir fraude e inseguridad jurídica.",
+    "Qué comprueba Verifika2 de cada anuncio: lo que consta en la ficha de la agencia y lo que falta, a la vista antes de pedir visita.",
 };
 
 const links = {
@@ -27,9 +27,9 @@ export default function VerificationPage() {
         <div className="mb-6 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Qué significa “Verificado”</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Qué comprobamos de cada anuncio</h1>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                En Verifika2, “verificado” no es un claim: es un estado con evidencias y trazabilidad.
+                No es un sello genérico: cada anuncio enseña qué consta comprobado y qué está pendiente.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -69,7 +69,7 @@ export default function VerificationPage() {
             <div className="pt-6 grid gap-3 md:grid-cols-3">
               <Pill title="Evidencias" desc="Qué respalda el anuncio." />
               <Pill title="Estado" desc="Qué está ok y qué falta." />
-              <Pill title="Trazabilidad" desc="Cuándo se revisó." />
+              <Pill title="Fecha" desc="Desde cuándo está publicado." />
             </div>
 
             <div className="pt-8">
@@ -81,22 +81,25 @@ export default function VerificationPage() {
                   <div>
                     <p className="text-sm font-semibold">Sello Verifika2</p>
                     <p className="pt-1 text-sm text-slate-600">
-                      Ejemplo de evidencias visibles para el usuario.
+                      Ejemplo: así se ve en la ficha de un anuncio.
                     </p>
                   </div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-                    Verificado
+                    4 de 6 comprobados
                   </span>
                 </div>
                 <div className="mt-5 grid gap-3 text-sm text-slate-700">
-                  <Row label="Titularidad / nota simple" status="OK" tone="ok" />
-                  <Row label="Certificado energético" status="OK" tone="ok" />
-                  <Row label="Datos básicos del anuncio" status="OK" tone="ok" />
-                  <Row label="Urbanismo (si aplica)" status="En revisión" tone="warn" />
+                  {/* Las mismas seis que manda el CRM de cada anuncio (comprobaciones_del_anuncio). */}
+                  <Row label="Agencia anunciante identificada" status="Consta" tone="ok" />
+                  <Row label="Disponibilidad confirmada por la agencia" status="Consta" tone="ok" />
+                  <Row label="Encargo firmado por la propiedad" status="Consta" tone="ok" />
+                  <Row label="Nota simple del Registro en la ficha" status="Consta" tone="ok" />
+                  <Row label="Certificado energético" status="Pendiente" tone="warn" />
+                  <Row label="Documentación revisada por la agencia" status="Pendiente" tone="warn" />
                 </div>
                 <p className="pt-4 text-xs leading-5 text-slate-600">
-                  Nota: el set exacto de evidencias depende del tipo de inmueble
-                  y de la operación.
+                  «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia.
+                  «Pendiente» no es un defecto del inmueble: es algo que aún no está aportado.
                 </p>
               </div>
             </div>

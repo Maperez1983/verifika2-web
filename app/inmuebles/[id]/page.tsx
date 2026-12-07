@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { fetchPortalListing } from "@/lib/crmPortal";
-import type { Listing } from "@/lib/listings";
+import { crmPublicOrigin, fetchPortalListing, houseChatSiteKey } from "@/lib/crmPortal";
+import { sealLabel, type Listing } from "@/lib/listings";
 import ChatWidget from "@/components/chat/ChatWidget";
+import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
 import ViewTracker from "@/components/track/ViewTracker";
 import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
@@ -24,7 +25,7 @@ export async function generateMetadata({
   const image = listing.photo || undefined;
   return {
     title: listing.title,
-    description: `${listing.city} · ${listing.priceLabel} · Publica Grupo Modernia. Verifika2 revisa la información del anuncio.`,
+    description: `${listing.city} · ${listing.priceLabel} · Publica ${listing.agencyName || "Grupo Modernia"}. Verifika2 ordena la información del anuncio.`,
     alternates: { canonical },
     openGraph: {
       title: listing.title,
@@ -41,7 +42,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
   const locationLabel = [listing.address, listing.zone, listing.city, listing.province]
     .filter(Boolean)
     .join(", ");
-  const hasCoordinates = typeof listing.lat === "number" && typeof listing.lon === "number";
+  // 0,0 es el golfo de Guinea: un inmueble ahí es un dato vacío, no una ubicación.
+  const hasCoordinates =
+    typeof listing.lat === "number" && typeof listing.lon === "number" && !(listing.lat === 0 && listing.lon === 0);
   const mapHref = hasCoordinates
     ? `https://www.openstreetmap.org/?mlat=${listing.lat}&mlon=${listing.lon}#map=16/${listing.lat}/${listing.lon}`
     : null;
@@ -64,11 +67,11 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 src={listing.photo}
                 title={listing.title}
                 location={listing.city}
-                label={listing.certified ? "Certificado" : "Verificado"}
+                label={sealLabel(listing)}
                 propertyType={listing.propertyType}
               />
               <div className="grid gap-3 p-5 sm:grid-cols-3">
-                <HeroTrust title="Anuncio revisado" desc="Datos publicados con control previo." />
+                <HeroTrust title="Comprobaciones a la vista" desc="Lo que consta y lo que falta, en el dossier." />
                 <HeroTrust title="Dossier disponible" desc="Documentación bajo solicitud." />
                 <HeroTrust title="Seguimiento privado" desc="Visitas y ofertas trazables." />
               </div>
@@ -93,7 +96,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </div>
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-                    Verificado
+                    {sealLabel({ certified: false, verificationChecks: listing.verificationChecks })}
                   </span>
                   {listing.certified ? (
                     <span className="rounded-full bg-[color:var(--brand)] px-3 py-1 text-xs font-medium text-[color:var(--brand-foreground)]">
@@ -114,10 +117,10 @@ export default async function ListingDetailPage({ params }: PageProps) {
                   {listing.priceLabel}
                 </p>
                 <p className="pt-4 text-sm leading-6 text-slate-600">
-                  Publicado por Grupo Modernia con la información del anuncio revisada por Verifika2.
+                  Publicado por {listing.agencyName || "Grupo Modernia"}. Lo que consta comprobado está en el dossier de esta ficha.
                 </p>
                 <div className="mt-5 grid gap-2 text-xs text-slate-700 sm:grid-cols-2">
-                  <DecisionSignal text="Revisión documental previa" />
+                  <DecisionSignal text="Comprobaciones a la vista" />
                   <DecisionSignal text="Interés conectado al CRM" />
                   <DecisionSignal text="Seguimiento privado comprador" />
                   <DecisionSignal text="Reporte visible para propietario" />
@@ -206,7 +209,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
                     <p className="pt-2 text-xs leading-5 text-slate-600">
                       {hasCoordinates
                         ? "Consulta el entorno antes de pedir visita. La dirección exacta se confirma con el equipo comercial."
-                        : "Mostramos la zona pública disponible. Grupo Modernia confirma la dirección al gestionar la visita."}
+                        : `Mostramos la zona pública disponible. ${listing.agencyName || "La agencia"} confirma la dirección al gestionar la visita.`}
                     </p>
                     {mapHref ? (
                       <a
@@ -270,15 +273,15 @@ export default async function ListingDetailPage({ params }: PageProps) {
           <aside className="lg:col-span-4">
             <div className="sticky top-24 space-y-4">
               <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
-                <p className="text-sm font-semibold">Publica Grupo Modernia</p>
+                <p className="text-sm font-semibold">Publica {listing.agencyName || "Grupo Modernia"}</p>
                 <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-4 py-3">
                   <AgencyBadge name={listing.agencyName} logo={listing.agencyLogo} />
                 </div>
                 <p className="pt-3 text-sm leading-6 text-slate-600">
-                  Grupo Modernia gestiona la publicación y el contacto comercial. Verifika2 aporta revisión, trazabilidad y estructura de seguimiento.
+                  {listing.agencyName || "Grupo Modernia"} gestiona la publicación y el contacto comercial. Verifika2 aporta revisión, trazabilidad y estructura de seguimiento.
                 </p>
                 <div className="mt-4 grid gap-2 text-xs text-slate-700">
-                  <RoleSignal label="Publicador" value="Grupo Modernia" />
+                  <RoleSignal label="Publicador" value={listing.agencyName || "Grupo Modernia"} />
                   <RoleSignal label="Confianza" value="Verifika2" />
                 </div>
               </div>
@@ -293,14 +296,17 @@ export default async function ListingDetailPage({ params }: PageProps) {
                     <Item
                       key={check.label}
                       label={check.label}
-                      status={check.status === "ok" ? "OK" : "Revisar"}
+                      status={check.status === "ok" ? "Consta" : "Pendiente"}
                       tone={check.status === "ok" ? "ok" : "warn"}
                     />
                   ))}
+                  {!(listing.verificationChecks || []).length ? (
+                    <p className="text-xs text-slate-600">La agencia aún no ha registrado comprobaciones de este anuncio.</p>
+                  ) : null}
                 </div>
-                <p className="pt-4 text-xs text-slate-600">
-                  Verificado:{" "}
-                  <span className="font-medium">{listing.verifiedAt}</span>
+                <p className="pt-4 text-xs leading-5 text-slate-600">
+                  «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia.
+                  {listing.verifiedAt ? <> Publicado el <span className="font-medium">{listing.verifiedAt}</span>.</> : null}
                 </p>
                 <div className="mt-4 rounded-2xl bg-[color:var(--surface-2)] p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Servicio bajo solicitud</p>
@@ -359,24 +365,43 @@ export default async function ListingDetailPage({ params }: PageProps) {
                   Ver experiencia comprador
                 </Link>
               </div>
+
+              <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface-2)] p-6">
+                <p className="text-sm font-semibold">¿Eres el propietario?</p>
+                <p className="pt-2 text-sm leading-6 text-slate-600">
+                  Sigue visitas, documentos, firmas y ofertas de tu inmueble desde tu portal. Tu agencia comprueba que eres tú y te envía el enlace.
+                </p>
+                <Link
+                  href={`/interes?listing=${encodeURIComponent(listing.id)}&tipo=contacto&motivo=acceso_propietario&next=${encodeURIComponent(`/inmuebles/${listing.id}`)}`}
+                  className="mt-4 inline-flex h-10 w-full items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm font-semibold hover:bg-white"
+                >
+                  Pide tu acceso
+                </Link>
+              </div>
             </div>
           </aside>
         </div>
       </main>
-      <ChatWidget
-        scope="listing"
-        defaultPersona="comprador"
-        listing={{
-          id: listing.id,
-          title: listing.title,
-          city: listing.city,
-          operation: listing.operation,
-          verifiedAt: listing.verifiedAt,
-          certified: listing.certified,
-          priceLabel: listing.priceLabel,
-          detailsShort: listing.detailsShort,
-        }}
-      />
+      <AsistenteDelCrm
+        crmOrigin={crmPublicOrigin()}
+        siteKey={listing.chatSiteKey || houseChatSiteKey()}
+        listingId={listing.id}
+      >
+        <ChatWidget
+          scope="listing"
+          defaultPersona="comprador"
+          listing={{
+            id: listing.id,
+            title: listing.title,
+            city: listing.city,
+            operation: listing.operation,
+            verifiedAt: listing.verifiedAt,
+            certified: listing.certified,
+            priceLabel: listing.priceLabel,
+            detailsShort: listing.detailsShort,
+          }}
+        />
+      </AsistenteDelCrm>
       <ViewTracker listingId={listing.id} />
       <PublicFooter />
     </div>
@@ -449,7 +474,7 @@ function buildListingJsonLd(listing: Listing) {
     description: listing.description,
     url,
     image: listing.photos?.length ? listing.photos : listing.photo ? [listing.photo] : undefined,
-    datePosted: listing.verifiedAt,
+    datePosted: listing.publishedAt || undefined,
     address: {
       "@type": "PostalAddress",
       addressLocality: listing.city,
@@ -468,8 +493,8 @@ function buildListingJsonLd(listing: Listing) {
     },
     provider: {
       "@type": "Organization",
-      name: "Grupo Modernia",
-      logo: "https://www.verifika2.com/brand/grupo_modernia_logo.png",
+      name: listing.agencyName || "Grupo Modernia",
+      logo: listing.agencyLogo?.startsWith("http") ? listing.agencyLogo : "https://www.verifika2.com/brand/grupo_modernia_logo.png",
     },
   };
 }

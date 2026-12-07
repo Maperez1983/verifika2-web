@@ -69,3 +69,34 @@ a:not([class]) {
 .v2-muted {
   color: var(--muted);
 }
+
+/* Asistente del CRM embebido (inmo-portal-chat-widget.js). Las clases las pone el
+   widget; aquí solo se visten con los colores del portal. */
+.portal-chat-widget{position:fixed;right:clamp(12px,3vw,28px);bottom:clamp(12px,3vw,28px);z-index:60;font-size:.95rem;color:var(--foreground)}
+.portal-chat-widget button{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 16px;border-radius:999px;background:var(--primary);color:#fff;font-weight:600;cursor:pointer}
+.portal-chat-widget button:hover{background:var(--primary-hover)}
+.portal-chat-widget button.secondary{background:var(--surface);color:var(--foreground);border:1px solid var(--border)}
+.portal-chat-widget button.secondary:hover{background:var(--surface-2)}
+.portal-chat-widget button.ghost{min-height:32px;padding:0 10px;background:transparent;color:var(--foreground);font-size:1.3rem}
+.portal-chat-widget button:focus-visible,.portal-chat-widget input:focus-visible,.portal-chat-widget select:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
+.portal-chat-launcher{box-shadow:var(--shadow-soft)}
+.portal-chat-panel{position:absolute;right:0;bottom:calc(100% + 10px);width:min(390px,calc(100vw - 24px));max-height:min(680px,calc(100vh - 90px));overflow:auto;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-md);box-shadow:var(--shadow-soft)}
+.portal-chat-panel>header{position:sticky;top:0;display:flex;justify-content:space-between;align-items:start;padding:14px;background:inherit;border-bottom:1px solid var(--border);z-index:1}
+.portal-chat-panel>header small{display:block;color:var(--muted)}
+.portal-chat-body{padding:14px}
+.portal-chat-body h3{margin:8px 0;font-weight:700}
+.portal-chat-body form{display:grid;gap:12px}
+.portal-chat-body label{display:grid;gap:4px;font-weight:500}
+.portal-chat-body input:not([type=checkbox]):not([type=radio]),.portal-chat-body select{width:100%;min-width:0;height:40px;padding:0 12px;border:1px solid var(--border);border-radius:var(--radius-sm);background:var(--surface)}
+.portal-chat-body label:has(>input[type=checkbox]),.portal-chat-body fieldset label{display:flex;gap:8px;align-items:start;font-weight:400}
+.portal-chat-body fieldset{display:flex;gap:14px;border:0;padding:0;margin:0}
+.portal-chat-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.portal-chat-result{display:grid;gap:6px;padding:12px 0;border-bottom:1px solid var(--border)}
+.portal-chat-result small{color:var(--muted)}
+.portal-chat-policy{max-height:210px;overflow:auto;padding:10px;background:var(--surface-2);border-radius:var(--radius-sm);font-size:.85rem}
+.portal-chat-policy dl{display:grid;grid-template-columns:auto 1fr;gap:4px 8px}
+.portal-chat-policy dt{font-weight:600}
+.portal-chat-live{min-height:1.4em;padding:0 14px 14px;color:var(--muted)}
+@media(max-width:420px){.portal-chat-panel{position:fixed;inset:8px;width:auto;max-height:none}.portal-chat-grid{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){.portal-chat-widget *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
+.portal-chat-panel.hidden{display:none}

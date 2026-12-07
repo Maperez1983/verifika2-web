@@ -74,6 +74,21 @@ function isProtectedOwnerPath(pathname: string) {
   return pathname === "/owner" || pathname.startsWith("/owner/");
 }
 
+const OWNER_ACCESS_PAGE = "/propietarios/acceso";
+
+function isRetiredOwnerPage(pathname: string) {
+  return isProtectedOwnerPath(pathname) || pathname === "/admin/owners" || pathname.startsWith("/admin/owners/");
+}
+
+function isRetiredOwnerApi(pathname: string) {
+  return (
+    pathname === "/api/owner-auth" ||
+    pathname === "/api/owner-consent" ||
+    pathname.startsWith("/api/owner/") ||
+    pathname.startsWith("/api/admin/owners/")
+  );
+}
+
 export function proxy(request: NextRequest) {
   const host = request.headers.get("host") ?? "";
 
@@ -84,13 +99,26 @@ export function proxy(request: NextRequest) {
     return NextResponse.redirect(url, 308);
   }
 
+  const pathname = request.nextUrl.pathname;
+
+  // El portal del propietario es el del CRM («Mi venta», con enlace que envía la
+  // agencia). El antiguo de aquí (código del lead-hub) queda apagado: su código se
+  // conserva, pero no se entra ni se crean códigos nuevos.
+  if (isRetiredOwnerApi(pathname)) {
+    return NextResponse.json({ ok: false, error: "owner_portal_moved" }, { status: 410 });
+  }
+  if (isRetiredOwnerPage(pathname)) {
+    const url = request.nextUrl.clone();
+    url.pathname = OWNER_ACCESS_PAGE;
+    url.search = "";
+    return NextResponse.redirect(url, 307);
+  }
+
   const portalPassword = process.env.PORTAL_PASSWORD;
   const portalSecret = process.env.PORTAL_AUTH_SECRET;
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminSecret = process.env.ADMIN_AUTH_SECRET;
   const ownerSessionSecret = process.env.OWNER_SESSION_SECRET;
-
-  const pathname = request.nextUrl.pathname;
 
   if (adminPassword && adminSecret && isAdminPath(pathname) && !pathname.startsWith("/admin/acceso")) {
     const token = request.cookies.get(ADMIN_AUTH_COOKIE)?.value;

@@ -12,7 +12,7 @@ import DeltaPill from "@/components/charts/DeltaPill";
 import MiniFunnel from "@/components/charts/MiniFunnel";
 import ListingCover from "@/components/listings/ListingCover";
 import PurchaseItinerary, { type ItineraryStep } from "@/components/operations/PurchaseItinerary";
-import type { Listing } from "@/lib/listings";
+import { propertyTypeLabel, type Listing } from "@/lib/listings";
 import {
   consentRedirect,
   consentSubjectForOwner,
@@ -1057,7 +1057,7 @@ function AnnouncementSection({ listing }: { listing: Listing }) {
             <p className="text-sm font-semibold tracking-tight">Datos del anuncio</p>
             <div className="pt-5 grid gap-3">
               <ReportRow label="Operación" value={listing.operation === "alquiler" ? "Alquiler" : "Venta"} />
-              <ReportRow label="Tipo" value={listing.propertyType} />
+              <ReportRow label="Tipo" value={propertyTypeLabel(listing.propertyType)} />
               <ReportRow label="Estado" value={listing.certified ? "Certificado" : "Verificado"} />
               <ReportRow label="Fotos" value={listing.photos?.length ?? (listing.photo ? 1 : 0)} />
             </div>

@@ -102,7 +102,7 @@ export async function POST(request: Request) {
   const note = buildNote([
     `Privacidad: aceptada (${privacyNotice.version})`,
     paidServiceLabel(motivo),
-    motivo ? `Motivo: ${motivo}` : null,
+    motivo ? `Motivo: ${motivo === "acceso_propietario" ? "el propietario pide acceso a su portal" : motivo}` : null,
     urgencia ? `Prioridad: ${urgencia}` : null,
     horario ? `Horario preferido: ${horario}` : null,
     phone ? `Teléfono: ${phone}` : null,
@@ -125,6 +125,8 @@ export async function POST(request: Request) {
     horario_preferido: horario,
     source_path: new URL(request.url).pathname,
     source_href: request.headers.get("referer") ?? "",
+    // El CRM limita contactos por IP; como entrega el lead-hub, le pasamos la de quien escribe.
+    client_ip: clientIp(request),
     ...Object.fromEntries(
       ["utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"]
         .map((key) => [key, normalize(form.get(key))])
@@ -144,6 +146,12 @@ export async function POST(request: Request) {
     url.searchParams.set("tipo", tipo);
     url.searchParams.set("error", "crm_failed");
     return NextResponse.redirect(url, 302);
+  }
+
+  // El propietario que pide acceso a su portal no es un comprador: ni lead de compra
+  // ni código de área comprador. Ya está en la bandeja del CRM, que es lo que importa.
+  if (motivo === "acceso_propietario") {
+    return NextResponse.redirect(okUrlForCrm(origin, listingId, tipo, motivo, next), 302);
   }
 
   const payload = {
@@ -195,6 +203,11 @@ export async function POST(request: Request) {
   okUrl.searchParams.set("next", next);
   if (buyerCode) okUrl.searchParams.set("buyer_code", buyerCode);
   return NextResponse.redirect(okUrl, 302);
+}
+
+function clientIp(request: Request) {
+  const forwarded = request.headers.get("x-forwarded-for") || "";
+  return (forwarded.split(",")[0] || request.headers.get("x-real-ip") || "").trim().slice(0, 64);
 }
 
 function okUrlForCrm(origin: string, listingId: string, tipo: string, motivo: string, next: string) {

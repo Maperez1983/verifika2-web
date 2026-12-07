@@ -1,21 +1,46 @@
+// Antes sólo había cuatro y todo lo demás (garaje, trastero, terreno…) salía como «piso».
+export const PROPERTY_TYPES = [
+  ["piso", "Piso"],
+  ["casa", "Casa"],
+  ["ático", "Ático"],
+  ["local", "Local"],
+  ["oficina", "Oficina"],
+  ["garaje", "Garaje"],
+  ["trastero", "Trastero"],
+  ["terreno", "Terreno"],
+  ["nave", "Nave"],
+  ["edificio", "Edificio"],
+] as const;
+
+export type PropertyType = (typeof PROPERTY_TYPES)[number][0];
+
+export function propertyTypeLabel(type: string) {
+  return PROPERTY_TYPES.find(([value]) => value === type)?.[1] || "Inmueble";
+}
+
 export type Listing = {
   id: string;
   title: string;
   city: string;
   operation: "venta" | "alquiler";
-  propertyType: "piso" | "casa" | "ático" | "local";
+  propertyType: PropertyType;
   priceLabel: string;
   priceValue: number;
   detailsShort: string;
   details: string[];
   description: string;
   verifiedAt: string;
+  // La fecha de publicación tal cual llega (ISO), para ordenar y para schema.org;
+  // `verifiedAt` es la misma ya escrita para leerla.
+  publishedAt?: string;
   certified: boolean;
   published?: boolean;
   photo?: string | null;
   photos?: string[];
   agencyName?: string;
   agencyLogo?: string | null;
+  /** Clave pública del asistente del CRM de la agencia que publica el anuncio. */
+  chatSiteKey?: string | null;
   address?: string;
   zone?: string;
   province?: string;
@@ -27,3 +52,13 @@ export type Listing = {
     status: "ok" | "review";
   }>;
 };
+
+// El distintivo del anuncio. Decía «Verificado» en todos, hubiera o no papel
+// detrás; ahora cuenta lo que consta en la ficha de la agencia.
+export function sealLabel(listing: Pick<Listing, "certified" | "verificationChecks">) {
+  if (listing.certified) return "Certificado";
+  const checks = listing.verificationChecks || [];
+  if (!checks.length) return "Publicado";
+  const ok = checks.filter((check) => check.status === "ok").length;
+  return `${ok} de ${checks.length} comprobados`;
+}

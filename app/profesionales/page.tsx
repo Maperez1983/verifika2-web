@@ -35,7 +35,7 @@ const professionalBundles = [
   },
   {
     title: "Imagen premium",
-    desc: "Anuncios verificados, sello Grupo Modernia, dossier visual y experiencia diferenciada del portal tradicional.",
+    desc: "Anuncios con sus comprobaciones a la vista, dossier visual y experiencia diferenciada del portal tradicional.",
   },
 ];
 
@@ -188,13 +188,13 @@ export default function ProfessionalsPage() {
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-12 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Implantación comercial
+                Cómo empezar
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                Piloto preparado para vender sin prometer una migración compleja.
+                Empieza con un piloto, sin migraciones complejas.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600">
-                La entrada comercial debe ser sencilla: cargar una cartera limitada, publicar con verificación y medir respuesta real de compradores y propietarios.
+                Cargas una parte de tu cartera, la publicas con sus comprobaciones y ves cómo responden compradores y propietarios antes de dar el paso completo.
               </p>
             </div>
             <div className="grid gap-3">

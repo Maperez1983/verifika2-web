@@ -107,14 +107,14 @@ export default function HowItWorksPage() {
                 Quién está detrás
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                Grupo Modernia publica. Verifika2 estructura confianza y trazabilidad.
+                La agencia publica. Verifika2 estructura confianza y trazabilidad.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600">
                 La experiencia separa roles: el publicador gestiona el inmueble y el contacto comercial; Verifika2 aporta revisión, portal, áreas privadas y flujo de seguimiento.
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
-              <RoleCard title="Grupo Modernia" desc="Publicador y gestor comercial de la cartera inmobiliaria." />
+              <RoleCard title="La agencia" desc="Publica cada inmueble y gestiona el contacto comercial." />
               <RoleCard title="Verifika2" desc="Portal, verificación, trazabilidad, CRM y experiencia privada por perfil." />
             </div>
           </div>

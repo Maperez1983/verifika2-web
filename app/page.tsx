@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import ChatWidget from "@/components/chat/ChatWidget";
+import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
+import { crmPublicOrigin, houseChatSiteKey } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 
@@ -17,8 +19,8 @@ const links = {
 const advantages = [
   {
     title: "Seguridad jurídica",
-    desc: "Inmuebles analizados documentalmente antes de presentarse como oportunidad: titularidad, situación registral y cargas.",
-    proof: "Nota simple, titularidad, situación registral, validación de cargas y documentación comercial.",
+    desc: "Cada anuncio enseña qué consta comprobado y qué está pendiente: encargo, nota simple, certificado energético y documentación.",
+    proof: "Nota simple, titularidad y cargas cuando constan en la ficha; si no, el anuncio lo dice.",
   },
   {
     title: "CRM inmobiliario",
@@ -127,11 +129,11 @@ const commercialPlans = [
 ];
 
 const launchChecklist = [
-  "Demo comercial con inmuebles reales y fotos cuidadas",
-  "Recorrido completo comprador, propietario e inmobiliaria",
-  "CRM conectado a publicación, leads, citas y ofertas",
-  "Mensajes claros de verificación, límites y próximos pasos",
-  "Datos de contacto y alta profesional visibles en cada recorrido",
+  "Cada anuncio enseña lo que consta comprobado y lo que falta",
+  "Comprador, propietario y agencia, cada uno con su área privada",
+  "Publicación, solicitudes, visitas y ofertas conectadas al CRM",
+  "Cada solicitud queda registrada con su anuncio y su origen",
+  "Contacto directo con la agencia que publica el inmueble",
 ];
 
 export default function Home() {
@@ -157,10 +159,10 @@ export default function Home() {
                   ¿Cansado de la inseguridad jurídica de los portales inmobiliarios tradicionales?
                 </h1>
                 <p className="max-w-2xl text-base leading-7 text-white/72 md:text-lg">
-                  Los inmuebles publicados en Verifika2 han sido analizados
-                  documentalmente: titularidad, situación registral, validación
-                  de cargas y evidencias clave para que compradores, propietarios
-                  e inmobiliarias trabajen con más seguridad.
+                  Cada inmueble publicado en Verifika2 enseña qué está comprobado
+                  y qué no: encargo firmado, nota simple del Registro, certificado
+                  energético y documentación. Sin sellos genéricos: lo que consta,
+                  consta; lo que falta, se ve.
                 </p>
               </div>
 
@@ -180,7 +182,7 @@ export default function Home() {
               </div>
 
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
-                <HeroMetric value="Jurídico" label="titularidad, registro y cargas" />
+                <HeroMetric value="Documental" label="lo que consta, a la vista" />
                 <HeroMetric value="Comercial" label="leads, visitas y ofertas" />
                 <HeroMetric value="Privado" label="dashboards por perfil" />
               </div>
@@ -253,7 +255,7 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Demo guiada
+                Por dentro
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
                 Mira cómo funciona Verifika2 por dentro.
@@ -377,20 +379,20 @@ export default function Home() {
           <div className="mx-auto grid w-full max-w-6xl gap-10 px-6 py-14 lg:grid-cols-[0.82fr_1.18fr] lg:items-start">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                Producto comercializable
+                Para agencias
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                Preparado para demos, pilotos y primeras altas comerciales.
+                Listo para publicar tu cartera.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
-                Verifika2 se presenta como plataforma comercial operativa: portal verificado, CRM conectado, áreas privadas y servicios activables desde administración.
+                Portal, CRM y áreas privadas funcionan juntos: lo que publicas en el CRM aparece aquí, y cada solicitud vuelve al CRM para que la atiendas.
               </p>
-              <div className="mt-6 rounded-[24px] border border-[#ead7a4] bg-[#fff8e5] p-5">
-                <p className="text-sm font-semibold text-[#5a4300]">Mensaje comercial recomendado</p>
-                <p className="mt-2 text-sm leading-6 text-[#5a4300]">
-                  Portal inmobiliario verificado con CRM, IA, trazabilidad de leads y áreas privadas para comprador y propietario.
-                </p>
-              </div>
+              <Link
+                href={links.pros}
+                className="mt-6 inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]"
+              >
+                Ver la solución para agencias
+              </Link>
             </div>
             <div className="grid gap-3">
               {launchChecklist.map((item, index) => (
@@ -453,7 +455,9 @@ export default function Home() {
       </main>
 
       <PublicFooter />
-      <ChatWidget scope="landing" defaultPersona="comprador" />
+      <AsistenteDelCrm crmOrigin={crmPublicOrigin()} siteKey={houseChatSiteKey()}>
+        <ChatWidget scope="landing" defaultPersona="comprador" />
+      </AsistenteDelCrm>
     </div>
   );
 }
@@ -711,7 +715,7 @@ function LegalPreview() {
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-semibold">Dossier del inmueble</p>
-            <p className="mt-1 text-xs text-slate-500">Visible en el anuncio premium</p>
+            <p className="mt-1 text-xs text-slate-500">Ejemplo de dossier premium</p>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
             Apto

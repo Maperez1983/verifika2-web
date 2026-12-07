@@ -45,10 +45,10 @@ export default function OwnersPage() {
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
               <Link
-                href={links.portal}
+                href="/propietarios/acceso"
                 className="inline-flex h-12 items-center justify-center rounded-full bg-[#F2C14E] px-6 text-sm font-semibold text-[#0B1D33] hover:bg-[#ffd56f]"
               >
-                Ver inmuebles
+                Entrar a mi portal
               </Link>
               <Link
                 href="/publicar"

@@ -10,8 +10,8 @@ export default function PublicFooter() {
           <div className="md:col-span-2">
             <p className="text-sm font-semibold tracking-tight">Verifika2</p>
             <p className="pt-3 max-w-md text-sm leading-6 text-slate-600">
-              Portal inmobiliario con anuncios verificados documentalmente. Menos incertidumbre, más trazabilidad y
-              confianza para comprador, inquilino y propietario.
+              Portal inmobiliario con las comprobaciones de cada anuncio a la vista. Menos incertidumbre, más
+              trazabilidad y confianza para comprador, inquilino y propietario.
             </p>
           </div>
 
@@ -52,12 +52,20 @@ export default function PublicFooter() {
               <Link className="hover:underline" href="/compradores">
                 Compradores
               </Link>
+              <Link className="hover:underline" href="/propietarios/acceso">
+                Área propietario
+              </Link>
             </div>
           </div>
         </div>
 
         <div className="pt-8 flex flex-col gap-2 border-t border-[color:var(--border)] text-xs text-slate-500 md:flex-row md:items-center md:justify-between">
-          <p>© {year} Verifika2</p>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+            <p>© {year} Verifika2</p>
+            <Link className="hover:underline" href="/aviso-legal">Aviso legal</Link>
+            <Link className="hover:underline" href="/privacidad">Privacidad</Link>
+            <Link className="hover:underline" href="/cookies">Cookies</Link>
+          </div>
           <p>Información documental revisada según disponibilidad y alcance de cada operación.</p>
         </div>
       </div>
