@@ -87,6 +87,14 @@ function createMockServer() {
       return json(res, 200, { ok: true });
     }
 
+    // El portal ya no llama al CRM al vuelo: deja el contacto en la cola duradera del
+    // lead-hub, que lo entrega al CRM. Sin esto la prueba daba «crm_failed».
+    if (url.pathname === "/v1/crm-contacts" && req.method === "POST") {
+      const body = await readJson(req);
+      captured.crmContacts.push(body);
+      return json(res, 200, { ok: true });
+    }
+
     if (url.pathname === "/v1/leads" && req.method === "POST") {
       const body = await readJson(req);
       captured.leads.push(body);
