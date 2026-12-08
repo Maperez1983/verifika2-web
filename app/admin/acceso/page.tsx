@@ -61,7 +61,7 @@ export default async function AdminAccessPage({ searchParams }: PageProps) {
             <input type="hidden" name="next" value={next} />
             <input
               type="password"
-              name="password"
+              name="password" aria-label="Contraseña de administración"
               placeholder="Contraseña admin"
               className="h-12 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
               autoComplete="current-password"
@@ -87,7 +87,7 @@ export default async function AdminAccessPage({ searchParams }: PageProps) {
             <p className="text-sm font-semibold tracking-tight">Operativa privada</p>
             <div className="pt-4 grid gap-3 sm:grid-cols-3">
               <AdminValue title="Publicación" desc="Activa u oculta inmuebles conectados al CRM." />
-              <AdminValue title="Leads" desc="Supervisa solicitudes y errores de volcado." />
+              <AdminValue title="Solicitudes" desc="Supervisa las solicitudes y los errores al pasarlas al CRM." />
               <AdminValue title="Propietarios" desc="Entrega accesos privados con inmuebles asignados." />
             </div>
           </div>

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { explicaElError } from "@/lib/mensajesDeError";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { crmPublicOrigin, fetchPortalListing } from "@/lib/crmPortal";
@@ -178,7 +179,7 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
         {error ? (
           <div className="mb-6 rounded-[28px] border border-amber-200 bg-amber-50 px-6 py-5 text-sm text-amber-900">
             <p className="font-semibold">No se pudo aplicar</p>
-            <p className="pt-2 leading-6">{error}</p>
+            <p className="pt-2 leading-6">{explicaElError(error)}</p>
           </div>
         ) : null}
         <div className="grid gap-6 lg:grid-cols-12">
@@ -263,7 +264,7 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
           </section>
 
           <section className="lg:col-span-6 space-y-6">
-            <Panel title="Compradores interesados" subtitle="Leads vinculados al inmueble y activación directa de servicios.">
+            <Panel title="Compradores interesados" subtitle="Solicitudes vinculadas al inmueble y activación directa de servicios.">
               <div className="grid gap-2">
                 {buyerLeads.length === 0 ? (
                   <p className="text-sm text-slate-600">Aún no hay compradores interesados.</p>
@@ -282,12 +283,12 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
                         <input type="hidden" name="subject_contact" value={lead.contact} />
                         <input type="hidden" name="subject_id" value={lead.id} />
                         <div className="grid gap-2 sm:grid-cols-3">
-                          <select name="service" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
-                            <option value="purchase_tracking">Tracking</option>
+                          <select name="service" aria-label="Servicio" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+                            <option value="purchase_tracking">Seguimiento de compra</option>
                             <option value="document_verification_basic">Verificación básica</option>
                             <option value="document_verification_full">Dossier completo</option>
                           </select>
-                          <select name="status" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+                          <select name="status" aria-label="Estado" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
                             <option value="active">Activo</option>
                             <option value="requested">Solicitado</option>
                             <option value="in_review">En revisión</option>
@@ -297,7 +298,7 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
                             Activar servicio
                           </button>
                         </div>
-                        <input name="note" placeholder="Nota interna" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none" />
+                        <input name="note" aria-label="Nota interna" placeholder="Nota interna" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none" />
                       </form>
                     </div>
                   ))
@@ -393,7 +394,7 @@ export default async function AdminListingPage({ params, searchParams }: PagePro
 }
 
 function serviceLabel(value: string) {
-  if (value === "purchase_tracking") return "Tracking de compraventa";
+  if (value === "purchase_tracking") return "Seguimiento de compraventa";
   if (value === "document_verification_basic") return "Verificación documental básica";
   if (value === "document_verification_full") return "Dossier documental completo";
   return value || "Servicio";

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { explicaElError } from "@/lib/mensajesDeError";
 import Link from "next/link";
 import { leadHubFetch } from "@/lib/leadHub";
 
@@ -134,21 +135,21 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
           <div className="mb-6 rounded-[28px] border border-emerald-200 bg-emerald-50 px-6 py-5 text-sm text-emerald-950">
             <p className="font-semibold">Datos QA archivados.</p>
             <p className="pt-2 leading-6">
-              Servicios: {normalize(sp.services) || "0"} · Compradores: {normalize(sp.buyers) || "0"} · Propietarios: {normalize(sp.owners) || "0"} · Leads: {normalize(sp.leads) || "0"}
+              Servicios: {normalize(sp.services) || "0"} · Compradores: {normalize(sp.buyers) || "0"} · Propietarios: {normalize(sp.owners) || "0"} · Solicitudes: {normalize(sp.leads) || "0"}
             </p>
           </div>
         ) : null}
         {error ? (
           <div className="mb-6 rounded-[28px] border border-amber-200 bg-amber-50 px-6 py-5 text-sm text-amber-900">
             <p className="font-semibold">No se pudo completar la acción.</p>
-            <p className="pt-2 leading-6">{error}</p>
+            <p className="pt-2 leading-6">{explicaElError(error)}</p>
           </div>
         ) : null}
 
         <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
           <Metric label="Servicios" value={summary?.total ?? 0} />
           <Metric label="Abiertos" value={summary?.open ?? 0} />
-          <Metric label="Tracking" value={summary?.tracking_open ?? 0} />
+          <Metric label="Seguimientos" value={summary?.tracking_open ?? 0} />
           <Metric label="Verificación" value={summary?.verification_open ?? 0} />
           <Metric label="Comprador" value={summary?.buyer_open ?? 0} />
           <Metric label="Propietario" value={summary?.owner_open ?? 0} />
@@ -164,7 +165,7 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
                 </p>
               </div>
               <form action="/admin/operations" className="grid gap-2 sm:grid-cols-4">
-                <select name="status" defaultValue={status} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+                <select name="status" aria-label="Estado" defaultValue={status} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
                   <option value="">Todos los estados</option>
                   <option value="requested">Solicitado</option>
                   <option value="active">Activo</option>
@@ -173,13 +174,13 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
                   <option value="paused">Pausado</option>
                   <option value="cancelled">Cancelado</option>
                 </select>
-                <select name="service" defaultValue={service} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+                <select name="service" aria-label="Servicio" defaultValue={service} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
                   <option value="">Todos los servicios</option>
-                  <option value="purchase_tracking">Tracking</option>
+                  <option value="purchase_tracking">Seguimiento de compra</option>
                   <option value="document_verification_basic">Verificación básica</option>
                   <option value="document_verification_full">Dossier completo</option>
                 </select>
-                <select name="subject_type" defaultValue={subjectType} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+                <select name="subject_type" aria-label="Tipo de cliente" defaultValue={subjectType} className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
                   <option value="">Todos los sujetos</option>
                   <option value="buyer">Comprador</option>
                   <option value="owner">Propietario</option>
@@ -199,7 +200,7 @@ export default async function AdminOperationsPage({ searchParams }: PageProps) {
             <form method="post" action="/api/admin/qa/archive" className="pt-4 grid gap-2">
               <input type="hidden" name="return_to" value="/admin/operations" />
               <input
-                name="confirm"
+                name="confirm" aria-label="Confirmación"
                 placeholder="ARCHIVE_QA"
                 className="h-10 rounded-full border border-amber-300 bg-white px-3 text-xs outline-none"
               />
@@ -281,7 +282,7 @@ function ServiceRow({ item }: { item: OperationService }) {
 }
 
 function serviceLabel(value: string) {
-  if (value === "purchase_tracking") return "Tracking de compraventa";
+  if (value === "purchase_tracking") return "Seguimiento de compraventa";
   if (value === "document_verification_basic") return "Verificación básica";
   if (value === "document_verification_full") return "Dossier completo";
   return value || "Servicio";

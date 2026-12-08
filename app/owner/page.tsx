@@ -85,7 +85,7 @@ function operationStage(leads: number, visits: number, offers: number) {
 function nextOwnerAction(leads: number, visits: number, offers: number) {
   if (offers > 0) return "Revisar oferta y preparar documentación de decisión";
   if (visits > 0) return "Actualizar resultado de visitas y perfilar clientes calientes";
-  if (leads > 0) return "Contactar leads y convertirlos en visita";
+  if (leads > 0) return "Llamar a quienes han preguntado y cerrar una visita";
   return "Impulsar anuncio y revisar posicionamiento comercial";
 }
 
@@ -100,8 +100,8 @@ function needed(input: number, output: number, inputLabel: string, outputLabel: 
 }
 
 function efficiencyInsight(views: number, leads: number, visits: number, offers: number) {
-  if (views > 20 && leads === 0) return "Muchas vistas sin leads: revisar precio, fotos o llamada a la acción.";
-  if (leads > 0 && visits === 0) return "Hay leads sin citas: reforzar contacto y disponibilidad.";
+  if (views > 20 && leads === 0) return "Muchas vistas y ninguna solicitud: conviene revisar precio, fotos o el texto del anuncio.";
+  if (leads > 0 && visits === 0) return "Hay solicitudes sin visita: conviene llamar antes y dar más horarios.";
   if (visits > 0 && offers === 0) return "Hay visitas sin ofertas: revisar precio, estado o expectativas.";
   if (offers > 0) return "La operación ya genera propuesta: priorizar negociación y documentación.";
   return "Aún falta volumen para leer la eficiencia comercial.";
@@ -162,7 +162,7 @@ export default async function OwnerDashboard() {
               href="/"
               className="inline-flex h-10 items-center justify-center rounded-full border border-white/18 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/16"
             >
-              Landing
+              Inicio
             </Link>
             <Link
               href="/inmuebles"
@@ -205,7 +205,7 @@ export default async function OwnerDashboard() {
               </div>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <HeroStat label="Vistas" value={totals.views} />
-                <HeroStat label="Leads" value={totals.leads} />
+                <HeroStat label="Interesados" value={totals.leads} />
                 <HeroStat label="Citas" value={totals.visits} />
                 <HeroStat label="Ofertas" value={totals.offers} />
               </div>
@@ -241,10 +241,10 @@ export default async function OwnerDashboard() {
             </p>
           </div>
           <div className="pt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <RatioCard label="Vistas → lead" value={percent(totals.leads, totals.views)} detail={needed(totals.views, totals.leads, "vistas", "lead")} />
-            <RatioCard label="Lead → cita" value={percent(totals.visits, totals.leads)} detail={needed(totals.leads, totals.visits, "leads", "cita")} />
+            <RatioCard label="Vistas → solicitud" value={percent(totals.leads, totals.views)} detail={needed(totals.views, totals.leads, "vistas", "solicitud")} />
+            <RatioCard label="Solicitud → visita" value={percent(totals.visits, totals.leads)} detail={needed(totals.leads, totals.visits, "solicitudes", "visita")} />
             <RatioCard label="Cita → propuesta" value={percent(totals.offers, totals.visits)} detail={needed(totals.visits, totals.offers, "citas", "propuesta")} />
-            <RatioCard label="Lead → propuesta" value={percent(totals.offers, totals.leads)} detail={needed(totals.leads, totals.offers, "leads", "propuesta")} />
+            <RatioCard label="Solicitud → oferta" value={percent(totals.offers, totals.leads)} detail={needed(totals.leads, totals.offers, "solicitudes", "oferta")} />
           </div>
         </section>
 
@@ -355,7 +355,7 @@ export default async function OwnerDashboard() {
 function OwnerProgress({ leads, visits, offers }: { leads: number; visits: number; offers: number }) {
   const steps = [
     { label: "Publicado", active: true },
-    { label: "Leads", active: leads > 0 },
+    { label: "Interesados", active: leads > 0 },
     { label: "Visitas", active: visits > 0 },
     { label: "Oferta", active: offers > 0 },
   ];

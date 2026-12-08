@@ -6,14 +6,14 @@ import PublicHeader from "@/components/site/PublicHeader";
 export const metadata: Metadata = {
   title: "Cómo funciona",
   description:
-    "Cómo funciona Verifika2: CRM inmobiliario, verificación documental, publicación, leads, área comprador y portal propietario.",
+    "Cómo funciona Verifika2: CRM inmobiliario, verificación documental, publicación, solicitudes, área comprador y portal propietario.",
 };
 
 const flow = [
   ["01", "CRM", "La inmobiliaria crea el inmueble, propietario, documentación, agenda y estado comercial."],
   ["02", "Verificación", "La información se revisa antes de publicarse y se muestran señales de confianza."],
   ["03", "Portal", "El comprador ve inmuebles verificados y solicita visita, documentación u oferta."],
-  ["04", "Lead", "Cada solicitud entra con contexto y queda vinculada al inmueble y al comprador."],
+  ["04", "Solicitud", "Cada solicitud entra con contexto y queda vinculada al inmueble y al comprador."],
   ["05", "Área comprador", "El comprador puede seguir solicitudes, visitas, ofertas y documentación."],
   ["06", "Portal propietario", "El propietario ve clientes, citas, anuncio, documentación e hitos de gestión."],
 ];
@@ -37,7 +37,7 @@ const faqs = [
     group: "Inmobiliarias",
     items: [
       ["¿Dónde se publica?", "Desde el CRM inmobiliario, con control de estados y trazabilidad de cada inmueble."],
-      ["¿Los leads llegan al CRM?", "El flujo está pensado para convertir cada contacto en comprador vinculado al inmueble."],
+      ["¿Las solicitudes llegan al CRM?", "El flujo está pensado para convertir cada contacto en comprador vinculado al inmueble."],
     ],
   },
 ];
@@ -45,7 +45,7 @@ const faqs = [
 export default function HowItWorksPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader showBack backHref="/" backLabel="Landing" />
+      <PublicHeader showBack backHref="/" backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">
@@ -58,7 +58,7 @@ export default function HowItWorksPage() {
                 Del CRM a la venta: una operación inmobiliaria trazable.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
-                Verifika2 conecta la publicación del inmueble con la verificación documental, la captación de leads y las áreas privadas de comprador y propietario.
+                Verifika2 conecta la publicación del inmueble con la verificación documental, la captación de interesados y las áreas privadas de comprador y propietario.
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
                 <Link href="/inmuebles" className="inline-flex h-12 items-center justify-center rounded-full bg-[#F2C14E] px-6 text-sm font-semibold text-[#0B1D33] hover:bg-[#ffd56f]">

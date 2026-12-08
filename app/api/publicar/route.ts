@@ -20,7 +20,7 @@ export async function POST(request: Request) {
   try {
     form = await request.formData();
   } catch {
-    return NextResponse.redirect(new URL("/publicar?error=invalid_form", origin), 302);
+    return NextResponse.redirect(new URL("/publicar?error=invalid_form#solicitud", origin), 302);
   }
 
   const name = normalize(form.get("nombre")) || undefined;
@@ -32,8 +32,8 @@ export async function POST(request: Request) {
   const consent = normalize(form.get("consent"));
 
   const contact = email || phone;
-  if (!contact) return NextResponse.redirect(new URL("/publicar?error=missing_contact", origin), 302);
-  if (consent !== "1") return NextResponse.redirect(new URL("/publicar?error=missing_consent", origin), 302);
+  if (!contact) return NextResponse.redirect(new URL("/publicar?error=missing_contact#solicitud", origin), 302);
+  if (consent !== "1") return NextResponse.redirect(new URL("/publicar?error=missing_consent#solicitud", origin), 302);
 
   const note = buildNote([
     "Solicitud: Publicar inmueble",
@@ -61,11 +61,11 @@ export async function POST(request: Request) {
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) return NextResponse.redirect(new URL("/publicar?sent=0&error=hub_failed", origin), 302);
+    if (!res.ok) return NextResponse.redirect(new URL("/publicar?sent=0&error=hub_failed#solicitud", origin), 302);
   } catch {
-    return NextResponse.redirect(new URL("/publicar?sent=0&error=hub_not_configured", origin), 302);
+    return NextResponse.redirect(new URL("/publicar?sent=0&error=hub_not_configured#solicitud", origin), 302);
   }
 
-  return NextResponse.redirect(new URL("/publicar?sent=1", origin), 302);
+  return NextResponse.redirect(new URL("/publicar?sent=1#solicitud", origin), 302);
 }
 

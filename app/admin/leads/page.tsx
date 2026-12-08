@@ -3,8 +3,8 @@ import Link from "next/link";
 import { leadHubFetch } from "@/lib/leadHub";
 
 export const metadata: Metadata = {
-  title: "Admin · Leads",
-  description: "Leads recientes del portal y activación de servicios por operación.",
+  title: "Admin · Solicitudes",
+  description: "Solicitudes recientes del portal y activación de servicios por operación.",
 };
 
 export const dynamic = "force-dynamic";
@@ -54,7 +54,7 @@ export default async function LeadsAdminPage() {
             >
               ← Volver a admin
             </Link>
-            <h1 className="pt-3 text-3xl font-semibold tracking-tight">Leads comerciales</h1>
+            <h1 className="pt-3 text-3xl font-semibold tracking-tight">Solicitudes comerciales</h1>
             <p className="pt-3 max-w-2xl text-sm leading-6 text-white/72">
               Solicitudes de información y visitas con trazabilidad, inmueble asociado y estado de volcado al CRM.
             </p>
@@ -78,7 +78,7 @@ export default async function LeadsAdminPage() {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <section className="mb-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <LeadMetric label="Leads totales" value={leads.length} />
+          <LeadMetric label="Solicitudes" value={leads.length} />
           <LeadMetric label="Solicitan visita" value={visitLeads} />
           <LeadMetric label="Piden información" value={infoLeads} />
           <LeadMetric label="Errores CRM" value={crmErrors} tone={crmErrors ? "warning" : "ok"} />
@@ -174,12 +174,12 @@ function LeadRow({ lead }: { lead: HubLead }) {
           <input type="hidden" name="subject_id" value={lead.id} />
           <input type="hidden" name="subject_contact" value={lead.contact} />
           <div className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
-            <select name="service" className="h-9 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
-              <option value="purchase_tracking">Tracking</option>
+            <select name="service" aria-label="Servicio" className="h-9 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+              <option value="purchase_tracking">Seguimiento de compra</option>
               <option value="document_verification_basic">Verificación básica</option>
               <option value="document_verification_full">Dossier completo</option>
             </select>
-            <select name="status" className="h-9 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+            <select name="status" aria-label="Estado" className="h-9 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
               <option value="active">Activo</option>
               <option value="requested">Solicitado</option>
               <option value="in_review">En revisión</option>

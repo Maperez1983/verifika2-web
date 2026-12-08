@@ -586,7 +586,7 @@ async function main() {
 
     const buyerAreaWithService = await get(baseUrl, "/comprador", buyerCookie);
     const buyerServiceHtml = await buyerAreaWithService.text();
-    assert(buyerServiceHtml.includes("Tracking activo"), "buyer area should show operation tracking when admin enables it");
+    assert(buyerServiceHtml.includes("Seguimiento activo"), "buyer area should show operation tracking when admin enables it");
 
     const adminListing = await get(baseUrl, `/admin/listings/${listingId}`, adminCookie);
     const adminListingHtml = await adminListing.text();
@@ -598,7 +598,7 @@ async function main() {
     const operationsHtml = await operationsPage.text();
     assert(operationsPage.status === 200, "admin operations should return 200");
     assert(operationsHtml.includes("Operaciones y servicios"), "admin operations should render title");
-    assert(operationsHtml.includes("Tracking de compraventa"), "admin operations should list active tracking");
+    assert(operationsHtml.includes("Seguimiento de compraventa"), "admin operations should list active tracking");
     assert(operationsHtml.includes("Archivo QA"), "admin operations should expose QA archive tool");
 
     const qaArchive = await postForm(baseUrl, "/api/admin/qa/archive", {

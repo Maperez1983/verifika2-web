@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { explicaElError } from "@/lib/mensajesDeError";
 import Link from "next/link";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import { leadHubFetch } from "@/lib/leadHub";
@@ -88,7 +89,7 @@ export default async function OwnersAdminPage({ searchParams }: PageProps) {
         <section className="mb-6 grid gap-3 md:grid-cols-3">
           <OwnerStep index="01" title="Identifica al propietario" desc="Nombre y contacto para trazabilidad interna." />
           <OwnerStep index="02" title="Selecciona inmuebles" desc="El acceso queda limitado a las fichas marcadas." />
-          <OwnerStep index="03" title="Entrega el código" desc="El propietario entra en /owner y consulta su dashboard." />
+          <OwnerStep index="03" title="Entrega el código" desc="El propietario entra en /owner y consulta su área privada." />
         </section>
 
         {created && code ? (
@@ -107,7 +108,7 @@ export default async function OwnersAdminPage({ searchParams }: PageProps) {
         {error ? (
           <div className="mb-6 rounded-[28px] border border-amber-200 bg-amber-50 px-6 py-5 text-sm text-amber-900">
             <p className="font-semibold">No se pudo generar el código.</p>
-            <p className="pt-2 leading-6 text-amber-900/90">{error}</p>
+            <p className="pt-2 leading-6 text-amber-900/90">{explicaElError(error)}</p>
           </div>
         ) : null}
 
@@ -120,17 +121,17 @@ export default async function OwnersAdminPage({ searchParams }: PageProps) {
               </p>
               <form method="post" action="/api/admin/owners/create" className="pt-6 grid gap-3">
                 <textarea
-                  name="listing_ids_raw"
+                  name="listing_ids_raw" aria-label="IDs de inmueble"
                   placeholder="IDs de inmueble (opcional). Ej: 123, 456, 789"
                   className="min-h-[88px] w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
                 <input
-                  name="name"
+                  name="name" aria-label="Nombre"
                   placeholder="Nombre (opcional)"
                   className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
                 <input
-                  name="contact"
+                  name="contact" aria-label="Contacto"
                   placeholder="Contacto (email/teléfono) (opcional)"
                   className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
@@ -192,12 +193,12 @@ export default async function OwnersAdminPage({ searchParams }: PageProps) {
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
-                    name="name"
+                    name="name" aria-label="Nombre"
                     placeholder="Nombre (opcional)"
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                   />
                   <input
-                    name="contact"
+                    name="contact" aria-label="Contacto"
                     placeholder="Contacto (opcional)"
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                   />
@@ -232,7 +233,7 @@ export default async function OwnersAdminPage({ searchParams }: PageProps) {
             </div>
             <form className="flex gap-2" action="/admin/owners">
               <input
-                name="q"
+                name="q" aria-label="Buscar"
                 defaultValue={q}
                 placeholder="Buscar propietario/contacto"
                 className="h-10 w-full min-w-0 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400 sm:w-72"
@@ -301,7 +302,7 @@ function OwnerRow({
           <input type="hidden" name="subject_id" value={owner.id} />
           <input type="hidden" name="subject_contact" value={owner.contact || ""} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <select name="listing_id" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+            <select name="listing_id" aria-label="Inmueble" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
               <option value="">Inmueble asignado</option>
               {listingIds.map((id) => {
                 const listing = listingById.get(id);
@@ -312,8 +313,8 @@ function OwnerRow({
                 );
               })}
             </select>
-            <select name="status" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
-              <option value="active">Tracking activo</option>
+            <select name="status" aria-label="Estado" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+              <option value="active">Seguimiento activo</option>
               <option value="in_review">En seguimiento</option>
               <option value="delivered">Cierre entregado</option>
               <option value="paused">Pausado</option>
@@ -323,7 +324,7 @@ function OwnerRow({
           <input type="hidden" name="service" value="purchase_tracking" />
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <input
-              name="note"
+              name="note" aria-label="Nota interna"
               placeholder="Nota interna opcional"
               className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none"
             />

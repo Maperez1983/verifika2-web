@@ -63,7 +63,7 @@ const buyerWorkspace = [
 export default function BuyersLandingPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader current="buyer" showBack backHref={links.home} backLabel="Landing" />
+      <PublicHeader current="buyer" showBack backHref={links.home} backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">

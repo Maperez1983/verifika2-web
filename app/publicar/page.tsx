@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { PublicarForm } from "@/components/publicar/PublicarForm";
 import Link from "next/link";
 import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
@@ -33,8 +34,8 @@ const productOptions = [
   },
   {
     title: "CRM inmobiliario",
-    desc: "Para agencias que necesitan publicar cartera, recibir leads y operar desde un workspace.",
-    points: ["Cartera", "Leads", "Agenda", "Compradores"],
+    desc: "Para agencias que publican su cartera, reciben las solicitudes de los compradores y lo gestionan todo desde su CRM.",
+    points: ["Cartera", "Solicitudes", "Agenda", "Compradores"],
   },
   {
     title: "Certificación premium",
@@ -43,6 +44,15 @@ const productOptions = [
   },
 ];
 
+// Lo que ve quien la envía, no el código interno («missing_contact»).
+const MENSAJE_DE_ERROR: Record<string, string> = {
+  invalid_form: "El formulario ha llegado incompleto. Vuelve a intentarlo.",
+  missing_contact: "Déjanos un teléfono o un email para poder contactarte.",
+  missing_consent: "Marca la casilla de consentimiento para que podamos registrar tu solicitud.",
+  hub_failed: "Ahora mismo no podemos registrar la solicitud. Inténtalo en unos minutos o llámanos.",
+  hub_not_configured: "Ahora mismo no podemos registrar la solicitud. Inténtalo en unos minutos o llámanos.",
+};
+
 export default async function PublishPage({ searchParams }: PageProps) {
   const params = (await searchParams) || {};
   const sent = normalize(params.sent) === "1";
@@ -50,7 +60,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader showBack backHref={links.home} backLabel="Landing" />
+      <PublicHeader showBack backHref={links.home} backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">
@@ -81,7 +91,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
               </Link>
               </div>
               <p className="pt-3 text-xs leading-5 text-white/56">
-                Sin publicar inmuebles sin revisar. Trazabilidad desde el primer contacto.
+                Nada se publica sin revisar. Cada contacto queda registrado desde el primer momento.
               </p>
             </div>
             <div className="rounded-[28px] border border-white/15 bg-white/10 p-4 shadow-[0_28px_90px_rgba(0,0,0,0.28)]">
@@ -90,7 +100,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 <div className="mt-4 grid gap-3">
                   <ProofStep index="01" title="Captación en CRM" desc="Datos, fotos, propietario y operación." />
                   <ProofStep index="02" title="Revisión documental" desc="Titularidad, cargas y situación registral cuando se aporta la nota simple." />
-                  <ProofStep index="03" title="Publicación trazable" desc="Lead comprador, citas y reportes conectados." />
+                  <ProofStep index="03" title="Publicación trazable" desc="Solicitudes de compradores, visitas e informes, todo enlazado." />
                 </div>
               </div>
             </div>
@@ -131,7 +141,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
               />
               <Card
                 title="Inmobiliarias"
-                desc="Gestiona cartera, pipeline y publicación desde tu workspace. El portal solo muestra lo publicado."
+                desc="Gestiona tu cartera, el seguimiento de cada operación y lo que publicas desde tu CRM. El portal solo muestra lo publicado."
                 ctaLabel="Ver solución profesional"
                 ctaHref={links.pros}
                 variant="primary"
@@ -162,10 +172,6 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 Qué significa “verificado”
               </Link>
             </div>
-            <p className="pt-5 text-xs leading-5 text-slate-600">
-              Nota: el alcance exacto del certificado (legal/documental/técnico)
-              lo definimos en la fase de producto.
-            </p>
           </aside>
         </div>
 
@@ -200,7 +206,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
         </section>
 
         <div className="mx-auto w-full max-w-6xl px-6 py-12">
-          <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
+          <div id="solicitud" className="scroll-mt-6 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
             <p className="text-sm font-semibold tracking-tight">
               Solicitar publicación (particular / propietario)
             </p>
@@ -219,69 +225,20 @@ export default async function PublishPage({ searchParams }: PageProps) {
 
             {error && !sent ? (
               <div className="mt-4 rounded-3xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">
-                <p className="font-semibold">No se pudo enviar</p>
-                <p className="pt-2 leading-6">Error: {error}</p>
+                <p className="font-semibold">No se ha podido enviar</p>
+                <p className="pt-2 leading-6">{MENSAJE_DE_ERROR[error] || MENSAJE_DE_ERROR.hub_failed}</p>
               </div>
             ) : null}
 
-            <form method="post" action="/api/publicar" className="pt-6 grid gap-3">
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  name="nombre"
-                  placeholder="Nombre"
-                  className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-                />
-                <input
-                  name="telefono"
-                  placeholder="Teléfono"
-                  className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-                />
-              </div>
-              <input
-                name="email"
-                placeholder="Email"
-                className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-              />
-              <div className="grid gap-2 sm:grid-cols-2">
-                <input
-                  name="ciudad"
-                  placeholder="Ciudad"
-                  className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-                />
-                <select
-                  name="operacion"
-                  className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-                  defaultValue=""
-                >
-                  <option value="">Operación (opcional)</option>
-                  <option value="venta">Venta</option>
-                  <option value="alquiler">Alquiler</option>
-                </select>
-              </div>
-              <textarea
-                name="mensaje"
-                placeholder="Mensaje (tipo de inmueble, zona, etc.)"
-                className="min-h-[112px] w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
-              />
-              <p className="text-xs text-slate-600">
-                Necesitamos al menos <span className="font-medium">teléfono o email</span>.
+            {sent ? (
+              <p className="pt-4 text-sm">
+                <Link href="/publicar#solicitud" className="font-medium underline underline-offset-4">
+                  Enviar otra solicitud
+                </Link>
               </p>
-              <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
-                <input type="checkbox" name="consent" value="1" className="mt-1" />
-                <span>
-                  Acepto que se registren mis datos para gestionar esta solicitud y contactarme sobre la publicación.
-                </span>
-              </label>
-              <button
-                type="submit"
-                className="mt-1 inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]"
-              >
-                Enviar solicitud
-              </button>
-              <p className="text-xs leading-5 text-slate-500">
-                Te contactaremos para revisar documentación, alcance de verificación y forma de publicación.
-              </p>
-            </form>
+            ) : (
+              <PublicarForm />
+            )}
           </div>
         </div>
       </main>

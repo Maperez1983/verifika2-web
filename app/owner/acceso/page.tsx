@@ -58,15 +58,20 @@ export default async function OwnerAccessPage({ searchParams }: PageProps) {
 
           <form method="post" action="/api/owner-auth" className="pt-6 grid gap-3">
             <input type="hidden" name="next" value={next} />
+            <label htmlFor="acceso-codigo" className="text-sm font-medium text-slate-700">
+              Código de acceso
+            </label>
             <input
+              id="acceso-codigo"
               name="code"
               placeholder="Ej: V2-ABCD-1234"
+              autoCapitalize="characters"
               className="h-12 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
               autoComplete="one-time-code"
               required
             />
             {error ? (
-              <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 Código incorrecto o sin permisos. Revisa e inténtalo de nuevo.
               </p>
             ) : null}
@@ -74,7 +79,7 @@ export default async function OwnerAccessPage({ searchParams }: PageProps) {
               type="submit"
               className="inline-flex h-12 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]"
             >
-              Ver mi dashboard
+              Ver mi inmueble
             </button>
           </form>
         </div>
@@ -84,7 +89,7 @@ export default async function OwnerAccessPage({ searchParams }: PageProps) {
           <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
             <p className="text-sm font-semibold tracking-tight">Qué verás dentro</p>
             <div className="pt-4 grid gap-3 sm:grid-cols-3">
-              <OwnerValue title="Clientes" desc="Leads, visitas y ofertas vinculadas a tu inmueble." />
+              <OwnerValue title="Clientes" desc="Solicitudes, visitas y ofertas de tu inmueble." />
               <OwnerValue title="Agenda" desc="Citas previstas y próximos pasos de la operación." />
               <OwnerValue title="Anuncio" desc="Ficha publicada, métricas y estado documental." />
             </div>
