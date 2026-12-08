@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { propertyTypeLabel } from "@/lib/listings";
 
 function hashHue(input: string) {
@@ -38,6 +38,11 @@ export default function ListingCover({
   const typeLabel = propertyType ? propertyTypeLabel(propertyType) : "Inmueble";
   const photoSrc = src && !failed ? src : null;
   const showPhoto = Boolean(photoSrc && loaded);
+  // Una foto en caché termina de cargar antes de que React escuche `onLoad`: sin esto se
+  // quedaba invisible y la tarjeta decía «Dossier visual pendiente» con la foto ahí.
+  const yaCargada = useCallback((img: HTMLImageElement | null) => {
+    if (img?.complete && img.naturalWidth > 0) setLoaded(true);
+  }, []);
 
   return (
     <div
@@ -80,6 +85,7 @@ export default function ListingCover({
         // CRM photos can be absolute URLs or protected upload paths, so use a plain img instead of Next Image.
         // eslint-disable-next-line @next/next/no-img-element
         <img
+          ref={yaCargada}
           src={photoSrc}
           alt=""
           onLoad={() => setLoaded(true)}
@@ -93,9 +99,13 @@ export default function ListingCover({
         <span>{label || "Publicado"}</span>
       </div>
       <div className="absolute bottom-4 left-5 right-5 flex items-end justify-between gap-3">
-        <div className="rounded-full bg-white/92 px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-white/70 backdrop-blur">
-          {showPhoto ? "Galería disponible" : "Dossier visual pendiente"}
-        </div>
+        {photoSrc && !showPhoto ? (
+          <span />
+        ) : (
+          <div className="rounded-full bg-white/92 px-3 py-2 text-xs font-semibold text-slate-800 shadow-sm ring-1 ring-white/70 backdrop-blur">
+            {showPhoto ? "Con fotos" : "Sin fotos todavía"}
+          </div>
+        )}
         <div className="rounded-full bg-[#0B1D33]/92 px-3 py-2 text-xs font-semibold text-white shadow-sm backdrop-blur">
           Comprobaciones en la ficha
         </div>

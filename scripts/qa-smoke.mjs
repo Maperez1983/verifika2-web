@@ -449,6 +449,10 @@ async function main() {
     assert(publishPage.status === 200, "/publicar authenticated should return 200");
     assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
 
+    // Quien quiere vender no tiene cuenta: «Publicar» no puede pedir la contraseña del portal.
+    const publishAnon = await get(baseUrl, "/publicar");
+    assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
+
     const detailRes = await get(baseUrl, `/inmuebles/${listingId}`, portalCookie);
     const detailHtml = await detailRes.text();
     assert(detailRes.status === 200, "listing detail should return 200");
@@ -479,7 +483,12 @@ async function main() {
     assert(leadRes.status === 302, "interest POST should redirect");
     const leadLocation = leadRes.headers.get("location") || "";
     assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
-    assert(leadLocation.includes("buyer_code=CB-QA-2026"), "interest POST should expose buyer code");
+    // El código del comprador no viaja en la URL: va en una cookie httpOnly de 5 minutos.
+    assert(!leadLocation.includes("buyer_code"), "interest POST must not put the buyer code in the URL");
+    const leadCookie = leadRes.headers.get("set-cookie") || "";
+    assert(leadCookie.includes("v2_buyer_code_flash=CB-QA-2026") && /httponly/i.test(leadCookie), "interest POST should hand the buyer code in an httpOnly cookie");
+    const sentPage = await get(baseUrl, leadLocation.replace(baseUrl, ""), "v2_buyer_code_flash=CB-QA-2026");
+    assert((await sentPage.text()).includes("CB-QA-2026"), "the sent page should show the buyer code from the cookie");
     assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
     assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
 

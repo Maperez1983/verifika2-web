@@ -120,9 +120,17 @@ export async function POST(request: Request) {
     }
     const data = await res.json().catch(() => null);
     buyerCode = String(data?.buyer_code ?? "").trim();
-  } catch {
-    // Temporary fallback: visible in Render logs while lead hub is not wired.
-    console.log("[verifika2-web] lead", envelope);
+  } catch (error) {
+    // Antes se volcaba aquí la solicitud entera (nombre, teléfono, email, IP) y se
+    // contestaba «ok»: el interesado creía haberla enviado y sólo quedaba en el log.
+    // Ahora se dice que no se ha podido y en el log no va ningún dato personal.
+    console.error("[verifika2-web] lead-hub no responde", {
+      persona: lead.persona,
+      intent: lead.intent,
+      listing: lead.listing?.id ?? null,
+      motivo: error instanceof Error ? error.message : "desconocido",
+    });
+    return NextResponse.json({ ok: false, error: "lead_hub_unavailable" }, { status: 503 });
   }
 
   return NextResponse.json({ ok: true, buyerCode: buyerCode || undefined });

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
@@ -33,7 +34,8 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const sent = normalize(params.sent) === "1";
   const error = normalize(params.error);
   const detail = normalize(params.detail);
-  const buyerCode = normalize(params.buyer_code);
+  // El código llega en una cookie de un solo vistazo, no en la URL (ver /api/interes).
+  const buyerCode = sent ? normalize((await cookies()).get("v2_buyer_code_flash")?.value) : "";
   const next = sanitizeNextPath(params.next, "/inmuebles");
   const eventId = randomUUID();
   const isDossierRequest = ["dossier_basico", "dossier_completo"].includes(motivo);

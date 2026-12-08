@@ -822,7 +822,7 @@ function PrivateDashboard({ title, href, metrics }: { title: string; href: strin
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm font-semibold text-[#0B1D33]">Abrir demo</p>
+      <p className="mt-5 text-sm font-semibold text-[#0B1D33]">Entrar</p>
     </Link>
   );
 }

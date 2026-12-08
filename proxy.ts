@@ -47,6 +47,10 @@ function isPublicPath(pathname: string) {
   if (pathname.startsWith("/certificacion")) return true;
   if (pathname.startsWith("/profesionales")) return true;
   if (pathname.startsWith("/propietarios")) return true;
+  // Quien quiere vender o pide información no tiene cuenta: con la contraseña general
+  // del portal puesta, «Publicar inmueble» acababa en el acceso del comprador.
+  if (pathname === "/publicar" || pathname.startsWith("/publicar/")) return true;
+  if (pathname === "/interes" || pathname.startsWith("/interes/")) return true;
   if (pathname === "/inmuebles" || pathname.startsWith("/inmuebles/")) return true;
   if (pathname === "/interes" || pathname.startsWith("/interes/")) return true;
   return false;
