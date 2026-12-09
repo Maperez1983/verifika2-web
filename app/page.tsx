@@ -25,7 +25,7 @@ const advantages = [
   {
     title: "CRM inmobiliario",
     desc: "Captaciones, encargos, compradores, visitas, ofertas, agenda y actividad en una misma ficha operativa.",
-    proof: "Cada lead del portal entra como comprador vinculado al inmueble.",
+    proof: "Cada solicitud del portal entra como comprador vinculado al inmueble.",
   },
   {
     title: "Inteligencia artificial",
@@ -46,7 +46,7 @@ const audiences = [
     desc: "Publican con control, reducen tareas manuales y convierten cada contacto en un comprador gestionable.",
     href: links.pros,
     cta: "Probar como inmobiliaria",
-    bullets: ["CRM + portal", "Leads y citas", "IA comercial", "Control documental"],
+    bullets: ["CRM + portal", "Solicitudes y visitas", "IA comercial", "Control documental"],
   },
   {
     title: "Vendedores particulares",
@@ -67,7 +67,7 @@ const audiences = [
 ];
 
 const crmRows = [
-  ["Lead comprador", "Perfil creado", "CRM"],
+  ["Solicitud de comprador", "Perfil creado", "CRM"],
   ["Cita visita", "Agenda", "Propietario visible"],
   ["Oferta", "Seguimiento", "Comprador privado"],
   ["Documento", "Validación", "Anuncio verificado"],
@@ -88,11 +88,11 @@ const productStories = [
   },
   {
     title: "Propietario que revisa la gestión",
-    desc: "Consulta clientes interesados, citas, agenda, estado del anuncio y próximos pasos desde su dashboard.",
+    desc: "Consulta clientes interesados, citas, agenda, estado del anuncio y próximos pasos desde su área privada.",
     result: "Control 360 de la venta",
   },
   {
-    title: "Inmobiliaria que no pierde leads",
+    title: "Inmobiliaria que no pierde contactos",
     desc: "Publica desde CRM, recibe solicitudes con contexto y convierte el interés en comprador gestionable.",
     result: "Operativa trazable",
   },
@@ -104,7 +104,7 @@ const commercialPlans = [
     audience: "Propietarios particulares",
     price: "Desde verificación",
     desc: "Publicación controlada del inmueble, revisión documental inicial y entrada al circuito comercial.",
-    features: ["Anuncio verificado", "Solicitud de documentación", "Leads trazables", "Portal propietario"],
+    features: ["Anuncio verificado", "Solicitud de documentación", "Solicitudes registradas", "Portal propietario"],
     href: links.publish,
     cta: "Solicitar publicación",
   },
@@ -112,8 +112,8 @@ const commercialPlans = [
     name: "Inmobiliaria CRM",
     audience: "Agencias e inmobiliarias",
     price: "Plan profesional",
-    desc: "Workspace inmobiliario con cartera, leads, agenda, compradores, propietarios y publicación conectada.",
-    features: ["CRM inmobiliario", "Portal público", "Dashboard propietario", "Chat y leads"],
+    desc: "CRM inmobiliario con cartera, solicitudes, agenda, compradores, propietarios y publicación conectada.",
+    features: ["CRM inmobiliario", "Portal público", "Área del propietario", "Chat y solicitudes"],
     href: links.pros,
     cta: "Ver solución profesional",
   },
@@ -183,8 +183,8 @@ export default function Home() {
 
               <div className="grid gap-3 pt-2 sm:grid-cols-3">
                 <HeroMetric value="Documental" label="lo que consta, a la vista" />
-                <HeroMetric value="Comercial" label="leads, visitas y ofertas" />
-                <HeroMetric value="Privado" label="dashboards por perfil" />
+                <HeroMetric value="Comercial" label="solicitudes, visitas y ofertas" />
+                <HeroMetric value="Privado" label="áreas por perfil" />
               </div>
             </div>
 
@@ -266,7 +266,7 @@ export default function Home() {
             </div>
             <div className="grid gap-3">
               <DemoStep index="01" title="Publicar con CRM" desc="La inmobiliaria crea el inmueble, vincula documentación y decide cuándo se publica." href={links.pros} />
-              <DemoStep index="02" title="Seguimiento propietario" desc="El vendedor consulta actividad, citas, clientes y estado de gestión en su dashboard." href={links.owners} />
+              <DemoStep index="02" title="Seguimiento propietario" desc="El vendedor consulta actividad, citas, clientes y estado de gestión en su área privada." href={links.owners} />
               <DemoStep index="03" title="Decisión comprador" desc="El comprador solicita documentación, visita u oferta y sigue el proceso en su área privada." href={links.buyer} />
             </div>
           </div>
@@ -342,7 +342,7 @@ export default function Home() {
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <SmallBenefit title="Comprador" desc="Resuelve dudas y solicita visita." />
                 <SmallBenefit title="Propietario" desc="Entiende publicación, reportes y estado." />
-                <SmallBenefit title="Agencia" desc="Prioriza leads y reduce trabajo repetitivo." />
+                <SmallBenefit title="Agencia" desc="Prioriza las solicitudes y reduce el trabajo repetitivo." />
                 <SmallBenefit title="Anuncio" desc="Mejora textos y estructura comercial." />
               </div>
             </div>
@@ -558,7 +558,7 @@ function HeroShowcase() {
             </div>
             <div className="grid gap-3">
               <MiniStatus title="Seguridad jurídica" value="Titularidad y cargas" tone="emerald" />
-              <MiniStatus title="Lead comprador" value="Perfil creado" tone="blue" />
+              <MiniStatus title="Solicitud de comprador" value="Perfil creado" tone="blue" />
               <MiniStatus title="Propietario" value="Reporte visible" tone="amber" />
             </div>
           </div>
@@ -572,11 +572,11 @@ function HeroShowcase() {
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span>Comprador interesado</span>
-                <strong>Lead → Cliente</strong>
+                <strong>Solicitud → Cliente</strong>
               </div>
               <div className="flex items-center justify-between gap-3">
                 <span>Propietario informado</span>
-                <strong>Dashboard</strong>
+                <strong>Área privada</strong>
               </div>
             </div>
           </div>
@@ -614,7 +614,7 @@ function JourneySelector() {
     {
       role: "Inmobiliaria",
       title: "Quiero publicar y operar con CRM",
-      desc: "Convierte leads en compradores, coordina visitas, controla documentación y muestra un producto premium.",
+      desc: "Convierte las solicitudes en compradores, coordina visitas, controla documentación y muestra un producto premium.",
       href: links.pros,
       action: "Ver solución profesional",
     },
@@ -768,7 +768,7 @@ function CrmPreview() {
           ))}
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          <MiniKpi value="18" label="leads" />
+          <MiniKpi value="18" label="solicitudes" />
           <MiniKpi value="6" label="citas" />
           <MiniKpi value="3" label="ofertas" />
         </div>
@@ -822,7 +822,7 @@ function PrivateDashboard({ title, href, metrics }: { title: string; href: strin
           </div>
         ))}
       </div>
-      <p className="mt-5 text-sm font-semibold text-[#0B1D33]">Abrir demo</p>
+      <p className="mt-5 text-sm font-semibold text-[#0B1D33]">Entrar</p>
     </Link>
   );
 }

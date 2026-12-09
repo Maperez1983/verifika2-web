@@ -5,7 +5,7 @@ import { leadHubFetch } from "@/lib/leadHub";
 
 export const metadata: Metadata = {
   title: "Admin · Verifika2",
-  description: "Panel interno para gestionar accesos, leads, servicios premium y operaciones.",
+  description: "Panel interno para gestionar accesos, solicitudes, servicios premium y operaciones.",
 };
 
 export const dynamic = "force-dynamic";
@@ -59,7 +59,7 @@ export default async function AdminPage() {
               href="/"
               className="inline-flex h-10 items-center justify-center rounded-full border border-white/18 bg-white/10 px-4 text-sm font-medium text-white hover:bg-white/16"
             >
-              Landing
+              Inicio
             </Link>
             <Link
               href="/inmuebles"
@@ -83,7 +83,7 @@ export default async function AdminPage() {
           <LinkCard
             eyebrow="Operaciones"
             title="Servicios activos"
-            desc="Controla tracking, verificación documental, estados y archivo de pruebas QA."
+            desc="Controla seguimientos, verificación documental, estados y archivo de pruebas QA."
             href="/admin/operations"
           />
           <LinkCard
@@ -94,14 +94,14 @@ export default async function AdminPage() {
           />
           <LinkCard
             eyebrow="Comercial"
-            title="Leads"
+            title="Solicitudes"
             desc="Revisa solicitudes, errores de CRM y trazabilidad por inmueble."
             href="/admin/leads"
           />
           <LinkCard
             eyebrow="Compradores"
             title="Servicios"
-            desc="Genera accesos y habilita tracking o verificación documental desde administración."
+            desc="Genera accesos y habilita el seguimiento o la verificación documental desde administración."
             href="/admin/buyers"
           />
           <LinkCard

@@ -51,21 +51,31 @@ export default async function BuyerAccessPage({ searchParams }: PageProps) {
 
           <form method="post" action="/api/buyer-auth" className="pt-6 grid gap-3">
             <input type="hidden" name="next" value={next} />
+            <label htmlFor="acceso-contacto" className="text-sm font-medium text-slate-700">
+              Teléfono o email
+            </label>
             <input
+              id="acceso-contacto"
               name="contact"
-              placeholder="Teléfono o email"
+              placeholder="600 000 000 o nombre@correo.es"
+              autoComplete="username"
               className="h-12 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
               required
             />
+            <label htmlFor="acceso-codigo" className="pt-1 text-sm font-medium text-slate-700">
+              Código de acceso
+            </label>
             <input
+              id="acceso-codigo"
               name="code"
               placeholder="Ej: CB-ABCD-2345"
+              autoCapitalize="characters"
               className="h-12 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
               autoComplete="one-time-code"
               required
             />
             {error ? (
-              <p className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 Contacto o código incorrecto. Revisa e inténtalo de nuevo.
               </p>
             ) : null}

@@ -20,7 +20,7 @@ const links = {
 export default function CertificationPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader current="certification" showBack backHref={links.home} backLabel="Landing" />
+      <PublicHeader current="certification" showBack backHref={links.home} backLabel="Inicio" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-12">
         <div className="mb-6 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">

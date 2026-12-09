@@ -90,8 +90,15 @@ export default function PublicHeader({
           </div>
         </div>
 
-        <details className="mt-4 rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4 md:hidden">
-          <summary className="cursor-pointer text-sm font-semibold">Menú</summary>
+        <details className="group mt-4 rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4 md:hidden">
+          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
+            <span className="inline-flex items-center gap-2">
+              <span aria-hidden="true" className="text-base leading-none">☰</span>
+              Menú
+            </span>
+            <span aria-hidden="true" className="text-xs text-slate-500 group-open:hidden">Abrir</span>
+            <span aria-hidden="true" className="hidden text-xs text-slate-500 group-open:inline">Cerrar</span>
+          </summary>
           <div className="pt-4 grid gap-3 text-sm text-slate-700">
             <Link className="hover:underline" href={links.portal}>
               Inmuebles

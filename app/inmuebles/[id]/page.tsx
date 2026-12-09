@@ -60,7 +60,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <section className="mb-6 overflow-hidden rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] shadow-sm">
-          <div className="grid gap-0 lg:grid-cols-12">
+          <div className="grid grid-cols-1 gap-0 lg:grid-cols-12">
             <div className="lg:col-span-7">
               <ListingCover
                 id={listing.id}
@@ -78,7 +78,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
             </div>
             <div className="flex flex-col justify-between border-t border-[color:var(--border)] p-6 lg:col-span-5 lg:border-l lg:border-t-0">
               <div>
-                <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+                <div className="mb-5 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
                   <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-4 py-3">
                     <AgencyBadge
                       name={listing.agencyName}
@@ -121,9 +121,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </p>
                 <div className="mt-5 grid gap-2 text-xs text-slate-700 sm:grid-cols-2">
                   <DecisionSignal text="Comprobaciones a la vista" />
-                  <DecisionSignal text="Interés conectado al CRM" />
-                  <DecisionSignal text="Seguimiento privado comprador" />
-                  <DecisionSignal text="Reporte visible para propietario" />
+                  <DecisionSignal text="Tu interés llega a la agencia" />
+                  <DecisionSignal text="Seguimiento privado para el comprador" />
+                  <DecisionSignal text="Informe de actividad para el propietario" />
                 </div>
               </div>
               <div className="pt-6 grid gap-2 sm:grid-cols-2">
@@ -174,7 +174,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
           </section>
         ) : null}
 
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section id="resumen" className="scroll-mt-24 lg:col-span-8">
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <div>
@@ -273,17 +273,14 @@ export default async function ListingDetailPage({ params }: PageProps) {
           <aside className="lg:col-span-4">
             <div className="sticky top-24 space-y-4">
               <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
-                <p className="text-sm font-semibold">Publica {listing.agencyName || "Grupo Modernia"}</p>
-                <div className="mt-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-4 py-3">
+                {/* El nombre de la agencia una sola vez (en el sello): salía cuatro veces
+                    seguidas en esta tarjeta. */}
+                <div className="rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] px-4 py-3">
                   <AgencyBadge name={listing.agencyName} logo={listing.agencyLogo} />
                 </div>
                 <p className="pt-3 text-sm leading-6 text-slate-600">
-                  {listing.agencyName || "Grupo Modernia"} gestiona la publicación y el contacto comercial. Verifika2 aporta revisión, trazabilidad y estructura de seguimiento.
+                  La agencia gestiona la publicación y el contacto contigo. Verifika2 revisa la documentación y sigue tu solicitud.
                 </p>
-                <div className="mt-4 grid gap-2 text-xs text-slate-700">
-                  <RoleSignal label="Publicador" value={listing.agencyName || "Grupo Modernia"} />
-                  <RoleSignal label="Confianza" value="Verifika2" />
-                </div>
               </div>
 
               <div id="documentacion" className="scroll-mt-24 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
@@ -438,15 +435,6 @@ function HeroTrust({ title, desc }: { title: string; desc: string }) {
     <div className="rounded-2xl border border-[#dce3ec] bg-[#f8fafc] p-4 shadow-sm">
       <p className="text-sm font-semibold tracking-tight">{title}</p>
       <p className="pt-2 text-xs leading-5 text-slate-600">{desc}</p>
-    </div>
-  );
-}
-
-function RoleSignal({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex items-center justify-between gap-3 rounded-2xl bg-[color:var(--surface-2)] px-3 py-2">
-      <span className="text-slate-500">{label}</span>
-      <span className="font-semibold text-slate-800">{value}</span>
     </div>
   );
 }

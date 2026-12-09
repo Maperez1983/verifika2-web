@@ -64,7 +64,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
 
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader current="portal" showBack backHref="/" backLabel="Landing" />
+      <PublicHeader current="portal" showBack backHref="/" backLabel="Inicio" />
 
       <main className="mx-auto w-full max-w-6xl flex-1 px-6 py-10">
         <div className="relative mb-6 overflow-hidden rounded-[28px] border border-[color:var(--border)] bg-[#101827] p-6 text-white shadow-[0_22px_70px_rgba(11,29,51,0.18)]">
@@ -83,7 +83,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
               <div className="mt-4 grid gap-2 text-xs text-white/72 sm:grid-cols-3">
                 <TrustPill text="Titularidad revisable" />
                 <TrustPill text="Cargas y registro" />
-                <TrustPill text="Lead trazable en CRM" />
+                <TrustPill text="Tu consulta llega a la agencia" />
               </div>
             </div>
             <div className="relative flex flex-wrap items-center gap-2 text-xs">
@@ -103,7 +103,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
 
         <div className="mb-4 flex flex-col justify-between gap-3 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-4 sm:flex-row sm:items-center">
           <div>
-            <p className="text-sm font-semibold">{filtered.length} inmuebles publicados</p>
+            <p className="text-sm font-semibold">{sourceListings.length === 1 ? "1 inmueble publicado" : `${sourceListings.length} inmuebles publicados`}</p>
             <p className="pt-1 text-xs text-slate-500">
               Cada anuncio lo publica su agencia. Verifika2 enseña lo que consta comprobado y registra cada solicitud.
             </p>
@@ -218,8 +218,8 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                     className="mt-2 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-3 py-3 text-sm outline-none focus:border-slate-400"
                   >
                     <option value="recientes">Recientes</option>
-                    <option value="precio_asc">Precio asc.</option>
-                    <option value="precio_desc">Precio desc.</option>
+                    <option value="precio_asc">Precio: de menor a mayor</option>
+                    <option value="precio_desc">Precio: de mayor a menor</option>
                   </select>
                 </div>
               </div>
@@ -244,7 +244,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                 href="/inmuebles"
                 className="inline-flex h-11 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
               >
-                Reset
+                Quitar filtros
               </Link>
             </div>
             <div className="pt-4 text-xs text-slate-600">
@@ -324,7 +324,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
                       </p>
                       <div className="mt-4 grid gap-2 text-xs text-slate-700 sm:grid-cols-2">
                         <CardSignal text="Dossier bajo solicitud" />
-                        <CardSignal text="Lead trazable en CRM" />
+                        <CardSignal text="Consulta directa a la agencia" />
                       </div>
                       <div className="mt-4 flex items-center justify-between border-t border-[color:var(--border)] pt-4">
                         <p className="text-xs text-slate-500">
@@ -347,7 +347,7 @@ export default async function ListingsPage({ searchParams }: PageProps) {
             <div>
               <p className="text-sm font-semibold text-[#F2C14E]">No es un portal tradicional.</p>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-white/72">
-                Cada anuncio busca reducir incertidumbre: información revisada, lead trazable y áreas privadas para comprador y propietario.
+                Cada anuncio busca reducir incertidumbre: información revisada, cada solicitud registrada y áreas privadas para comprador y propietario.
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">

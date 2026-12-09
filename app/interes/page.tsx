@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import { FormularioConAviso } from "@/components/site/FormularioConAviso";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
@@ -32,8 +34,8 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const motivo = normalize(params.motivo) || tipo;
   const sent = normalize(params.sent) === "1";
   const error = normalize(params.error);
-  const detail = normalize(params.detail);
-  const buyerCode = normalize(params.buyer_code);
+  // El código llega en una cookie de un solo vistazo, no en la URL (ver /api/interes).
+  const buyerCode = sent ? normalize((await cookies()).get("v2_buyer_code_flash")?.value) : "";
   const next = sanitizeNextPath(params.next, "/inmuebles");
   const eventId = randomUUID();
   const isDossierRequest = ["dossier_basico", "dossier_completo"].includes(motivo);
@@ -90,7 +92,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <HeaderStep index="01" title="Solicitud" />
-            <HeaderStep index="02" title="CRM" />
+            <HeaderStep index="02" title="La agencia" />
             <HeaderStep index="03" title="Seguimiento" />
           </div>
         </div>
@@ -163,7 +165,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
               <p className="pt-2 text-sm leading-6 text-slate-600">
                 {tipo === "visita"
                   ? "Indica tus datos y, si quieres, tu disponibilidad."
-                  : "Indica tus datos para poder responderte con contexto y trazabilidad."}
+                  : "Déjanos tus datos y la agencia te responde sobre este inmueble."}
               </p>
 
               {error ? (
@@ -179,16 +181,27 @@ export default async function InterestPage({ searchParams }: PageProps) {
                       : error === "privacy_unavailable"
                         ? "La agencia debe completar su perfil legal antes de recibir solicitudes."
                       : error === "crm_failed"
-                        ? "El CRM de la agencia no ha podido registrar la solicitud. Inténtalo de nuevo."
+                        ? "Ahora mismo la agencia no puede recibir la solicitud. Inténtalo en unos minutos."
                         : "Error al registrar la solicitud. Inténtalo de nuevo."}
                   </p>
-                  {detail ? (
-                    <p className="pt-2 text-xs text-amber-900/80">{detail}</p>
-                  ) : null}
                 </div>
               ) : null}
 
-              <form method="post" action="/api/interes" className="pt-6 grid gap-3">
+              <FormularioConAviso
+                action="/api/interes"
+                className="pt-6 grid gap-3"
+                reglas={[
+                  { campos: ["telefono", "email"], mensaje: "Déjanos un teléfono o un email para poder responderte." },
+                  {
+                    campos: ["telefono"],
+                    mensaje: "Para pedir una visita necesitamos un teléfono.",
+                    cuando: [
+                      { campo: "tipo", valores: ["visita"] },
+                      { campo: "motivo", valores: ["visita"] },
+                    ],
+                  },
+                ]}
+              >
                 <input type="hidden" name="listing" value={listingId} />
                 <input type="hidden" name="tipo" value={tipo} />
                 <input type="hidden" name="next" value={next} />
@@ -203,6 +216,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   ) : (
                     <select
                       name="motivo"
+                      aria-label="Qué necesitas"
                       defaultValue={motivo}
                       className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                     >
@@ -217,30 +231,38 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   )}
                   <select
                     name="urgencia"
+                    aria-label="Cuándo te viene bien que te contesten"
                     defaultValue={normalize(params.urgencia)}
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                   >
-                    <option value="">Prioridad</option>
+                    <option value="">Sin prisa</option>
                     <option value="hoy">Hoy</option>
                     <option value="48h">Próximas 48h</option>
                     <option value="semana">Esta semana</option>
                   </select>
                   <input
                     name="horario"
+                    aria-label="Horario en el que te podemos llamar"
                     defaultValue={normalize(params.horario)}
-                    placeholder="Horario"
+                    placeholder="Mejor hora para llamarte"
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                   />
                 </div>
                 <div className="grid gap-2 sm:grid-cols-2">
                   <input
                     name="nombre"
+                    aria-label="Nombre"
+                    autoComplete="name"
                     defaultValue={normalize(params.nombre)}
                     placeholder="Nombre"
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                   />
                   <input
                     name="telefono"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    aria-label="Teléfono"
                     defaultValue={normalize(params.telefono)}
                     placeholder="Teléfono"
                     className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
@@ -248,18 +270,22 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 </div>
                 <input
                   name="email"
+                  type="email"
+                  autoComplete="email"
+                  aria-label="Email (opcional)"
                   defaultValue={normalize(params.email)}
-                  placeholder="Email opcional"
+                  placeholder="Email (opcional)"
                   className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
                 <textarea
                   name="mensaje"
+                  aria-label="Mensaje"
                   defaultValue={normalize(params.mensaje)}
                   placeholder={tipo === "visita" ? "Disponibilidad / mensaje" : "Mensaje (opcional)"}
                   className="min-h-[112px] w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
                 <p className="text-xs text-slate-600">
-                  Para visitas recomendamos dejar <span className="font-medium">teléfono</span>. Para información basta teléfono o email.
+                  Para pedir visita necesitamos tu <span className="font-medium">teléfono</span>. Para información basta con teléfono o email.
                 </p>
 
                 <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
@@ -267,7 +293,9 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   <span>
                     {privacyNotice
                       ? "He leído la información de privacidad y solicito que la agencia gestione y responda esta petición."
-                      : "La agencia debe completar su perfil legal antes de poder recibir solicitudes."}
+                      : !listingId
+                        ? "Elige primero el inmueble: la solicitud se envía desde su ficha, a la agencia que lo anuncia."
+                        : "La agencia debe completar su perfil legal antes de poder recibir solicitudes."}
                   </span>
                 </label>
 
@@ -291,7 +319,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 <div className="pt-2 text-xs text-slate-600">
                   La solicitud se registra vinculada al inmueble y puede crear tu área comprador.
                 </div>
-              </form>
+              </FormularioConAviso>
 
               <div className="pt-6 flex flex-col gap-2 sm:flex-row">
                 <Link
@@ -329,7 +357,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
               ) : null}
               <div className="mt-4 grid gap-2 text-sm text-slate-700">
                 <SummaryRow label="Motivo" value={motivoLabel(motivo || tipo)} />
-                <SummaryRow label="Registro" value={isOwnerAccess ? "Petición de acceso" : "Lead trazable"} />
+                <SummaryRow label="Registro" value={isOwnerAccess ? "Petición de acceso" : "Solicitud registrada"} />
                 <SummaryRow label="Respuesta" value="Equipo comercial" />
               </div>
             </div>

@@ -83,7 +83,12 @@ function absoluteCrmUrl(value: unknown) {
   }
 }
 
-function buildDetails(source: Record<string, unknown>) {
+// Habitaciones y baños sólo donde tienen sentido: un garaje con «5 habitaciones» es
+// un dato mal metido en la ficha, y el portal no debe enseñarlo.
+const TIPOS_CON_HABITACIONES: ReadonlyArray<Listing["propertyType"]> = ["piso", "casa", "ático"];
+const TIPOS_CON_BANOS: ReadonlyArray<Listing["propertyType"]> = ["piso", "casa", "ático", "oficina", "local"];
+
+function buildDetails(source: Record<string, unknown>, propertyType: Listing["propertyType"]) {
   const details: string[] = [];
   const m2 = numberValue(source.m2);
   const rooms = numberValue(source.habitaciones);
@@ -91,8 +96,8 @@ function buildDetails(source: Record<string, unknown>) {
   const zone = firstText(source, ["zona"]);
   const subtype = firstText(source, ["subtipologia"]);
 
-  if (rooms > 0) details.push(`${rooms} ${rooms === 1 ? "habitación" : "habitaciones"}`);
-  if (baths > 0) details.push(`${baths} ${baths === 1 ? "baño" : "baños"}`);
+  if (rooms > 0 && TIPOS_CON_HABITACIONES.includes(propertyType)) details.push(`${rooms} ${rooms === 1 ? "habitación" : "habitaciones"}`);
+  if (baths > 0 && TIPOS_CON_BANOS.includes(propertyType)) details.push(`${baths} ${baths === 1 ? "baño" : "baños"}`);
   if (m2 > 0) details.push(`${m2} m²`);
   if (subtype) details.push(subtype);
   if (zone) details.push(zone);
@@ -105,7 +110,7 @@ function buildCommercialDescription(source: Record<string, unknown>, fallback: s
   const city = firstText(source, ["poblacion", "localidad", "ciudad", "provincia", "zona"]);
   const zone = firstText(source, ["zona"]);
   const location = [zone, city].filter(Boolean).join(", ") || "la zona";
-  const details = buildDetails(source);
+  const details = buildDetails(source, propertyType);
   const op = operation === "alquiler" ? "alquiler" : "venta";
   if (propertyType === "local") {
     return `Local comercial en ${location}, disponible en ${op}. Publicación revisada con información clara para valorar ubicación, superficie y condiciones antes de concertar visita.`;
@@ -170,7 +175,7 @@ function mapCrmListing(raw: unknown): Listing | null {
   const city = firstText(source, ["poblacion", "localidad", "ciudad", "city", "provincia", "zona"]);
   const zone = firstText(source, ["zona"]);
   const province = firstText(source, ["provincia"]);
-  const details = buildDetails(source);
+  const details = buildDetails(source, propertyType);
   const price = source.precio ?? source.priceValue ?? source.precio_encargo ?? source.precio_objetivo;
   const title =
     firstText(source, ["titulo_anuncio", "titulo", "title", "direccion", "referencia"]) ||
@@ -253,13 +258,21 @@ export function houseChatSiteKey() {
   return normalize(process.env.PORTAL_CHAT_SITE_KEY) || null;
 }
 
+// Sin CRM_PORTAL_ORIGIN sólo se cae en el CRM de producción cuando esto corre en Render
+// (que pone RENDER=true). Fuera de allí, un arranque en local o de pruebas mal configurado
+// leía producción y, a través de lead-hub, podía escribir en ella.
 function crmOrigin() {
   const raw = normalize(process.env.CRM_PORTAL_ORIGIN || process.env.CRM_ORIGIN);
-  if (!raw) return DEFAULT_ORIGIN;
+  const enRender = normalize(process.env.RENDER).toLowerCase() === "true";
+  if (!raw) {
+    if (enRender) return DEFAULT_ORIGIN;
+    throw new Error("Falta CRM_PORTAL_ORIGIN: fuera de producción hay que decir a qué CRM apunta el portal.");
+  }
   try {
     return new URL(raw).origin;
   } catch {
-    return DEFAULT_ORIGIN;
+    if (enRender) return DEFAULT_ORIGIN;
+    throw new Error(`CRM_PORTAL_ORIGIN no es una dirección válida: ${raw}`);
   }
 }
 

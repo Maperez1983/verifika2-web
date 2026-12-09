@@ -22,7 +22,7 @@ const professionalBundles = [
     desc: "Alta de inmuebles, propietarios, documentación, estado comercial y publicación controlada.",
   },
   {
-    title: "Leads y compradores",
+    title: "Solicitudes y compradores",
     desc: "Cada contacto del portal entra como comprador vinculado al inmueble, con intención y contexto.",
   },
   {
@@ -42,14 +42,14 @@ const professionalBundles = [
 const onboardingSteps = [
   ["01", "Workspace", "Creamos el espacio de la inmobiliaria con permisos y módulos activos."],
   ["02", "Cartera inicial", "Cargamos inmuebles reales, fotos, propietarios y documentación disponible."],
-  ["03", "Publicación", "Se activan anuncios verificados y se conecta la captación de leads."],
-  ["04", "Piloto comercial", "La agencia prueba leads, citas, propietarios y seguimiento con casos reales."],
+  ["03", "Publicación", "Se activan anuncios verificados y se conecta la entrada de solicitudes."],
+  ["04", "Piloto comercial", "La agencia prueba solicitudes, visitas, propietarios y seguimiento con casos reales."],
 ];
 
 export default function ProfessionalsPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader current="pros" showBack backHref={links.home} backLabel="Landing" />
+      <PublicHeader current="pros" showBack backHref={links.home} backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">
@@ -84,7 +84,7 @@ export default function ProfessionalsPage() {
               <div className="rounded-[22px] bg-white p-5 text-[#0B1D33]">
                 <p className="text-sm font-semibold">Workspace inmobiliario</p>
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  <HeroTile label="Leads" value="CRM" />
+                  <HeroTile label="Solicitudes" value="CRM" />
                   <HeroTile label="Agenda" value="Citas" />
                   <HeroTile label="Documentos" value="Validación" />
                   <HeroTile label="Propietario" value="Reporte" />
@@ -124,7 +124,7 @@ export default function ProfessionalsPage() {
 
             <div className="pt-6 grid gap-3 sm:grid-cols-2">
               <Card
-                title="Permisos por workspace"
+                title="Permisos por agencia"
                 desc="Cada cliente opera con sus datos. Un admin local no ve otros workspaces."
               />
               <Card
@@ -161,7 +161,7 @@ export default function ProfessionalsPage() {
               </Link>
             </div>
             <p className="pt-5 text-xs leading-5 text-slate-600">
-              Gestión documental, publicación, leads, citas y propietarios conectados en una operativa profesional.
+              Gestión documental, publicación, solicitudes, citas y propietarios conectados en una operativa profesional.
             </p>
           </aside>
         </div>

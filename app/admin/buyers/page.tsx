@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { explicaElError } from "@/lib/mensajesDeError";
 import Link from "next/link";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import { leadHubFetch } from "@/lib/leadHub";
@@ -94,7 +95,7 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
         {error ? (
           <div className="mb-6 rounded-[28px] border border-amber-200 bg-amber-50 px-6 py-5 text-sm text-amber-900">
             <p className="font-semibold">No se pudo guardar el comprador.</p>
-            <p className="pt-2 leading-6 text-amber-900/90">{error}</p>
+            <p className="pt-2 leading-6 text-amber-900/90">{explicaElError(error)}</p>
           </div>
         ) : null}
 
@@ -107,12 +108,12 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
               </p>
               <form method="post" action="/api/admin/buyers/create" className="pt-6 grid gap-3">
                 <input
-                  name="name"
+                  name="name" aria-label="Nombre"
                   placeholder="Nombre comprador (opcional)"
                   className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                 />
                 <input
-                  name="contact"
+                  name="contact" aria-label="Contacto"
                   placeholder="Email o teléfono del comprador"
                   required
                   className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
@@ -121,7 +122,7 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
                 <div className="grid gap-2">
                   <ServiceCheck
                     value="purchase_tracking"
-                    title="Tracking de compraventa"
+                    title="Seguimiento de compraventa"
                     desc="Itinerario privado: reserva, verificación, financiación, arras, notaría y llaves."
                   />
                   <ServiceCheck
@@ -174,7 +175,7 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
             </div>
             <form className="flex gap-2" action="/admin/buyers">
               <input
-                name="q"
+                name="q" aria-label="Buscar"
                 defaultValue={q}
                 placeholder="Buscar nombre, email o teléfono"
                 className="h-10 w-full min-w-0 rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400 sm:w-72"
@@ -243,7 +244,7 @@ function BuyerRow({
           <input type="hidden" name="subject_id" value={buyer.id} />
           <input type="hidden" name="subject_contact" value={buyer.contact} />
           <div className="grid gap-2 sm:grid-cols-2">
-            <select name="listing_id" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+            <select name="listing_id" aria-label="Inmueble" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
               <option value="">Inmueble/operación</option>
               {listings.map((listing) => (
                 <option key={listing.id} value={listing.id}>
@@ -251,14 +252,14 @@ function BuyerRow({
                 </option>
               ))}
             </select>
-            <select name="service" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
-              <option value="purchase_tracking">Tracking compraventa</option>
+            <select name="service" aria-label="Servicio" required className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+              <option value="purchase_tracking">Seguimiento de compraventa</option>
               <option value="document_verification_basic">Verificación básica</option>
               <option value="document_verification_full">Dossier completo</option>
             </select>
           </div>
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-            <select name="status" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
+            <select name="status" aria-label="Estado" className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none">
               <option value="active">Activo</option>
               <option value="requested">Solicitado</option>
               <option value="in_review">En revisión</option>
@@ -271,7 +272,7 @@ function BuyerRow({
             </button>
           </div>
           <input
-            name="note"
+            name="note" aria-label="Nota interna"
             placeholder="Nota interna opcional"
             className="h-10 rounded-full border border-[color:var(--border)] bg-white px-3 text-xs outline-none"
           />
@@ -284,7 +285,7 @@ function BuyerRow({
 function ServicePill({ value }: { value: string }) {
   const label =
     value === "purchase_tracking"
-      ? "Tracking"
+      ? "Seguimiento"
       : value === "document_verification_basic"
         ? "Verificación básica"
         : value === "document_verification_full"

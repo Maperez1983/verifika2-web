@@ -30,7 +30,7 @@ const useCases = [
   },
   {
     title: "Inmobiliaria",
-    desc: "Publica desde CRM con documentación vinculada, leads accionables y seguimiento de cada operación.",
+    desc: "Publica desde CRM con documentación vinculada, solicitudes listas para atender y seguimiento de cada operación.",
     href: "/profesionales",
   },
 ];
@@ -38,7 +38,7 @@ const useCases = [
 export default function LegalSecurityPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader showBack backHref="/" backLabel="Landing" />
+      <PublicHeader showBack backHref="/" backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">

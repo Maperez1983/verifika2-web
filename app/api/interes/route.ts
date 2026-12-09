@@ -201,9 +201,23 @@ export async function POST(request: Request) {
   okUrl.searchParams.set("motivo", motivo);
   okUrl.searchParams.set("sent", "1");
   okUrl.searchParams.set("next", next);
-  if (buyerCode) okUrl.searchParams.set("buyer_code", buyerCode);
-  return NextResponse.redirect(okUrl, 302);
+  const response = NextResponse.redirect(okUrl, 302);
+  // El código de acceso del comprador iba en la URL: quedaba en el historial, en los
+  // registros del servidor y en cualquier enlace que se reenviara. Va en una cookie
+  // que sólo lee el servidor, para esta página y durante cinco minutos.
+  if (buyerCode) {
+    response.cookies.set(BUYER_CODE_FLASH_COOKIE, buyerCode, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: okUrl.protocol === "https:",
+      path: "/interes",
+      maxAge: 300,
+    });
+  }
+  return response;
 }
+
+const BUYER_CODE_FLASH_COOKIE = "v2_buyer_code_flash";
 
 function clientIp(request: Request) {
   const forwarded = request.headers.get("x-forwarded-for") || "";

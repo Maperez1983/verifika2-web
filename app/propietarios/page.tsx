@@ -17,7 +17,7 @@ const links = {
 };
 
 const reportRows = [
-  ["Leads recibidos", "Quién pregunta y por qué inmueble"],
+  ["Solicitudes recibidas", "Quién pregunta y por qué inmueble"],
   ["Citas y agenda", "Visitas previstas, realizadas y pendientes"],
   ["Estado de clientes", "Interesado, visitado, oferta, descartado"],
   ["Anuncio publicado", "Ficha pública, precio, fotos y mensajes comerciales"],
@@ -27,7 +27,7 @@ const reportRows = [
 export default function OwnersPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
-      <PublicHeader current="owners" showBack backHref={links.home} backLabel="Landing" />
+      <PublicHeader current="owners" showBack backHref={links.home} backLabel="Inicio" />
 
       <main className="flex-1">
         <section className="border-b border-[#d8e0ea] bg-[#0B1D33] text-white">

@@ -285,7 +285,7 @@ export default async function BuyerDashboard() {
   const basicVerificationEnabled = hasBuyerService(session, "document_verification_basic");
   const fullVerificationEnabled = hasBuyerService(session, "document_verification_full");
   const enabledServices = [
-    purchaseTrackingEnabled ? "Tracking de compraventa" : "",
+    purchaseTrackingEnabled ? "Seguimiento de compraventa" : "",
     basicVerificationEnabled ? "Verificación documental básica" : "",
     fullVerificationEnabled ? "Dossier documental completo" : "",
   ].filter(Boolean);
@@ -630,7 +630,7 @@ function LeadCard({
   const stage = stageForLead(lead);
   const nextAction = nextActionForLead(lead);
   const serviceBadges = [
-    purchaseTrackingEnabled ? "Tracking activo" : "",
+    purchaseTrackingEnabled ? "Seguimiento activo" : "",
     basicVerificationEnabled ? "Verificación básica" : "",
     fullVerificationEnabled ? "Dossier completo" : "",
   ].filter(Boolean);

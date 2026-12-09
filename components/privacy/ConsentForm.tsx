@@ -67,12 +67,12 @@ export default function ConsentForm({
             </div>
 
             {error === "missing" ? (
-              <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 Completa la firma y acepta las casillas obligatorias para continuar.
               </p>
             ) : null}
             {error === "hub" ? (
-              <p className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+              <p role="alert" className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
                 No se ha podido registrar el consentimiento. Inténtalo de nuevo.
               </p>
             ) : null}
@@ -84,12 +84,13 @@ export default function ConsentForm({
                 <input
                   name="signer_name"
                   placeholder="Nombre completo"
+                  autoComplete="name"
                   className="h-12 w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm font-normal outline-none focus:border-slate-400"
                   required
                 />
               </label>
               <label className="grid gap-2 text-sm font-medium">
-                DNI/NIE/CIF
+                <span>DNI/NIE/CIF <span className="font-normal text-slate-500">(opcional)</span></span>
                 <input
                   name="signer_id_doc"
                   placeholder="Documento identificativo"
@@ -114,7 +115,7 @@ export default function ConsentForm({
                 <ConsentCheck
                   name="accepted_operations"
                   text={area === "propietario"
-                    ? "Autorizo el tratamiento necesario para gestionar mi portal de propietario, seguimiento del inmueble, citas, leads, documentación y comunicaciones operativas."
+                    ? "Autorizo el tratamiento necesario para gestionar mi portal de propietario, seguimiento del inmueble, solicitudes de interesados, citas, documentación y comunicaciones operativas."
                     : "Autorizo el tratamiento necesario para gestionar mi área de comprador, solicitudes, visitas, documentación, ofertas y comunicaciones operativas."}
                 />
                 <ConsentCheck
@@ -144,7 +145,7 @@ export default function ConsentForm({
             <div className="pt-5 grid gap-3">
               <InfoRow label="Responsable" value={TITULAR.razonSocial ? `${TITULAR.razonSocial}${TITULAR.nif ? ` (NIF ${TITULAR.nif})` : ""}. Información completa en verifika2.com/privacidad` : "Información completa en verifika2.com/privacidad"} />
               <InfoRow label="Finalidad" value={area === "propietario"
-                ? "Gestionar el acceso privado, identificación, seguimiento comercial del inmueble, leads, citas, documentación, comunicaciones operativas y trazabilidad de la gestión."
+                ? "Gestionar el acceso privado, identificación, seguimiento comercial del inmueble, solicitudes de interesados, citas, documentación, comunicaciones operativas y trazabilidad de la gestión."
                 : "Gestionar el acceso privado, identificación, solicitudes sobre inmuebles, visitas, documentación, ofertas, comunicaciones operativas y trazabilidad de la búsqueda."}
               />
               <InfoRow label="Legitimación" value="Ejecución de la relación solicitada, interés legítimo en la trazabilidad operativa y consentimiento para tratamientos que lo requieran." />

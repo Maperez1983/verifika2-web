@@ -154,7 +154,7 @@ function needed(input: number, output: number, inputLabel: string, outputLabel: 
 
 function efficiencyInsight(views: number, leads: number, visits: number, offers: number) {
   if (views > 20 && leads === 0) return "El anuncio atrae vistas pero no convierte: revisar precio, fotos o mensaje comercial.";
-  if (leads > 0 && visits === 0) return "Hay leads sin citas: reforzar contacto, disponibilidad o filtro de comprador.";
+  if (leads > 0 && visits === 0) return "Hay solicitudes sin visita: conviene llamar antes, dar más horarios o filtrar mejor al comprador.";
   if (visits > 0 && offers === 0) return "Hay visitas sin propuestas: revisar precio, estado del inmueble o expectativas.";
   if (offers > 0) return "Hay propuesta sobre la mesa: priorizar negociación, solvencia y documentación.";
   return "Aún falta volumen para leer la eficiencia comercial con fiabilidad.";
@@ -421,7 +421,7 @@ export default async function OwnerListingPage({ params, searchParams }: PagePro
       ? "Revisar próximas citas"
       : activeClients > 0
         ? "Actualizar estado de clientes"
-        : "Impulsar captación de leads";
+        : "Atraer más solicitudes";
 
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
@@ -542,7 +542,7 @@ export default async function OwnerListingPage({ params, searchParams }: PagePro
               </div>
 
               <div className="mt-6 grid gap-4 md:grid-cols-3">
-                <SignalCard title="Leads" value={leadsTotal} desc={`${leadsInfo} consultas, ${leadsVisits} visitas y ${leadsOffers} ofertas.`} />
+                <SignalCard title="Interesados" value={leadsTotal} desc={`${leadsInfo} consultas, ${leadsVisits} visitas y ${leadsOffers} ofertas.`} />
                 <SignalCard title="Clientes" value={activeClients} desc={`${doneClients} cerrados o finalizados. Mantén cada estado actualizado.`} />
                 <SignalCard title="Anuncio" value={listing.certified ? "Premium" : "Activo"} desc="Ficha pública disponible para revisar fotos, precio y descripción." />
               </div>
@@ -588,10 +588,10 @@ export default async function OwnerListingPage({ params, searchParams }: PagePro
                   </p>
                 </div>
                 <div className="pt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                  <RatioCard label="Vistas → lead" value={percent(leadsTotal, views)} detail={needed(views, leadsTotal, "vistas", "lead")} />
-                  <RatioCard label="Lead → cita" value={percent(leadsVisits, leadsTotal)} detail={needed(leadsTotal, leadsVisits, "leads", "cita")} />
+                  <RatioCard label="Vistas → solicitud" value={percent(leadsTotal, views)} detail={needed(views, leadsTotal, "vistas", "solicitud")} />
+                  <RatioCard label="Solicitud → visita" value={percent(leadsVisits, leadsTotal)} detail={needed(leadsTotal, leadsVisits, "solicitudes", "visita")} />
                   <RatioCard label="Cita → propuesta" value={percent(leadsOffers, leadsVisits)} detail={needed(leadsVisits, leadsOffers, "citas", "propuesta")} />
-                  <RatioCard label="Lead → propuesta" value={percent(leadsOffers, leadsTotal)} detail={needed(leadsTotal, leadsOffers, "leads", "propuesta")} />
+                  <RatioCard label="Solicitud → oferta" value={percent(leadsOffers, leadsTotal)} detail={needed(leadsTotal, leadsOffers, "solicitudes", "oferta")} />
                 </div>
               </div>
 
@@ -600,7 +600,7 @@ export default async function OwnerListingPage({ params, searchParams }: PagePro
                   Qué ve el propietario
                 </p>
                 <div className="pt-6 grid gap-3 sm:grid-cols-2">
-                  <Card title="Leads" desc="Todas las solicitudes con contacto, fecha, origen y mensaje." />
+                  <Card title="Interesados" desc="Todas las solicitudes con contacto, fecha, origen y mensaje." />
                   <Card title="Citas" desc="Visitas programadas y resultado de cada cliente." />
                   <Card title="Estado de clientes" desc="Nuevo, contactado, cita, finalizado o descartado." />
                   <Card title="Anuncio" desc="Vista de la ficha pública publicada en Verifika2." />
@@ -673,7 +673,7 @@ export default async function OwnerListingPage({ params, searchParams }: PagePro
               <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
                 <p className="text-sm font-semibold tracking-tight">Qué hace ahora el equipo</p>
                 <div className="pt-4 grid gap-3">
-                  <ActionLine done={leadsTotal > 0} text="Revisar cada lead y clasificar interés real." />
+                  <ActionLine done={leadsTotal > 0} text="Revisar cada solicitud y ver quién tiene interés real." />
                   <ActionLine done={scheduledClients > 0} text="Confirmar citas y registrar resultado." />
                   <ActionLine done={leadsOffers > 0} text="Preparar oferta, documentación y siguiente hito." />
                   <ActionLine done={listing.certified} text="Mantener anuncio y verificación documental visibles." />
@@ -882,7 +882,7 @@ function OwnerReportCard({
       </p>
       <div className="pt-5 grid gap-3">
         <ReportRow label="Vistas acumuladas" value={views} />
-        <ReportRow label="Leads recibidos" value={leads} />
+        <ReportRow label="Solicitudes recibidas" value={leads} />
         <ReportRow label="Visitas solicitadas" value={visits} />
         <ReportRow label="Ofertas" value={offers} />
         <ReportRow label="Clientes activos" value={activeClients} />
@@ -935,7 +935,7 @@ function OperationTimeline({
 }) {
   const steps = [
     { label: "Publicado", desc: "Ficha visible", active: true },
-    { label: "Leads", desc: `${leads} solicitudes`, active: leads > 0 },
+    { label: "Interesados", desc: `${leads} solicitudes`, active: leads > 0 },
     { label: "Visitas", desc: scheduled > 0 ? `${scheduled} citas` : `${visits} solicitudes`, active: visits > 0 || scheduled > 0 },
     { label: "Oferta", desc: `${offers} ofertas`, active: offers > 0 },
     { label: "Cierre", desc: "Pendiente", active: false },
@@ -1117,7 +1117,7 @@ function LeadsSection({
     <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
       <div className="flex flex-col items-start justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <p className="text-sm font-semibold tracking-tight">Leads</p>
+          <p className="text-sm font-semibold tracking-tight">Interesados</p>
           <p className="pt-2 text-sm leading-6 text-slate-600">
             Solicitudes recibidas desde el portal (info/visita). Aquí puedes
             registrar el estado para trazabilidad.

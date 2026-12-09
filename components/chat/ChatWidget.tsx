@@ -211,7 +211,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     setLeadIntent(null);
     push(
       "bot",
-      "Como propietario puedes consultar reportes de leads, citas, estado de clientes, documentación y el anuncio publicado desde tu área privada. Si no tienes acceso, deja tus datos y lo gestionan.",
+      "Como propietario puedes consultar solicitudes recibidas, citas, estado de clientes, documentación y el anuncio publicado desde tu área privada. Si no tienes acceso, deja tus datos y lo gestionan.",
     );
   };
 
@@ -219,7 +219,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     setPersona("propietario");
     push(
       "bot",
-      "En el dashboard de propietario se ven vistas del anuncio, leads, visitas, ofertas, clientes activos y próximos pasos. En cada inmueble hay pestañas de clientes, agenda y anuncio.",
+      "En el área del propietario se ven vistas del anuncio, solicitudes, visitas, ofertas, clientes activos y próximos pasos. En cada inmueble hay pestañas de clientes, agenda y anuncio.",
     );
   };
 
@@ -425,7 +425,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                 onClick={resetConversation}
                 className="hidden h-9 items-center justify-center rounded-full border border-white/18 bg-white/10 px-3 text-xs font-medium text-white hover:bg-white/16 sm:inline-flex"
               >
-                Reset
+                Empezar de nuevo
               </button>
               <button
                 type="button"
@@ -616,10 +616,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
           type="button"
           onClick={() => setOpen(true)}
           className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white shadow-[0_18px_54px_rgba(11,29,51,0.38)] ring-2 ring-[#F2C14E]/30 hover:bg-[#0F2742]"
-          aria-label="Abrir chat"
+          aria-label="Abrir el asistente"
         >
           <Image src="/brand/verifika2_mark.svg" alt="" width={18} height={18} className="rounded-full bg-white p-0.5" />
-          Chat
+          {/* El mismo texto que el asistente del CRM: según la página salía «Chat» o «¿Buscas inmueble?». */}
+          ¿Buscas inmueble?
           <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" />
         </button>
       )}
