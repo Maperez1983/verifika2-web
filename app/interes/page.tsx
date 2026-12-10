@@ -190,6 +190,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
               <FormularioConAviso
                 action="/api/interes"
                 className="pt-6 grid gap-3"
+                recordar={`interes:${listingId}`}
                 reglas={[
                   { campos: ["telefono", "email"], mensaje: "Déjanos un teléfono o un email para poder responderte." },
                   {

@@ -490,6 +490,9 @@ async function main() {
     const sentPage = await get(baseUrl, leadLocation.replace(baseUrl, ""), "v2_buyer_code_flash=CB-QA-2026");
     assert((await sentPage.text()).includes("CB-QA-2026"), "the sent page should show the buyer code from the cookie");
     assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
+    // El área comprador se abre con el teléfono o con el email: el hub los da de alta
+    // los dos solo si le llegan los dos. Con solo `contact` (el email) el teléfono no entraba.
+    assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.phone === "600000000" && lead?.email === "buyer@example.com"), "interest POST should send both phone and email so either opens the buyer area");
     assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
 
     const publishRes = await postForm(baseUrl, "/api/publicar", {
