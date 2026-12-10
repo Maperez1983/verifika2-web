@@ -17,6 +17,10 @@ export function classifyDeliveryError(error) {
   const status = Number(error?.status || 0);
   if (status >= 500) return { code: "http_5xx", retryable: true, status };
   if (RETRYABLE_STATUS.has(status)) return { code: `http_${status}`, retryable: true, status };
+  // 401/403 es la llave entre hub y CRM mal puesta, no un contacto malo: el 10-12-2026
+  // un comprador real habría ido derecho a dead letter. Se reintenta hasta que se
+  // arregle la configuración (o caduque por TTL), sin agotar los intentos.
+  if (status === 401 || status === 403) return { code: "http_auth", retryable: true, status, waitsForConfig: true };
   if (status >= 400) return { code: "http_4xx", retryable: false, status };
   return { code: "network_error", retryable: true };
 }
@@ -75,6 +79,11 @@ export function createPostgresContactOutboxStore(pool) {
     async due(limit) {
       const result = await pool.query(`select external_event_id from public.crm_contact_outbox where (status in ('pending','retry') and (next_attempt_at is null or next_attempt_at<=now())) or (status='processing' and last_attempt_at<now()-interval '10 minutes') order by created_at asc limit $1;`, [limit]);
       return result.rows.map((row) => row.external_event_id);
+    },
+    async requeueAuthDeadLetters() {
+      // Los que se tiraron por un 401/403 antes de que eso se reintentara.
+      const result = await pool.query(`update public.crm_contact_outbox set status='retry',next_attempt_at=now(),last_error_code=null,dlq_alerted_at=null,dlq_alert_claimed_at=null,updated_at=now() where status='dead_letter' and crm_status_code in (401,403) returning external_event_id;`);
+      return result.rows.length;
     },
     async requeueDeadLetter(eventId) {
       const result = await pool.query(`update public.crm_contact_outbox set status='retry',attempts=0,next_attempt_at=now(),last_error_code=null,crm_status_code=null,dlq_alerted_at=null,dlq_alert_claimed_at=null,updated_at=now() where external_event_id=$1 and status='dead_letter' returning *;`, [eventId]);
@@ -137,8 +146,8 @@ export function createContactOutbox({ store, endpoint, token, fetchImpl = fetch,
       return { accepted: true, status: "delivered" };
     } catch (error) {
       const failure = classifyDeliveryError(error);
-      const dead = !failure.retryable || row.attempts >= maxAttempts;
-      const delaySeconds = Math.min(604800, retryBaseSeconds * (2 ** Math.max(0, row.attempts - 1)));
+      const dead = !failure.retryable || (row.attempts >= maxAttempts && !failure.waitsForConfig);
+      const delaySeconds = Math.min(failure.waitsForConfig ? 3600 : 604800, retryBaseSeconds * (2 ** Math.max(0, row.attempts - 1)));
       await store.markFailed(eventId, { status: dead ? "dead_letter" : "retry", code: failure.code, statusCode: failure.status, delaySeconds });
       return { accepted: true, status: dead ? "dead_letter" : "retry" };
     }
@@ -156,6 +165,7 @@ export function createContactOutbox({ store, endpoint, token, fetchImpl = fetch,
       for (const eventId of ids) results.push({ eventId, ...(await deliver(eventId)) });
       return results;
     },
+    requeueAuthDeadLetters: () => (store.requeueAuthDeadLetters ? store.requeueAuthDeadLetters() : 0),
     async replayDeadLetter(eventId) {
       const row = await store.requeueDeadLetter(eventId);
       if (!row) return { accepted: false, status: "not_dead_letter" };
