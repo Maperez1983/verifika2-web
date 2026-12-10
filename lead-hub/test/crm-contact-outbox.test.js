@@ -257,3 +257,32 @@ test("external event IDs require normalized RFC 4122 UUID v4", () => {
   assert.equal(normalizeExternalEventId("123e4567-e89b-42d3-7456-426614174000"), "");
   assert.equal(normalizeExternalEventId("not-a-uuid"), "");
 });
+
+test("401/403 waits for the key to be fixed instead of dropping the contact", async () => {
+  const store = memoryStore();
+  let status = 403;
+  const outbox = createContactOutbox({ store, endpoint: "https://crm.test/api/portal_contacto", maxAttempts: 2, fetchImpl: async () => ({ ok: status < 400, status }) });
+  await outbox.enqueue(eventId, { nombre: "Ana" });
+  for (let i = 0; i < 4; i += 1) {
+    assert.equal(store.rows.get(eventId).status, "retry");
+    assert.equal(store.rows.get(eventId).code, "http_auth");
+    await outbox.deliver(eventId);
+  }
+  assert.ok(store.rows.get(eventId).delaySeconds <= 3600);
+  status = 200;
+  assert.equal((await outbox.deliver(eventId)).status, "delivered");
+});
+
+test("contacts dropped by a 401/403 before the fix are requeued", async () => {
+  const store = memoryStore();
+  store.requeueAuthDeadLetters = async () => {
+    let n = 0;
+    for (const row of store.rows.values()) if (row.status === "dead_letter" && [401, 403].includes(row.statusCode)) { row.status = "retry"; n += 1; }
+    return n;
+  };
+  const outbox = createContactOutbox({ store, endpoint: "https://crm.test/api/portal_contacto", fetchImpl: async () => ({ ok: true, status: 200 }) });
+  await store.enqueue(eventId, { nombre: "Ana" });
+  Object.assign(store.rows.get(eventId), { status: "dead_letter", statusCode: 403 });
+  assert.equal(await outbox.requeueAuthDeadLetters(), 1);
+  assert.equal((await outbox.retryDue())[0].status, "delivered");
+});

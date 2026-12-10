@@ -2125,7 +2125,13 @@ app.post("/v1/leads", async (req, res) => {
 });
 
 ensureSchema()
-  .then(() => {
+  .then(async () => {
+    try {
+      const requeued = await contactOutbox.requeueAuthDeadLetters();
+      if (requeued) console.log(`[lead-hub] crm contact outbox requeued_auth=${requeued}`);
+    } catch (error) {
+      console.warn("[lead-hub] crm contact outbox requeue failed", error?.name || "error");
+    }
     app.listen(PORT, () => {
       // eslint-disable-next-line no-console
       console.log(`[lead-hub] listening on :${PORT}`);
