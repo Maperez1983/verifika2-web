@@ -98,8 +98,12 @@ function buildDetails(source: Record<string, unknown>, propertyType: Listing["pr
 
   if (rooms > 0 && TIPOS_CON_HABITACIONES.includes(propertyType)) details.push(`${rooms} ${rooms === 1 ? "habitación" : "habitaciones"}`);
   if (baths > 0 && TIPOS_CON_BANOS.includes(propertyType)) details.push(`${baths} ${baths === 1 ? "baño" : "baños"}`);
-  if (m2 > 0) details.push(`${m2} m²`);
-  if (subtype) details.push(subtype);
+  // «73.9 m²» con punto y «3 habitaciones · … · 3 dormitorios»: la subtipología del
+  // CRM repite el número de habitaciones. Se escribe el decimal en español y la
+  // subtipología solo cuando dice algo que no esté ya.
+  if (m2 > 0) details.push(`${m2.toLocaleString("es-ES", { maximumFractionDigits: 1 })} m²`);
+  const repiteHabitaciones = rooms > 0 && /^\s*\d+\s*(dormitorios?|habitaci[oó]n(es)?|hab\.?)\s*$/i.test(subtype);
+  if (subtype && !repiteHabitaciones) details.push(subtype);
   if (zone) details.push(zone);
 
   return details;

@@ -22,7 +22,8 @@ const listing = {
   precio: 245000,
   habitaciones: 3,
   banos: 2,
-  m2: 120,
+  m2: 120.5,
+  subtipologia: "3 dormitorios",
   descripcion: "Inmueble QA con documentación revisada y seguimiento trazable.",
   publicado_at: "2026-06-05T10:00:00Z",
   certificado: 1,
@@ -443,6 +444,10 @@ async function main() {
     assert(listingsRes.status === 200, `/inmuebles authenticated should return 200, got ${listingsRes.status}`);
     assert(listingsHtml.includes("Piso QA verificado"), "/inmuebles should render CRM listing");
     assert(listingsHtml.includes("Grupo Modernia"), "/inmuebles should show publisher");
+    // La subtipología repetía las habitaciones («3 habitaciones · … · 3 dormitorios») y
+    // los metros salían con punto decimal.
+    assert(!listingsHtml.includes("3 dormitorios"), "/inmuebles should not repeat rooms as subtype");
+    assert(listingsHtml.includes("120,5 m²"), "/inmuebles should write decimal m² the Spanish way");
 
     const publishPage = await get(baseUrl, "/publicar", portalCookie);
     const publishHtml = await publishPage.text();
