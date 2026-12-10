@@ -159,6 +159,10 @@ export async function POST(request: Request) {
     intent,
     name,
     contact,
+    // El área comprador se abre con el teléfono o con el email, como dice la pantalla:
+    // el hub da de alta los dos solo si le llegan los dos, no solo `contact`.
+    email,
+    phone,
     note,
     listing: listing
       ? {

@@ -2,6 +2,7 @@ import crypto from "crypto";
 import express from "express";
 import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
+import { legacyContact, normalizeContact } from "./contacts.js";
 
 const { Pool } = pg;
 
@@ -346,10 +347,6 @@ function hashOwnerCode(code) {
   return sha256(`${OWNER_CODE_SALT || "v2"}:${normalized}`);
 }
 
-function normalizeContact(value) {
-  return normalize(value).toLowerCase();
-}
-
 function hashBuyerCode(code) {
   const normalized = normalize(code).toLowerCase();
   if (!normalized) return "";
@@ -678,8 +675,8 @@ app.post("/v1/buyers/verify", async (req, res) => {
   }
 
   const buyer = await pool.query(
-    "select id, name, contact, services, status from public.buyers where contact=$1 and code_hash=$2 and status='active' limit 1;",
-    [contact, codeHash],
+    "select id, name, contact, services, status from public.buyers where contact = any($1::text[]) and code_hash=$2 and status='active' limit 1;",
+    [[...new Set([contact, legacyContact(req.body.contact)])], codeHash],
   );
   const row = buyer.rows[0];
   if (!row) {

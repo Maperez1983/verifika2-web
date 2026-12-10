@@ -14,6 +14,15 @@ import {
   hasPrivacyConsent,
 } from "@/lib/privacyConsent";
 
+// La nota de la solicitud es la de la agencia: lleva la versión del aviso de privacidad,
+// el motivo y los datos de contacto en líneas «Clave: valor». Al comprador se le
+// enseña solo lo que escribió él.
+function loQueEscribiste(note: string | null | undefined) {
+  const lineas = String(note ?? "").split("\n");
+  const suyo = lineas.find((linea) => linea.startsWith("Mensaje: "));
+  return suyo ? suyo.slice("Mensaje: ".length).trim() : "";
+}
+
 export const metadata: Metadata = {
   title: "Área comprador",
   description: "Panel privado del comprador para sus solicitudes, visitas y ofertas.",
@@ -663,9 +672,9 @@ function LeadCard({
               {lead.outcome_note ? ` · ${lead.outcome_note}` : ""}
             </p>
           ) : null}
-          {lead.note ? (
+          {loQueEscribiste(lead.note) ? (
             <p className="pt-3 max-w-3xl whitespace-pre-line text-sm leading-6 text-slate-600">
-              {lead.note}
+              Tu mensaje: {loQueEscribiste(lead.note)}
             </p>
           ) : null}
           {serviceBadges.length ? (

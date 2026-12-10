@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import GaleriaDelAnuncio from "@/components/listings/GaleriaDelAnuncio";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { crmPublicOrigin, fetchPortalListing, houseChatSiteKey } from "@/lib/crmPortal";
@@ -155,24 +156,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
           <SectionTab href="#faq" label="Dudas frecuentes" />
         </nav>
 
-        {listing.photos && listing.photos.length > 1 ? (
-          <section className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-            {listing.photos.slice(1, 7).map((photo, index) => (
-              <div
-                key={`${photo}-${index}`}
-                className="aspect-[4/3] overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface-2)]"
-              >
-                {/* CRM photos may come from external upload URLs. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={photo}
-                  alt={`${listing.title} foto ${index + 2}`}
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ))}
-          </section>
-        ) : null}
+        <GaleriaDelAnuncio fotos={listing.photos ?? []} titulo={listing.title} />
 
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
           <section id="resumen" className="scroll-mt-24 lg:col-span-8">
