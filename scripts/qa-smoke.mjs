@@ -438,6 +438,7 @@ async function recorridoPublico(ctx) {
   // caracteres invisibles al copiar y pegar) sí.
   const badPortal = await postForm(baseUrl, "/api/portal-auth", { password: "no-es-esta", next: "/inmuebles" });
   assert(!cookieFrom(badPortal, "v2_portal_auth"), "a wrong portal password must not set the portal cookie");
+  assert(badPortal.status === 302 && (badPortal.headers.get("location") || "").includes("error=1"), "a wrong portal password should go back with error=1");
   const authRes = await postForm(baseUrl, "/api/portal-auth", {
     password: ` ${portalPassword}\u200B `,
     next: "/inmuebles",
@@ -541,18 +542,25 @@ async function recorridoComprador(ctx) {
   const areaBeforeConsent = await get(baseUrl, "/comprador", buyerCookie);
   assert((areaBeforeConsent.headers.get("location") || "").includes("/comprador/tratamiento-datos"), "buyer area should stay closed until the buyer accepts data processing");
 
-  const buyerConsent = await postForm(baseUrl, "/api/buyer-consent", {
+  const consentForm = {
     signer_name: "Buyer QA",
     signer_id_doc: "00000000T",
     signature_text: "Buyer QA",
     accepted_privacy: "1",
     accepted_operations: "1",
     accepted_rights: "1",
-    accepted_marketing: "1",
     next: "/comprador",
-  }, buyerCookie);
+  };
+  // Sin aceptar la privacidad no se guarda ningún consentimiento.
+  const { accepted_privacy: _noPrivacy, ...consentWithoutPrivacy } = consentForm;
+  await postForm(baseUrl, "/api/buyer-consent", consentWithoutPrivacy, buyerCookie);
+  assert(!captured.consents.some((consent) => consent?.persona === "comprador"), "buyer consent without privacy must not be stored");
+  // El marketing es opcional: se acepta el tratamiento sin marcarlo, y queda en «no».
+  const buyerConsent = await postForm(baseUrl, "/api/buyer-consent", consentForm, buyerCookie);
   assert(buyerConsent.status === 302, "buyer consent should redirect");
-  assert(captured.consents.some((consent) => consent?.persona === "comprador"), "buyer consent should be stored in the lead-hub");
+  const storedConsent = captured.consents.find((consent) => consent?.persona === "comprador");
+  assert(storedConsent, "buyer consent should be stored in the lead-hub");
+  assert(storedConsent?.accepted_marketing === false, "marketing must stay optional and be stored as not accepted when unchecked");
 
   // Al volver a entrar ya no se pide otra vez el consentimiento.
   const secondLogin = await postForm(baseUrl, "/api/buyer-auth", { contact: "buyer@example.com", code: "CB-QA-2026", next: "/comprador" });
@@ -597,6 +605,8 @@ async function recorridoPropietario(ctx) {
   assert(publishRes.status === 302, "publish POST should redirect");
   assert((publishRes.headers.get("location") || "").includes("sent=1"), "publish POST should redirect with sent=1");
   assert(captured.leads.some((lead) => lead?.persona === "propietario" && String(lead?.note || "").includes("Solicitud: Publicar inmueble")), "publish POST should create owner lead");
+  // Ojo: /api/publicar solo comprueba la casilla; todavía no guarda qué versión del aviso
+  // de privacidad se aceptó (regla 4 de CLAUDE.md). Cuando lo haga, comprobarlo aquí.
 
   // El portal del propietario es el del CRM: el antiguo de aquí queda apagado y sus
   // enlaces viejos acaban en la página que lo explica.
