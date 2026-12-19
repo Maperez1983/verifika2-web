@@ -45,6 +45,8 @@ La CI (`.github/workflows/ci.yml`) ejecuta todo esto en cada PR. Nada se fusiona
 
 Al editar código, un hook (`.claude/hooks/comprobar-cambio.mjs`) pasa `tsc` y ESLint (o `node --check` en `lead-hub/`) y te devuelve los errores: corrígelos antes de seguir.
 
+Al terminar, la **puerta final** (`.claude/hooks/puerta-final.mjs`, hook `Stop`) no te deja dar el trabajo por acabado si hay cambios de código y falla `tsc`, ESLint, los tests del lead-hub (si lo has tocado) o `qa-smoke` (si has tocado páginas, rutas o la propia prueba). Bloquea como mucho 4 veces seguidas; si sigue fallando, explica al usuario qué falla. También avisa si has modificado pruebas que ya existían: eso se justifica en el PR.
+
 ## Reglas del producto
 
 1. **Ningún texto promete una verificación, garantía o sello que el sistema no compruebe.** Si una página nombra una comprobación, tiene que existir en los datos. Ante la duda, di menos.
