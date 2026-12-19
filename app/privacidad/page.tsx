@@ -34,8 +34,13 @@ export default function PrivacidadPage() {
             consultarlas.
           </li>
           <li>
-            <strong>Área de propietario</strong>: tus datos de acceso y la actividad de tus inmuebles (visitas,
-            interesados, ofertas y documentos), para informarte de la gestión del encargo.
+            <strong>Solicitudes para vender o publicar un inmueble</strong>: nombre, correo, teléfono, ciudad, tipo de
+            operación y mensaje. Sirven para contactarte sobre la publicación y la revisión de la documentación del
+            inmueble.
+          </li>
+          <li>
+            <strong>Portal del propietario («Mi venta»)</strong>: no está en esta web. Lo abre la agencia desde su CRM
+            para informarte de la gestión de tu encargo.
           </li>
           <li>
             <strong>Estadísticas de los anuncios</strong>: se cuenta cuántas veces se ve cada anuncio, sin identificar a
@@ -53,7 +58,8 @@ export default function PrivacidadPage() {
       </Section>
       <Section title="Destinatarios">
         <p>
-          Tus datos se comunican a la agencia que publica el inmueble por el que preguntas. Además, los proveedores
+          Tus datos se comunican a la agencia que publica el inmueble por el que preguntas o, si nos pides vender o
+          publicar un inmueble, a la agencia que gestionará el encargo. Además, los proveedores
           técnicos que alojan el portal y el CRM los tratan por cuenta del responsable y sólo para prestar ese
           servicio. Si alguno estuviera fuera del Espacio Económico Europeo, la transferencia se haría con las
           garantías que exige el RGPD. No se ceden datos a terceros salvo obligación legal.

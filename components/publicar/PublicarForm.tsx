@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { PRIVACIDAD_VERSION, TITULAR } from "@/lib/legal";
 
 const campo =
   "w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400";
@@ -25,6 +27,7 @@ export function PublicarForm() {
 
   return (
     <form method="post" action="/api/publicar" className="pt-6 grid gap-3" onSubmit={onSubmit}>
+      <input type="hidden" name="privacy_version" value={PRIVACIDAD_VERSION} />
       <div className="grid gap-3 sm:grid-cols-2">
         <label className={etiqueta}>
           Nombre
@@ -71,7 +74,14 @@ export function PublicarForm() {
       ) : null}
       <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
         <input type="checkbox" name="consent" value="1" className="mt-1" required />
-        <span>Acepto que se registren mis datos para gestionar esta solicitud y contactarme sobre la publicación.</span>
+        <span>
+          He leído la{" "}
+          <Link href="/privacidad" className="underline underline-offset-2">
+            política de privacidad
+          </Link>{" "}
+          y acepto que {TITULAR.razonSocial} trate mis datos para gestionar esta solicitud y contactarme sobre la
+          publicación.
+        </span>
       </label>
       <button
         type="submit"
