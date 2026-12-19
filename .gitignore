@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# lead-hub tiene su propio package.json
+/lead-hub/node_modules
+
+# ajustes personales de Claude Code (los compartidos van en .claude/settings.json)
+/.claude/settings.local.json
