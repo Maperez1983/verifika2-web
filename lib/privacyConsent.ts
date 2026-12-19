@@ -1,6 +1,5 @@
 import { leadHubFetch } from "@/lib/leadHub";
 import type { BuyerSession } from "@/lib/buyerAuth";
-import type { OwnerSession } from "@/lib/ownerAuth";
 
 export const PRIVACY_CONSENT_VERSION = "rgpd-verifika2-v1-2026-06";
 
@@ -10,11 +9,7 @@ export function consentSubjectForBuyer(session: BuyerSession) {
   return session.buyerId || session.contact;
 }
 
-export function consentSubjectForOwner(session: OwnerSession) {
-  return session.ownerId;
-}
-
-export function consentRedirect(path: "/comprador/tratamiento-datos" | "/owner/tratamiento-datos", next: string) {
+export function consentRedirect(path: "/comprador/tratamiento-datos", next: string) {
   const params = new URLSearchParams();
   params.set("next", next);
   return `${path}?${params.toString()}`;

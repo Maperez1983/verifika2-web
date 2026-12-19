@@ -55,9 +55,9 @@ Al editar código, un hook (`.claude/hooks/comprobar-cambio.mjs`) pasa `tsc` y E
 6. **Secretos fuera del repo**: el repositorio es público. Contraseñas, tokens y salts van en variables de entorno de Render. En pruebas, valores aleatorios o inventados.
 7. **Antes de tocar Next.js**, lee la guía correspondiente en `node_modules/next/dist/docs/` (ver `AGENTS.md`): esta versión cambia APIs.
 
-## Código retirado: no lo toques
+## Portal de propietario: está en el CRM
 
-El antiguo portal de propietario está apagado en `proxy.ts` (responde 410 o redirige a `/propietarios/acceso`): `app/owner/`, `app/api/owner*`, `app/api/admin/owners/` y `app/admin/owners/`. No lo edites ni lo uses de ejemplo; se retirará en un PR aparte.
+El antiguo portal de propietario de esta web se ha retirado. `proxy.ts` conserva las reglas que mandan los enlaces viejos (`/owner/*`, `/api/owner*`, `/admin/owners`) a `/propietarios/acceso` o responden 410. No vuelvas a crear páginas de propietario aquí: su portal es el del CRM («Mi venta»).
 
 ## Cómo trabajar
 

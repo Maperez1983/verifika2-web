@@ -1,6 +1,6 @@
-## Verifika2 Web (portal + owner portal)
+## Verifika2 Web
 
-Portal público (listados/landing) + “Owner Portal” para propietarios (seguimiento, documentación, hitos, firmas y métricas), conectado al servicio `lead-hub/`.
+Portal público (listados, fichas, área de comprador y administración), conectado al servicio `lead-hub/` y al CRM de la agencia. El portal del propietario vive en el CRM («Mi venta»); `/owner/*` redirige a `/propietarios/acceso`, que lo explica.
 
 ### Rutas principales
 
@@ -9,7 +9,7 @@ Portal público (listados/landing) + “Owner Portal” para propietarios (segui
 - Interés/contacto: `/interes`
 - Publicar (demo): `/publicar`
 - Acceso portal (si está protegido): `/acceso`
-- Owner Portal (requiere código): `/owner/acceso`
+- Acceso de propietarios (explica el portal del CRM): `/propietarios/acceso`
 - Healthcheck: `/healthz`
 - Debug Lead Hub: `/api/debug/lead-hub`
 
@@ -34,10 +34,10 @@ Abrir `http://localhost:3000`.
 - `PORTAL_PASSWORD` = contraseña
 - `PORTAL_AUTH_SECRET` = secreto largo aleatorio (HMAC)
 
-**Sesiones Owner Portal (obligatorio si usas `/owner/*`)**
+**Sesiones del área de comprador**
 
-- `OWNER_SESSION_SECRET` = secreto largo aleatorio
+- `BUYER_SESSION_SECRET` = secreto largo aleatorio (si falta, se usa `OWNER_SESSION_SECRET`, el nombre antiguo)
 
 ### Lead Hub
 
-Ver `lead-hub/README.md` para endpoints, variables y cómo crear códigos de propietario.
+Ver `lead-hub/README.md` para endpoints y variables.
