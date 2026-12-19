@@ -1,11 +1,9 @@
 import type { NextRequest } from "next/server";
 import { NextResponse } from "next/server";
 import { createHmac, timingSafeEqual } from "crypto";
-import { verifySession } from "@/lib/sessionToken";
 
 const AUTH_COOKIE = "v2_portal_auth";
 const ADMIN_AUTH_COOKIE = "v2_admin_auth";
-const OWNER_SESSION_COOKIE = "v2_owner_session";
 
 function fromBase64url(input: string) {
   const padded = input.replaceAll("-", "+").replaceAll("_", "/");
@@ -52,7 +50,6 @@ function isPublicPath(pathname: string) {
   if (pathname === "/publicar" || pathname.startsWith("/publicar/")) return true;
   if (pathname === "/interes" || pathname.startsWith("/interes/")) return true;
   if (pathname === "/inmuebles" || pathname.startsWith("/inmuebles/")) return true;
-  if (pathname === "/interes" || pathname.startsWith("/interes/")) return true;
   return false;
 }
 
@@ -106,8 +103,8 @@ export function proxy(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
 
   // El portal del propietario es el del CRM («Mi venta», con enlace que envía la
-  // agencia). El antiguo de aquí (código del lead-hub) queda apagado: su código se
-  // conserva, pero no se entra ni se crean códigos nuevos.
+  // agencia). El antiguo de aquí se ha retirado; estas reglas quedan para que los
+  // enlaces viejos acaben en la página que lo explica en vez de en un 404.
   if (isRetiredOwnerApi(pathname)) {
     return NextResponse.json({ ok: false, error: "owner_portal_moved" }, { status: 410 });
   }
@@ -122,7 +119,6 @@ export function proxy(request: NextRequest) {
   const portalSecret = process.env.PORTAL_AUTH_SECRET;
   const adminPassword = process.env.ADMIN_PASSWORD;
   const adminSecret = process.env.ADMIN_AUTH_SECRET;
-  const ownerSessionSecret = process.env.OWNER_SESSION_SECRET;
 
   if (adminPassword && adminSecret && isAdminPath(pathname) && !pathname.startsWith("/admin/acceso")) {
     const token = request.cookies.get(ADMIN_AUTH_COOKIE)?.value;
@@ -147,17 +143,6 @@ export function proxy(request: NextRequest) {
     if (!token || !verifyToken(token, portalSecret)) {
       const url = request.nextUrl.clone();
       url.pathname = "/acceso";
-      url.searchParams.set("next", pathname + request.nextUrl.search);
-      return NextResponse.redirect(url, 302);
-    }
-  }
-
-  if (ownerSessionSecret && isProtectedOwnerPath(pathname) && !pathname.startsWith("/owner/acceso")) {
-    const token = request.cookies.get(OWNER_SESSION_COOKIE)?.value ?? "";
-    const session = token ? verifySession(token, ownerSessionSecret) : null;
-    if (!session) {
-      const url = request.nextUrl.clone();
-      url.pathname = "/owner/acceso";
       url.searchParams.set("next", pathname + request.nextUrl.search);
       return NextResponse.redirect(url, 302);
     }

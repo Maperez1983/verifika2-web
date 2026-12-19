@@ -87,12 +87,6 @@ export default async function AdminPage() {
             href="/admin/operations"
           />
           <LinkCard
-            eyebrow="Propietarios"
-            title="Códigos de acceso"
-            desc="Crea códigos privados y vincúlalos a uno o varios inmuebles."
-            href="/admin/owners"
-          />
-          <LinkCard
             eyebrow="Comercial"
             title="Solicitudes"
             desc="Revisa solicitudes, errores de CRM y trazabilidad por inmueble."
