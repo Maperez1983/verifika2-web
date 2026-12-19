@@ -586,7 +586,11 @@ async function recorridoPropietario(ctx) {
   assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
   assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
 
+  const publishPrivacy = publishHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
+  assert(publishPrivacy, "/publicar should send the privacy notice version with the form");
+  assert(publishHtml.includes('href="/privacidad"'), "/publicar consent should link to the privacy policy");
   const publishForm = {
+    privacy_version: publishPrivacy,
     nombre: "Owner QA",
     telefono: "600111222",
     email: "owner@example.com",
@@ -601,12 +605,15 @@ async function recorridoPropietario(ctx) {
   assert((publishNoConsent.headers.get("location") || "").includes("error=missing_consent"), "publish without consent should go back with error=missing_consent");
   assert(captured.leads.filter((lead) => lead?.persona === "propietario").length === ownerLeadsBefore, "publish without consent must not create an owner lead");
 
+  const publishOutdated = await postForm(baseUrl, "/api/publicar", { ...publishForm, privacy_version: "version-antigua" });
+  assert((publishOutdated.headers.get("location") || "").includes("error=privacy_outdated"), "publish with an old privacy version should ask to review it again");
+  assert(captured.leads.filter((lead) => lead?.persona === "propietario").length === ownerLeadsBefore, "publish with an old privacy version must not create an owner lead");
+
   const publishRes = await postForm(baseUrl, "/api/publicar", publishForm);
   assert(publishRes.status === 302, "publish POST should redirect");
   assert((publishRes.headers.get("location") || "").includes("sent=1"), "publish POST should redirect with sent=1");
   assert(captured.leads.some((lead) => lead?.persona === "propietario" && String(lead?.note || "").includes("Solicitud: Publicar inmueble")), "publish POST should create owner lead");
-  // Ojo: /api/publicar solo comprueba la casilla; todavía no guarda qué versión del aviso
-  // de privacidad se aceptó (regla 4 de CLAUDE.md). Cuando lo haga, comprobarlo aquí.
+  assert(captured.leads.some((lead) => lead?.persona === "propietario" && lead?.privacy_version === publishPrivacy && String(lead?.note || "").includes(`Privacidad: aceptada (${publishPrivacy})`)), "publish POST should store which privacy notice version the owner accepted");
 
   // El portal del propietario es el del CRM: el antiguo de aquí queda apagado y sus
   // enlaces viejos acaban en la página que lo explica.

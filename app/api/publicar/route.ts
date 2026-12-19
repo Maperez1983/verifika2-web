@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
 import { publicOrigin } from "@/lib/http";
+import { PRIVACIDAD_VERSION } from "@/lib/legal";
 
 function normalize(value: unknown) {
   return String(value ?? "").trim();
@@ -30,10 +31,16 @@ export async function POST(request: Request) {
   const operation = normalize(form.get("operacion")) || "";
   const message = normalize(form.get("mensaje")) || "";
   const consent = normalize(form.get("consent"));
+  const privacyVersion = normalize(form.get("privacy_version"));
 
   const contact = email || phone;
   if (!contact) return NextResponse.redirect(new URL("/publicar?error=missing_contact#solicitud", origin), 302);
   if (consent !== "1") return NextResponse.redirect(new URL("/publicar?error=missing_consent#solicitud", origin), 302);
+  // Se guarda qué versión del aviso aceptó (regla 4 de CLAUDE.md). Si la página que la
+  // envió era de otra versión, se vuelve a mostrar el formulario con el aviso vigente.
+  if (privacyVersion !== PRIVACIDAD_VERSION) {
+    return NextResponse.redirect(new URL("/publicar?error=privacy_outdated#solicitud", origin), 302);
+  }
 
   const note = buildNote([
     "Solicitud: Publicar inmueble",
@@ -41,6 +48,7 @@ export async function POST(request: Request) {
     city ? `Ciudad: ${city}` : null,
     phone ? `Teléfono: ${phone}` : null,
     message ? `Mensaje: ${message}` : null,
+    `Privacidad: aceptada (${privacyVersion})`,
   ]);
 
   const payload = {
@@ -49,6 +57,7 @@ export async function POST(request: Request) {
     name,
     contact,
     note,
+    privacy_version: privacyVersion,
     source: {
       path: new URL(request.url).pathname,
       href: request.headers.get("referer") ?? "",
