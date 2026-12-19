@@ -3,11 +3,16 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { setTimeout as delay } from "node:timers/promises";
 import net from "node:net";
+import { randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
+import path from "node:path";
 
 const listingId = "qa-listing-001";
-const adminPassword = "Chapapote_10";
-const portalPassword = "Chapapote_10";
-const sessionSecret = "qa_session_secret_32_chars_minimum";
+// Contraseñas solo para esta prueba: el portal que se levanta aquí habla con un CRM
+// simulado, así que vale cualquier valor. Nunca pongas aquí una contraseña real.
+const adminPassword = process.env.QA_ADMIN_PASSWORD || `qa-admin-${randomBytes(8).toString("hex")}`;
+const portalPassword = process.env.QA_PORTAL_PASSWORD || `qa-portal-${randomBytes(8).toString("hex")}`;
+const sessionSecret = randomBytes(24).toString("hex");
 const hubToken = "qa-token";
 
 const listing = {
@@ -24,7 +29,8 @@ const listing = {
   banos: 2,
   m2: 120.5,
   subtipologia: "3 dormitorios",
-  descripcion: "Inmueble QA con documentación revisada y seguimiento trazable.",
+  // El final imita un anuncio con HTML dentro: la ficha no debe dejar que cierre el JSON-LD.
+  descripcion: "Inmueble QA con documentación revisada y seguimiento trazable. </script><img src=x onerror=alert(1)>",
   publicado_at: "2026-06-05T10:00:00Z",
   certificado: 1,
   lat: 36.7213,
@@ -370,7 +376,33 @@ async function postForm(baseUrl, path, fields, cookie = "") {
   });
 }
 
+const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
+
+// `next start` necesita un build previo, y el build exige CRM_PORTAL_ORIGIN. Lo hacemos
+// aquí para que `npm run test:qa` funcione solo. QA_SKIP_BUILD=1 reutiliza el build que
+// ya exista (lo usa la CI, que compila en un paso aparte).
+async function ensureBuild() {
+  const hasBuild = existsSync(path.join(process.cwd(), ".next", "BUILD_ID"));
+  if (process.env.QA_SKIP_BUILD === "1") {
+    assert(hasBuild, "QA_SKIP_BUILD=1 pero no hay build: ejecuta antes `npm run build`");
+    return;
+  }
+  console.log("Compilando el portal para la prueba…");
+  const build = spawn(process.execPath, [nextBin, "build", "--webpack"], {
+    cwd: process.cwd(),
+    env: {
+      ...process.env,
+      NEXT_TELEMETRY_DISABLED: "1",
+      CRM_PORTAL_ORIGIN: process.env.CRM_PORTAL_ORIGIN || "http://127.0.0.1:9",
+    },
+    stdio: "inherit",
+  });
+  const [code] = await once(build, "exit");
+  assert(code === 0, `npm run build falló con código ${code}`);
+}
+
 async function main() {
+  await ensureBuild();
   const mockServer = createMockServer();
   mockServer.listen(0, "127.0.0.1");
   await once(mockServer, "listening");
@@ -379,8 +411,11 @@ async function main() {
   const appPort = await freePort();
   const baseUrl = `http://127.0.0.1:${appPort}`;
 
-  const child = spawn("npm", ["run", "start", "--", "--hostname", "127.0.0.1", "--port", String(appPort)], {
+  // Se lanza Next directamente y en su propio grupo de procesos: con `npm run start`,
+  // matar a npm dejaba vivo el servidor de Next y la prueba no terminaba nunca.
+  const child = spawn(process.execPath, [nextBin, "start", "--hostname", "127.0.0.1", "--port", String(appPort)], {
     cwd: process.cwd(),
+    detached: true,
     env: {
       ...process.env,
       NODE_ENV: "development",
@@ -463,6 +498,8 @@ async function main() {
     assert(detailRes.status === 200, "listing detail should return 200");
     assert(detailHtml.includes("Piso QA verificado"), "listing detail should render title");
     assert(detailHtml.includes("Qué quieres hacer"), "listing detail should render guided actions");
+    assert(!detailHtml.includes("<img src=x onerror"), "listing detail must escape HTML from the listing text");
+    assert(detailHtml.includes("application/ld+json"), "listing detail should keep its JSON-LD");
 
     const interestPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=info&motivo=documentacion&next=/inmuebles/${listingId}`, portalCookie);
     const interestHtml = await interestPage.text();
@@ -619,7 +656,10 @@ async function main() {
     console.log("QA smoke passed");
     console.log(`Validated ${publicRoutes.length + 22} critical checks against mocked CRM/Lead Hub`);
   } finally {
-    child.kill("SIGINT");
+    try {
+      process.kill(-child.pid, "SIGTERM");
+    } catch {}
+    mockServer.closeAllConnections();
     mockServer.close();
     await Promise.race([once(child, "exit"), delay(5000)]);
     await Promise.race([once(mockServer, "close"), delay(1000)]).catch(() => {});
@@ -629,7 +669,10 @@ async function main() {
   }
 }
 
-main().catch((error) => {
-  console.error(error);
-  process.exit(1);
-});
+main().then(
+  () => process.exit(0),
+  (error) => {
+    console.error(error);
+    process.exit(1);
+  },
+);
