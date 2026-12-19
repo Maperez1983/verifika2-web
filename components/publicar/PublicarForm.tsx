@@ -75,12 +75,12 @@ export function PublicarForm() {
       <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm text-slate-700">
         <input type="checkbox" name="consent" value="1" className="mt-1" required />
         <span>
-          Acepto que {TITULAR.razonSocial} trate mis datos para gestionar esta solicitud y contactarme sobre la
-          publicación, según la{" "}
+          He leído la{" "}
           <Link href="/privacidad" className="underline underline-offset-2">
             política de privacidad
-          </Link>
-          .
+          </Link>{" "}
+          y acepto que {TITULAR.razonSocial} trate mis datos para gestionar esta solicitud y contactarme sobre la
+          publicación.
         </span>
       </label>
       <button

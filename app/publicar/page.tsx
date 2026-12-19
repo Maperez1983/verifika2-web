@@ -49,7 +49,7 @@ const MENSAJE_DE_ERROR: Record<string, string> = {
   invalid_form: "El formulario ha llegado incompleto. Vuelve a intentarlo.",
   missing_contact: "Déjanos un teléfono o un email para poder contactarte.",
   missing_consent: "Marca la casilla de consentimiento para que podamos registrar tu solicitud.",
-  privacy_outdated: "La política de privacidad se ha actualizado. Revísala y vuelve a enviar la solicitud.",
+  privacy_outdated: "Hemos actualizado la política de privacidad. Revísala, vuelve a rellenar el formulario y acepta la versión nueva.",
   hub_failed: "Ahora mismo no podemos registrar la solicitud. Inténtalo en unos minutos o llámanos.",
   hub_not_configured: "Ahora mismo no podemos registrar la solicitud. Inténtalo en unos minutos o llámanos.",
 };
