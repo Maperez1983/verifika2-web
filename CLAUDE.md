@@ -1,1 +1,67 @@
 @AGENTS.md
+
+# Verifika2: guía para trabajar en este repositorio
+
+Lee esto entero antes de cambiar nada. Si algo de aquí deja de ser cierto, corrígelo en el mismo PR.
+
+## Qué es Verifika2
+
+Portal inmobiliario de Grupo Modernia cuya promesa es la **verificación**: cada anuncio enseña qué está comprobado y qué falta, para que comprador y propietario operen con menos incertidumbre documental. Vendemos confianza y seguridad jurídica, así que un texto que promete algo que el sistema no hace es un fallo grave, no un detalle.
+
+Para quién:
+
+- **Comprador**: busca en `/inmuebles`, pide información o visita desde la ficha (`/interes`), recibe un código y entra a su área privada (`/comprador`) tras aceptar el tratamiento de datos.
+- **Propietario**: quiere vender (`/publicar`, `/propietarios`). Su portal privado ya **no** está aquí: es el del CRM («Mi venta»), con un enlace que envía la agencia.
+- **Agencia / equipo comercial**: administra compradores, leads, inmuebles y servicios desde `/admin`.
+
+Los anuncios y las seis comprobaciones de cada uno vienen del CRM de la agencia (`comprobaciones_del_anuncio`): agencia identificada, disponibilidad confirmada, encargo firmado, nota simple, certificado energético y documentación revisada. «Consta» significa que figura en la ficha de la agencia; «Pendiente» no es un defecto del inmueble.
+
+## Arquitectura
+
+```
+Navegador ──► Portal Next.js 16 (este repo, raíz) ──► CRM de la agencia (/api/portal_*)
+                     │
+                     └──► lead-hub/ (Express + Postgres, Render) ──► CRM (outbox con reintentos), Slack
+```
+
+- `app/`: páginas y rutas API (App Router). `proxy.ts` hace de middleware: contraseña beta del portal, acceso admin y apagado del antiguo portal de propietario.
+- `lib/crmPortal.ts`: lectura de anuncios del CRM. Sin `CRM_PORTAL_ORIGIN` falla a propósito fuera de Render, para no leer producción por error.
+- `lib/leadHub.ts`: llamadas al lead-hub con `Authorization: Bearer <token>`.
+- `lead-hub/server.js`: leads, compradores, consentimientos, servicios por operación y outbox hacia el CRM (`crm-contact-outbox.js`). Ver `lead-hub/README.md`.
+- Desplegado en Render: el portal y el lead-hub son servicios separados.
+
+## Comandos
+
+```bash
+npm ci                       # dependencias del portal
+npx tsc --noEmit             # tipos
+npm run lint                 # ESLint (ignora lead-hub/)
+CRM_PORTAL_ORIGIN=http://127.0.0.1:9 npm run build   # el build exige CRM_PORTAL_ORIGIN
+npm run test:qa              # prueba de extremo a extremo contra un CRM simulado (compila antes)
+cd lead-hub && npm ci && npm test    # tests del lead-hub (node --test)
+```
+
+La CI (`.github/workflows/ci.yml`) ejecuta todo esto en cada PR. Nada se fusiona en rojo.
+
+Al editar código, un hook (`.claude/hooks/comprobar-cambio.mjs`) pasa `tsc` y ESLint (o `node --check` en `lead-hub/`) y te devuelve los errores: corrígelos antes de seguir.
+
+## Reglas del producto
+
+1. **Ningún texto promete una verificación, garantía o sello que el sistema no compruebe.** Si una página nombra una comprobación, tiene que existir en los datos. Ante la duda, di menos.
+2. **Ningún dato personal** (nombre, teléfono, email, DNI) va a logs, a Slack ni a mensajes de error. Los recuentos y estados, sí.
+3. **Toda ruta del lead-hub y toda ruta `/api/admin`** comprueba la autenticación. No copies una comprobación nueva a mano: usa la común.
+4. **Consentimientos RGPD**: cualquier formulario que recoja datos lleva aviso de privacidad, casilla de aceptación y guarda la versión del aviso aceptada (`privacy_version`). No marques casillas por defecto.
+5. **Español de España, tuteando** en los textos de cara al usuario, con comillas «» y decimales con coma (`120,5 m²`).
+6. **Secretos fuera del repo**: el repositorio es público. Contraseñas, tokens y salts van en variables de entorno de Render. En pruebas, valores aleatorios o inventados.
+7. **Antes de tocar Next.js**, lee la guía correspondiente en `node_modules/next/dist/docs/` (ver `AGENTS.md`): esta versión cambia APIs.
+
+## Código retirado: no lo toques
+
+El antiguo portal de propietario está apagado en `proxy.ts` (responde 410 o redirige a `/propietarios/acceso`): `app/owner/`, `app/api/owner*`, `app/api/admin/owners/` y `app/admin/owners/`. No lo edites ni lo uses de ejemplo; se retirará en un PR aparte.
+
+## Cómo trabajar
+
+- Cada bug corregido deja una prueba que lo reproduce (en `scripts/qa-smoke.mjs` para el portal, en `lead-hub/test/` para el hub).
+- Cada recorrido de usuario (comprador, propietario, agencia) tiene su caso en `qa-smoke`. Si cambias un recorrido, actualiza su caso.
+- PR pequeños, en español, que expliquen el porqué y cómo se ha probado.
+- Comentarios en el código en español, explicando el porqué cuando no es obvio.
