@@ -55,7 +55,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
       />
       <PublicHeader current="portal" showBack backHref="/inmuebles" backLabel="Inmuebles" />
 
@@ -435,6 +435,12 @@ function DossierPlan({ title, price, desc }: { title: string; price: string; des
       <p className="pt-2 text-xs leading-5 text-slate-600">{desc}</p>
     </div>
   );
+}
+
+// JSON.stringify no escapa «<»: un anuncio con «</script>» en el texto cerraría la
+// etiqueta y metería HTML propio en la ficha pública. \u003c es el mismo carácter en JSON.
+function serializeJsonLd(value: unknown) {
+  return JSON.stringify(value).replace(/</g, "\\u003c");
 }
 
 function buildListingJsonLd(listing: Listing) {
