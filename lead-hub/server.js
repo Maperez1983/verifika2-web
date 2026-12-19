@@ -3,6 +3,7 @@ import express from "express";
 import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 import { legacyContact, normalizeContact } from "./contacts.js";
+import { requireHubToken } from "./auth.js";
 
 const { Pool } = pg;
 
@@ -311,23 +312,6 @@ async function ensureSchema() {
   );
 }
 
-function bearerToken(req) {
-  const header = req.headers.authorization || "";
-  const [kind, token] = header.split(" ");
-  if (kind !== "Bearer") return "";
-  return token || "";
-}
-
-function safeEqual(a, b) {
-  try {
-    const aa = Buffer.from(a);
-    const bb = Buffer.from(b);
-    if (aa.length !== bb.length) return false;
-    return crypto.timingSafeEqual(aa, bb);
-  } catch {
-    return false;
-  }
-}
 
 function isRecord(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -437,6 +421,10 @@ async function pushToCrm(leadRow) {
   throw new Error(`crm_failed:${res?.status || 0}:${body.slice(0, 200)}`);
 }
 
+// Todo lo que cuelga de /v1 exige el token del portal. No añadas rutas fuera de /v1
+// salvo comprobaciones de estado sin datos (test/auth-routes.test.js lo vigila).
+app.use("/v1", requireHubToken(HUB_TOKEN));
+
 app.get("/healthz", async (_req, res) => {
   try {
     await pool.query("select 1 as ok;");
@@ -460,17 +448,6 @@ app.get("/readyz", async (_req, res) => {
 });
 
 app.post("/v1/owners", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!OWNER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "owner_code_salt_missing" });
     return;
@@ -507,17 +484,6 @@ app.post("/v1/owners", async (req, res) => {
 });
 
 app.post("/v1/owners/create_code", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!OWNER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "owner_code_salt_missing" });
     return;
@@ -563,17 +529,6 @@ app.post("/v1/owners/create_code", async (req, res) => {
 });
 
 app.post("/v1/owners/verify", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!OWNER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "owner_code_salt_missing" });
     return;
@@ -600,17 +555,6 @@ app.post("/v1/owners/verify", async (req, res) => {
 });
 
 app.post("/v1/buyers/create_code", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!BUYER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "buyer_code_salt_missing" });
     return;
@@ -646,17 +590,6 @@ app.post("/v1/buyers/create_code", async (req, res) => {
 });
 
 app.post("/v1/buyers/verify", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!BUYER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "buyer_code_salt_missing" });
     return;
@@ -688,17 +621,6 @@ app.post("/v1/buyers/verify", async (req, res) => {
 });
 
 app.get("/v1/consents/status", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const persona = normalize(req.query.persona).toLowerCase();
   const subjectId = normalize(req.query.subject_id);
   const version = normalize(req.query.version);
@@ -726,17 +648,6 @@ app.get("/v1/consents/status", async (req, res) => {
 });
 
 app.post("/v1/consents", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!isRecord(req.body)) {
     res.status(400).json({ ok: false, error: "invalid_payload" });
     return;
@@ -800,17 +711,6 @@ app.post("/v1/consents", async (req, res) => {
 });
 
 app.get("/v1/buyers/leads", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const contact = normalizeContact(req.query.contact);
   if (!contact) {
     res.status(400).json({ ok: false, error: "missing_contact" });
@@ -840,17 +740,6 @@ app.get("/v1/buyers/leads", async (req, res) => {
 });
 
 app.get("/v1/buyers", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const query = normalize(req.query.q).toLowerCase();
   const limitRaw = Number(req.query.limit || 80);
   const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(150, limitRaw)) : 80;
@@ -869,17 +758,6 @@ app.get("/v1/buyers", async (req, res) => {
 });
 
 app.get("/v1/owners", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const query = normalize(req.query.q).toLowerCase();
   const listingId = normalize(req.query.listing_id);
   const limitRaw = Number(req.query.limit || 80);
@@ -901,17 +779,6 @@ app.get("/v1/owners", async (req, res) => {
 });
 
 app.get("/v1/operation_services", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   const subjectContact = normalizeContact(req.query.subject_contact);
   const subjectType = normalize(req.query.subject_type);
@@ -954,17 +821,6 @@ app.get("/v1/operation_services", async (req, res) => {
 });
 
 app.get("/v1/operation_services/summary", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const summary = await pool.query(
     `
       select
@@ -991,17 +847,6 @@ app.get("/v1/operation_services/summary", async (req, res) => {
 });
 
 app.post("/v1/operation_services", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!isRecord(req.body)) {
     res.status(400).json({ ok: false, error: "invalid_payload" });
     return;
@@ -1056,17 +901,6 @@ app.post("/v1/operation_services", async (req, res) => {
 });
 
 app.get("/v1/service_audit", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   const subjectContact = normalizeContact(req.query.subject_contact);
   const where = [];
@@ -1094,17 +928,6 @@ app.get("/v1/service_audit", async (req, res) => {
 });
 
 app.get("/v1/qa/summary", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const rows = await pool.query(
     `
       select
@@ -1120,17 +943,6 @@ app.get("/v1/qa/summary", async (req, res) => {
 });
 
 app.post("/v1/qa/archive", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const confirm = normalize(req.body?.confirm);
   if (confirm !== "ARCHIVE_QA") {
     res.status(400).json({ ok: false, error: "missing_confirmation" });
@@ -1192,17 +1004,6 @@ app.post("/v1/qa/archive", async (req, res) => {
 });
 
 app.get("/v1/metrics", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   if (!listingId) {
     res.status(400).json({ ok: false, error: "missing_listing_id" });
@@ -1232,17 +1033,6 @@ app.get("/v1/metrics", async (req, res) => {
 });
 
 app.get("/v1/metrics/timeseries", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   if (!listingId) {
     res.status(400).json({ ok: false, error: "missing_listing_id" });
@@ -1300,17 +1090,6 @@ app.get("/v1/metrics/timeseries", async (req, res) => {
 });
 
 app.post("/v1/events/view", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!isRecord(req.body)) {
     res.status(400).json({ ok: false, error: "invalid_payload" });
     return;
@@ -1342,17 +1121,6 @@ app.post("/v1/events/view", async (req, res) => {
 });
 
 app.get("/v1/leads/recent", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const limitRaw = Number(req.query.limit || 20);
   const limit = Number.isFinite(limitRaw) ? Math.max(1, Math.min(50, limitRaw)) : 20;
 
@@ -1381,17 +1149,6 @@ app.get("/v1/leads/recent", async (req, res) => {
 });
 
 app.get("/v1/config", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   let slackHost = null;
   if (SLACK_WEBHOOK_URL) {
     try {
@@ -1420,17 +1177,6 @@ app.get("/v1/config", async (req, res) => {
 });
 
 app.get("/v1/leads/search", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   const intent = normalize(req.query.intent);
   const limitRaw = Number(req.query.limit || 50);
@@ -1472,17 +1218,6 @@ app.get("/v1/leads/search", async (req, res) => {
 });
 
 app.post("/v1/leads/:id/status", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const id = normalize(req.params.id);
   const status = normalize(req.body?.status);
   const outcome = normalize(req.body?.outcome);
@@ -1520,17 +1255,6 @@ app.post("/v1/leads/:id/status", async (req, res) => {
 });
 
 app.post("/v1/leads/:id/retry_crm", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!CRM_LEADS_ENDPOINT) {
     res.status(500).json({ ok: false, error: "crm_not_configured" });
     return;
@@ -1563,17 +1287,6 @@ app.post("/v1/leads/:id/retry_crm", async (req, res) => {
 });
 
 app.get("/v1/documents", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   if (!listingId) {
     res.status(400).json({ ok: false, error: "missing_listing_id" });
@@ -1593,17 +1306,6 @@ app.get("/v1/documents", async (req, res) => {
 });
 
 app.post("/v1/documents", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!isRecord(req.body)) {
     res.status(400).json({ ok: false, error: "invalid_payload" });
     return;
@@ -1631,17 +1333,6 @@ app.post("/v1/documents", async (req, res) => {
 });
 
 app.patch("/v1/documents/:id", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const id = normalize(req.params.id);
   const status = normalize(req.body?.status);
   const note = normalize(req.body?.note);
@@ -1671,17 +1362,6 @@ app.patch("/v1/documents/:id", async (req, res) => {
 });
 
 app.get("/v1/milestones", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   if (!listingId) {
     res.status(400).json({ ok: false, error: "missing_listing_id" });
@@ -1701,17 +1381,6 @@ app.get("/v1/milestones", async (req, res) => {
 });
 
 app.post("/v1/milestones", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.body?.listing_id);
   const key = normalize(req.body?.key);
   const title = normalize(req.body?.title);
@@ -1735,17 +1404,6 @@ app.post("/v1/milestones", async (req, res) => {
 });
 
 app.patch("/v1/milestones/:id", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const id = normalize(req.params.id);
   const status = normalize(req.body?.status);
   const note = normalize(req.body?.note);
@@ -1779,17 +1437,6 @@ app.patch("/v1/milestones/:id", async (req, res) => {
 });
 
 app.get("/v1/signatures", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.query.listing_id);
   if (!listingId) {
     res.status(400).json({ ok: false, error: "missing_listing_id" });
@@ -1809,17 +1456,6 @@ app.get("/v1/signatures", async (req, res) => {
 });
 
 app.post("/v1/signatures", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const listingId = normalize(req.body?.listing_id);
   const title = normalize(req.body?.title);
   const note = normalize(req.body?.note);
@@ -1852,17 +1488,6 @@ app.post("/v1/signatures", async (req, res) => {
 });
 
 app.patch("/v1/signatures/:id", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   const id = normalize(req.params.id);
   const status = normalize(req.body?.status);
   const externalUrl = normalize(req.body?.external_url);
@@ -1896,17 +1521,6 @@ app.patch("/v1/signatures/:id", async (req, res) => {
 });
 
 app.post("/v1/slack/test", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!SLACK_WEBHOOK_URL) {
     res.status(500).json({ ok: false, error: "slack_not_configured" });
     return;
@@ -1922,9 +1536,6 @@ app.post("/v1/slack/test", async (req, res) => {
 });
 
 app.post("/v1/crm-contacts", async (req, res) => {
-  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   if (!isRecord(req.body)) return res.status(400).json({ ok: false, error: "invalid_payload" });
   const eventId = normalizeExternalEventId(req.body.external_event_id);
   if (!eventId) return res.status(400).json({ ok: false, error: "invalid_event_id" });
@@ -1933,9 +1544,6 @@ app.post("/v1/crm-contacts", async (req, res) => {
 });
 
 app.post("/v1/crm-contacts/retry", async (req, res) => {
-  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   const rawEventId = req.body?.event_id;
   if (rawEventId != null && String(rawEventId).trim()) {
     const eventId = normalizeExternalEventId(rawEventId);
@@ -1948,16 +1556,10 @@ app.post("/v1/crm-contacts/retry", async (req, res) => {
 });
 
 app.get("/v1/crm-contacts/status", async (req, res) => {
-  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   return res.status(200).json({ ok: true, ...(await contactOutbox.status()) });
 });
 
 app.get("/v1/crm-contacts/metrics", async (req, res) => {
-  if (!HUB_TOKEN) return res.status(500).json({ ok: false, error: "hub_not_configured" });
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) return res.status(401).json({ ok: false, error: "unauthorized" });
   const outbox = buildOperationalSnapshot(await contactOutbox.operationalStats(), {
     successRateTarget: CRM_OUTBOX_SLO_SUCCESS_RATE,
     maxPendingSeconds: CRM_OUTBOX_SLO_MAX_PENDING_SECONDS,
@@ -1966,17 +1568,6 @@ app.get("/v1/crm-contacts/metrics", async (req, res) => {
 });
 
 app.post("/v1/leads", async (req, res) => {
-  if (!HUB_TOKEN) {
-    res.status(500).json({ ok: false, error: "hub_not_configured" });
-    return;
-  }
-
-  const token = bearerToken(req);
-  if (!token || !safeEqual(token, HUB_TOKEN)) {
-    res.status(401).json({ ok: false, error: "unauthorized" });
-    return;
-  }
-
   if (!isRecord(req.body)) {
     res.status(400).json({ ok: false, error: "invalid_payload" });
     return;

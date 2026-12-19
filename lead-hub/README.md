@@ -4,6 +4,8 @@ Servicio operativo para captar leads del portal, alimentar el CRM, gestionar acc
 
 ## Endpoints
 
+Todas las rutas `/v1/*` pasan por una única comprobación del token (`requireHubToken` en `auth.js`, montada en `server.js` delante de `/v1`): no hace falta repetirla en cada ruta. Las únicas rutas fuera de `/v1` son `/healthz` y `/readyz`, sin datos personales; `test/auth-routes.test.js` falla si se añade otra.
+
 - `GET /healthz` – healthcheck (incluye ping a Postgres)
 - `POST /v1/leads` – ingesta de lead (requiere `Authorization: Bearer <HUB_TOKEN>`)
 - `POST /v1/crm-contacts` – persiste de forma idempotente y entrega un contacto a `/api/portal_contacto`
