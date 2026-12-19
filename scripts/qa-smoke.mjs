@@ -46,8 +46,17 @@ const captured = {
   operationServices: [],
 };
 
+let checks = 0;
+let recorridoActual = "";
+
 function assert(condition, message) {
-  if (!condition) throw new Error(message);
+  checks += 1;
+  if (!condition) throw new Error(`[${recorridoActual}] ${message}`);
+}
+
+function recorrido(nombre) {
+  recorridoActual = nombre;
+  console.log(`· ${nombre}`);
 }
 
 function json(res, status, payload) {
@@ -113,6 +122,24 @@ function createMockServer() {
       captured.buyerVerify.push(body);
       const ok = body?.contact === "buyer@example.com" && body?.code === "CB-QA-2026";
       return json(res, ok ? 200 : 403, ok ? { buyer: { id: "buyer-qa", contact: "buyer@example.com", services: [] } } : { error: "invalid" });
+    }
+
+    if (url.pathname === "/v1/leads/recent") {
+      return json(res, 200, {
+        leads: captured.leads.map((lead, index) => ({
+          id: `lead-${index + 1}`,
+          created_at: "2026-06-05T10:00:00Z",
+          persona: lead?.persona || "comprador",
+          intent: lead?.intent || "info",
+          contact: lead?.contact || lead?.email || lead?.phone || "",
+          name: lead?.name || null,
+          listing_id: lead?.listing?.id || null,
+          listing_title: lead?.listing?.title || null,
+          listing_city: lead?.listing?.city || null,
+          crm_status: "sent",
+          crm_error: null,
+        })),
+      });
     }
 
     if (url.pathname === "/v1/buyers/leads") {
@@ -376,6 +403,307 @@ async function postForm(baseUrl, path, fields, cookie = "") {
   });
 }
 
+// ---------------------------------------------------------------------------
+// Recorridos de usuario. Cada uno sigue lo que hace una persona de principio a
+// fin, incluidos sus errores típicos. Si cambias un recorrido del producto,
+// cambia aquí su caso (ver CLAUDE.md).
+// ---------------------------------------------------------------------------
+
+async function recorridoPublico(ctx) {
+  const { baseUrl } = ctx;
+  recorrido("Visitante: páginas públicas");
+  const publicRoutes = [
+    ["/", "Portal inmobiliario premium"],
+    ["/como-funciona", "Del CRM a la venta"],
+    ["/seguridad-juridica", "Menos incertidumbre documental"],
+    ["/compradores", "Experiencia comprador"],
+    ["/propietarios", "Control 360"],
+    ["/profesionales", "Para inmobiliarias"],
+    ["/verificacion", "Qué comprobamos de cada anuncio"],
+  ];
+  for (const [path, expected] of publicRoutes) {
+    const res = await get(baseUrl, path);
+    const html = await res.text();
+    assert(res.status === 200, `${path} should return 200, got ${res.status}`);
+    assert(html.includes(expected), `${path} should include "${expected}"`);
+  }
+  for (const path of ["/privacidad", "/aviso-legal", "/cookies"]) {
+    const res = await get(baseUrl, path);
+    assert(res.status === 200, `${path} (página legal) should return 200, got ${res.status}`);
+  }
+  const publicListingsRes = await get(baseUrl, "/inmuebles");
+  assert(publicListingsRes.status === 200, "/inmuebles should be public even when the beta portal password is configured");
+
+  // La contraseña beta del portal: mal escrita no entra; bien escrita (con espacios y
+  // caracteres invisibles al copiar y pegar) sí.
+  const badPortal = await postForm(baseUrl, "/api/portal-auth", { password: "no-es-esta", next: "/inmuebles" });
+  assert(!cookieFrom(badPortal, "v2_portal_auth"), "a wrong portal password must not set the portal cookie");
+  const authRes = await postForm(baseUrl, "/api/portal-auth", {
+    password: ` ${portalPassword}\u200B `,
+    next: "/inmuebles",
+  });
+  assert(authRes.status === 302, "portal auth should redirect after success");
+  const portalCookie = cookieFrom(authRes, "v2_portal_auth");
+  assert(portalCookie, "portal auth should set v2_portal_auth cookie");
+  ctx.portalCookie = portalCookie;
+}
+
+async function recorridoComprador(ctx) {
+  const { baseUrl } = ctx;
+  recorrido("Comprador: busca, pide información, entra a su área y ve su seguimiento");
+  const { portalCookie } = ctx;
+
+  const listingsRes = await get(baseUrl, "/inmuebles", portalCookie);
+  const listingsHtml = await listingsRes.text();
+  assert(listingsRes.status === 200, `/inmuebles authenticated should return 200, got ${listingsRes.status}`);
+  assert(listingsHtml.includes("Piso QA verificado"), "/inmuebles should render CRM listing");
+  assert(listingsHtml.includes("Grupo Modernia"), "/inmuebles should show publisher");
+  // La subtipología repetía las habitaciones («3 habitaciones · … · 3 dormitorios») y
+  // los metros salían con punto decimal.
+  assert(!listingsHtml.includes("3 dormitorios"), "/inmuebles should not repeat rooms as subtype");
+  assert(listingsHtml.includes("120,5 m²"), "/inmuebles should write decimal m² the Spanish way");
+
+  const detailRes = await get(baseUrl, `/inmuebles/${listingId}`, portalCookie);
+  const detailHtml = await detailRes.text();
+  assert(detailRes.status === 200, "listing detail should return 200");
+  assert(detailHtml.includes("Piso QA verificado"), "listing detail should render title");
+  assert(detailHtml.includes("Qué quieres hacer"), "listing detail should render guided actions");
+  assert(!detailHtml.includes("<img src=x onerror"), "listing detail must escape HTML from the listing text");
+  assert(detailHtml.includes("application/ld+json"), "listing detail should keep its JSON-LD");
+
+  const missingListing = await get(baseUrl, "/inmuebles/no-existe", portalCookie);
+  assert(missingListing.status === 404, `an unknown listing should answer 404, got ${missingListing.status}`);
+
+  const interestPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=info&motivo=documentacion&next=/inmuebles/${listingId}`, portalCookie);
+  const interestHtml = await interestPage.text();
+  assert(interestPage.status === 200, "/interes should return 200");
+  assert(interestHtml.includes("Pedir documentación"), "/interes should reflect guided motive");
+  assert(interestHtml.includes("Resumen de la solicitud"), "/interes should render summary");
+  assert(interestHtml.includes("Grupo Modernia, NIF B00000000"), "/interes should render the agency privacy notice");
+
+  const interestForm = {
+    listing: listingId,
+    tipo: "info",
+    motivo: "documentacion",
+    nombre: "Buyer QA",
+    telefono: "600000000",
+    email: "buyer@example.com",
+    mensaje: "Necesito nota simple",
+    consent: "1",
+    privacy_version: "qa-privacy-v1",
+    event_id: "9b6fb5c0-1122-4c33-8444-556677889900",
+    utm_source: "qa_campaign",
+    next: `/inmuebles/${listingId}`,
+  };
+
+  // Sin aceptar la privacidad no se envía nada: ni al lead-hub ni al CRM.
+  const leadsBefore = captured.leads.length;
+  const contactsBefore = captured.crmContacts.length;
+  const { consent: _omit, ...withoutConsent } = interestForm;
+  const noConsent = await postForm(baseUrl, "/api/interes", { ...withoutConsent, event_id: "0a6fb5c0-1122-4c33-8444-556677889900" }, portalCookie);
+  assert(noConsent.status === 302 && (noConsent.headers.get("location") || "").includes("error=missing_consent"), "interest without consent should go back with error=missing_consent");
+  assert(captured.leads.length === leadsBefore && captured.crmContacts.length === contactsBefore, "interest without consent must not reach the lead-hub or the CRM");
+
+  const leadRes = await postForm(baseUrl, "/api/interes", interestForm, portalCookie);
+  assert(leadRes.status === 302, "interest POST should redirect");
+  const leadLocation = leadRes.headers.get("location") || "";
+  assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
+  // El código del comprador no viaja en la URL: va en una cookie httpOnly de 5 minutos.
+  assert(!leadLocation.includes("buyer_code"), "interest POST must not put the buyer code in the URL");
+  const leadCookie = leadRes.headers.get("set-cookie") || "";
+  assert(leadCookie.includes("v2_buyer_code_flash=CB-QA-2026") && /httponly/i.test(leadCookie), "interest POST should hand the buyer code in an httpOnly cookie");
+  const sentPage = await get(baseUrl, leadLocation.replace(baseUrl, ""), "v2_buyer_code_flash=CB-QA-2026");
+  assert((await sentPage.text()).includes("CB-QA-2026"), "the sent page should show the buyer code from the cookie");
+  assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
+  // El área comprador se abre con el teléfono o con el email: el hub los da de alta
+  // los dos solo si le llegan los dos. Con solo `contact` (el email) el teléfono no entraba.
+  assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.phone === "600000000" && lead?.email === "buyer@example.com"), "interest POST should send both phone and email so either opens the buyer area");
+  assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
+
+  // Área privada: sin sesión no se ve, con un código equivocado no se entra.
+  const anonArea = await get(baseUrl, "/comprador");
+  assert([302, 303, 307].includes(anonArea.status) && (anonArea.headers.get("location") || "").includes("/comprador/acceso"), "buyer area without session should redirect to /comprador/acceso");
+  const wrongCode = await postForm(baseUrl, "/api/buyer-auth", { contact: "buyer@example.com", code: "CB-MAL-0000", next: "/comprador" });
+  assert(wrongCode.status === 302 && (wrongCode.headers.get("location") || "").includes("/comprador/acceso?error=1"), "a wrong buyer code should go back to access with error=1");
+  assert(!cookieFrom(wrongCode, "v2_buyer_session"), "a wrong buyer code must not open a session");
+  const accessError = await get(baseUrl, "/comprador/acceso?error=1");
+  assert((await accessError.text()).includes("Contacto o código incorrecto"), "buyer access should explain a wrong code");
+
+  const buyerAuth = await postForm(baseUrl, "/api/buyer-auth", {
+    contact: "buyer@example.com",
+    code: "CB-QA-2026",
+    next: "/comprador",
+  });
+  assert(buyerAuth.status === 302, "buyer auth should redirect");
+  const buyerCookie = cookieFrom(buyerAuth, "v2_buyer_session");
+  assert(buyerCookie, "buyer auth should set buyer session cookie");
+  assert((buyerAuth.headers.get("location") || "").includes("/comprador/tratamiento-datos"), "buyer auth should require consent first");
+  const areaBeforeConsent = await get(baseUrl, "/comprador", buyerCookie);
+  assert((areaBeforeConsent.headers.get("location") || "").includes("/comprador/tratamiento-datos"), "buyer area should stay closed until the buyer accepts data processing");
+
+  const buyerConsent = await postForm(baseUrl, "/api/buyer-consent", {
+    signer_name: "Buyer QA",
+    signer_id_doc: "00000000T",
+    signature_text: "Buyer QA",
+    accepted_privacy: "1",
+    accepted_operations: "1",
+    accepted_rights: "1",
+    accepted_marketing: "1",
+    next: "/comprador",
+  }, buyerCookie);
+  assert(buyerConsent.status === 302, "buyer consent should redirect");
+  assert(captured.consents.some((consent) => consent?.persona === "comprador"), "buyer consent should be stored in the lead-hub");
+
+  // Al volver a entrar ya no se pide otra vez el consentimiento.
+  const secondLogin = await postForm(baseUrl, "/api/buyer-auth", { contact: "buyer@example.com", code: "CB-QA-2026", next: "/comprador" });
+  assert((secondLogin.headers.get("location") || "").endsWith("/comprador"), "a returning buyer with consent should go straight to the area");
+
+  const buyerArea = await get(baseUrl, "/comprador", buyerCookie);
+  const buyerHtml = await buyerArea.text();
+  assert(buyerArea.status === 200, "buyer area should return 200 with session");
+  assert(buyerHtml.includes("Seguimiento privado de tu búsqueda"), "buyer area should render dashboard");
+  assert(buyerHtml.includes("Piso QA verificado"), "buyer area should list the listing the buyer asked about");
+
+  ctx.buyerCookie = buyerCookie;
+}
+
+async function recorridoPropietario(ctx) {
+  const { baseUrl } = ctx;
+  recorrido("Propietario: quiere vender y pide acceso a su portal del CRM");
+  const { portalCookie } = ctx;
+
+  // Quien quiere vender no tiene cuenta: «Publicar» no puede pedir la contraseña del portal.
+  const publishAnon = await get(baseUrl, "/publicar");
+  const publishHtml = await publishAnon.text();
+  assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
+  assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
+
+  const publishForm = {
+    nombre: "Owner QA",
+    telefono: "600111222",
+    email: "owner@example.com",
+    ciudad: "Málaga",
+    operacion: "venta",
+    mensaje: "Quiero publicar mi inmueble",
+    consent: "1",
+  };
+  const ownerLeadsBefore = captured.leads.filter((lead) => lead?.persona === "propietario").length;
+  const { consent: _omit, ...publishWithoutConsent } = publishForm;
+  const publishNoConsent = await postForm(baseUrl, "/api/publicar", publishWithoutConsent);
+  assert((publishNoConsent.headers.get("location") || "").includes("error=missing_consent"), "publish without consent should go back with error=missing_consent");
+  assert(captured.leads.filter((lead) => lead?.persona === "propietario").length === ownerLeadsBefore, "publish without consent must not create an owner lead");
+
+  const publishRes = await postForm(baseUrl, "/api/publicar", publishForm);
+  assert(publishRes.status === 302, "publish POST should redirect");
+  assert((publishRes.headers.get("location") || "").includes("sent=1"), "publish POST should redirect with sent=1");
+  assert(captured.leads.some((lead) => lead?.persona === "propietario" && String(lead?.note || "").includes("Solicitud: Publicar inmueble")), "publish POST should create owner lead");
+
+  // El portal del propietario es el del CRM: el antiguo de aquí queda apagado y sus
+  // enlaces viejos acaban en la página que lo explica.
+  const ownerAuth = await postForm(baseUrl, "/api/owner-auth", { code: "V2-QA-2026", next: "/owner" });
+  assert(ownerAuth.status === 410, "retired owner auth should answer 410");
+  const ownerArea = await get(baseUrl, "/owner");
+  assert(ownerArea.status === 307, "retired owner area should redirect");
+  assert((ownerArea.headers.get("location") || "").endsWith("/propietarios/acceso"), "owner area should redirect to owner access page");
+  const ownerAccess = await get(baseUrl, "/propietarios/acceso");
+  const ownerAccessHtml = await ownerAccess.text();
+  assert(ownerAccess.status === 200, "owner access page should return 200");
+  assert(ownerAccessHtml.includes("Tu portal de propietario lo abre tu agencia"), "owner access page should explain the CRM portal");
+
+  const leadsBeforeOwner = captured.leads.length;
+  const ownerPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=contacto&motivo=acceso_propietario&next=/inmuebles/${listingId}`, portalCookie);
+  const ownerPageHtml = await ownerPage.text();
+  assert(ownerPageHtml.includes("Pide acceso a tu portal de propietario"), "owner request page should use owner copy");
+  const ownerEventId = ownerPageHtml.match(/name="event_id" value="([^"]+)"/)?.[1] || "";
+  const ownerPrivacy = ownerPageHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
+  const ownerReq = await postForm(baseUrl, "/api/interes", {
+    listing: listingId, tipo: "contacto", motivo: "acceso_propietario", nombre: "Owner QA",
+    telefono: "600000000", consent: "1", privacy_version: ownerPrivacy, event_id: ownerEventId,
+    next: `/inmuebles/${listingId}`,
+  }, portalCookie);
+  assert(ownerReq.status === 302, "owner request should redirect");
+  const ownerLocation = ownerReq.headers.get("location") || "";
+  assert(ownerLocation.includes("sent=1") && !ownerLocation.includes("buyer_code"), "owner request should succeed without buyer code");
+  assert(captured.leads.length === leadsBeforeOwner, "owner request should not create a buyer lead");
+  assert(captured.crmContacts.some((c) => c?.motivo === "acceso_propietario"), "owner request should reach the CRM inbox");
+}
+
+async function recorridoAgencia(ctx) {
+  const { baseUrl } = ctx;
+  recorrido("Agencia: entra al admin, revisa solicitudes y activa un servicio que el comprador ve");
+  const { buyerCookie } = ctx;
+
+  // Sin sesión de admin no se ve nada, y una contraseña equivocada no abre sesión.
+  const anonAdmin = await get(baseUrl, "/admin/leads");
+  assert(anonAdmin.status === 302 && (anonAdmin.headers.get("location") || "").includes("/admin/acceso"), "admin without session should redirect to /admin/acceso");
+  const anonAdminApi = await postForm(baseUrl, "/api/admin/services/activate", { listing_id: listingId, service: "purchase_tracking" });
+  assert(anonAdminApi.status === 302 && (anonAdminApi.headers.get("location") || "").includes("/admin/acceso"), "admin API without session must not run");
+  const badAdmin = await postForm(baseUrl, "/api/admin-auth", { password: "no-es-esta", next: "/admin" });
+  assert(!cookieFrom(badAdmin, "v2_admin_auth"), "a wrong admin password must not set the admin cookie");
+  assert((badAdmin.headers.get("location") || "").includes("error=1"), "a wrong admin password should go back with error=1");
+
+  const adminAuth = await postForm(baseUrl, "/api/admin-auth", {
+    password: adminPassword,
+    next: "/admin",
+  });
+  assert(adminAuth.status === 302, "admin auth should redirect");
+  const adminCookie = cookieFrom(adminAuth, "v2_admin_auth");
+  assert(adminCookie, "admin auth should set admin cookie");
+
+  const adminHome = await get(baseUrl, "/admin", adminCookie);
+  const adminHomeHtml = await adminHome.text();
+  assert(adminHome.status === 200, "admin home should return 200");
+  assert(!adminHomeHtml.includes("/admin/owners"), "admin home must not link to the retired owner admin");
+
+  // La solicitud que dejó el comprador aparece en el admin.
+  const adminLeads = await get(baseUrl, "/admin/leads", adminCookie);
+  const adminLeadsHtml = await adminLeads.text();
+  assert(adminLeads.status === 200, "admin leads should return 200");
+  assert(adminLeadsHtml.includes("buyer@example.com") && adminLeadsHtml.includes("Piso QA verificado"), "admin leads should show the buyer's request and its listing");
+
+  const adminBuyers = await get(baseUrl, "/admin/buyers", adminCookie);
+  const adminBuyersHtml = await adminBuyers.text();
+  assert(adminBuyers.status === 200, "admin buyers should return 200");
+  assert(adminBuyersHtml.includes("Compradores existentes"), "admin buyers should list existing buyers");
+
+  const activateService = await postForm(baseUrl, "/api/admin/services/activate", {
+    return_to: "/admin/buyers",
+    listing_id: listingId,
+    subject_type: "buyer",
+    subject_contact: "buyer@example.com",
+    subject_id: "buyer-qa",
+    service: "purchase_tracking",
+    status: "active",
+    note: "QA tracking",
+  }, adminCookie);
+  assert(activateService.status === 303, "service activation should redirect");
+  assert(captured.operationServices.some((service) => service.listing_id === listingId && service.subject_contact === "buyer@example.com" && service.service === "purchase_tracking"), "service activation should persist operation service");
+
+  const buyerAreaWithService = await get(baseUrl, "/comprador", buyerCookie);
+  const buyerServiceHtml = await buyerAreaWithService.text();
+  assert(buyerServiceHtml.includes("Seguimiento activo"), "buyer area should show operation tracking when admin enables it");
+
+  const adminListing = await get(baseUrl, `/admin/listings/${listingId}`, adminCookie);
+  const adminListingHtml = await adminListing.text();
+  assert(adminListing.status === 200, "admin listing should return 200");
+  assert(adminListingHtml.includes("Servicios de operación"), "admin listing should show operation services");
+  assert(adminListingHtml.includes("Auditoría de servicios"), "admin listing should show service audit");
+
+  const operationsPage = await get(baseUrl, "/admin/operations", adminCookie);
+  const operationsHtml = await operationsPage.text();
+  assert(operationsPage.status === 200, "admin operations should return 200");
+  assert(operationsHtml.includes("Operaciones y servicios"), "admin operations should render title");
+  assert(operationsHtml.includes("Seguimiento de compraventa"), "admin operations should list active tracking");
+  assert(operationsHtml.includes("Archivo QA"), "admin operations should expose QA archive tool");
+
+  const qaArchive = await postForm(baseUrl, "/api/admin/qa/archive", {
+    return_to: "/admin/operations",
+    confirm: "ARCHIVE_QA",
+  }, adminCookie);
+  assert(qaArchive.status === 303, "QA archive should redirect");
+  assert((qaArchive.headers.get("location") || "").includes("qa_archived=1"), "QA archive should report success");
+}
+
 const nextBin = path.join(process.cwd(), "node_modules", "next", "dist", "bin", "next");
 
 // `next start` necesita un build previo, y el build exige CRM_PORTAL_ORIGIN. Lo hacemos
@@ -446,215 +774,12 @@ async function main() {
 
   try {
     await waitFor(`${baseUrl}/healthz`);
-
-    const publicRoutes = [
-      ["/", "Portal inmobiliario premium"],
-      ["/como-funciona", "Del CRM a la venta"],
-      ["/seguridad-juridica", "Menos incertidumbre documental"],
-      ["/compradores", "Experiencia comprador"],
-      ["/propietarios", "Control 360"],
-      ["/profesionales", "Para inmobiliarias"],
-    ];
-
-    for (const [path, expected] of publicRoutes) {
-      const res = await get(baseUrl, path);
-      const html = await res.text();
-      assert(res.status === 200, `${path} should return 200, got ${res.status}`);
-      assert(html.includes(expected), `${path} should include "${expected}"`);
-    }
-
-    const publicListingsRes = await get(baseUrl, "/inmuebles");
-    assert(publicListingsRes.status === 200, "/inmuebles should be public even when the beta portal password is configured");
-
-    const authRes = await postForm(baseUrl, "/api/portal-auth", {
-      password: ` ${portalPassword}\u200B `,
-      next: "/inmuebles",
-    });
-    assert(authRes.status === 302, "portal auth should redirect after success");
-    const portalCookie = cookieFrom(authRes, "v2_portal_auth");
-    assert(portalCookie, "portal auth should set v2_portal_auth cookie");
-
-    const listingsRes = await get(baseUrl, "/inmuebles", portalCookie);
-    const listingsHtml = await listingsRes.text();
-    assert(listingsRes.status === 200, `/inmuebles authenticated should return 200, got ${listingsRes.status}`);
-    assert(listingsHtml.includes("Piso QA verificado"), "/inmuebles should render CRM listing");
-    assert(listingsHtml.includes("Grupo Modernia"), "/inmuebles should show publisher");
-    // La subtipología repetía las habitaciones («3 habitaciones · … · 3 dormitorios») y
-    // los metros salían con punto decimal.
-    assert(!listingsHtml.includes("3 dormitorios"), "/inmuebles should not repeat rooms as subtype");
-    assert(listingsHtml.includes("120,5 m²"), "/inmuebles should write decimal m² the Spanish way");
-
-    const publishPage = await get(baseUrl, "/publicar", portalCookie);
-    const publishHtml = await publishPage.text();
-    assert(publishPage.status === 200, "/publicar authenticated should return 200");
-    assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
-
-    // Quien quiere vender no tiene cuenta: «Publicar» no puede pedir la contraseña del portal.
-    const publishAnon = await get(baseUrl, "/publicar");
-    assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
-
-    const detailRes = await get(baseUrl, `/inmuebles/${listingId}`, portalCookie);
-    const detailHtml = await detailRes.text();
-    assert(detailRes.status === 200, "listing detail should return 200");
-    assert(detailHtml.includes("Piso QA verificado"), "listing detail should render title");
-    assert(detailHtml.includes("Qué quieres hacer"), "listing detail should render guided actions");
-    assert(!detailHtml.includes("<img src=x onerror"), "listing detail must escape HTML from the listing text");
-    assert(detailHtml.includes("application/ld+json"), "listing detail should keep its JSON-LD");
-
-    const interestPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=info&motivo=documentacion&next=/inmuebles/${listingId}`, portalCookie);
-    const interestHtml = await interestPage.text();
-    assert(interestPage.status === 200, "/interes should return 200");
-    assert(interestHtml.includes("Pedir documentación"), "/interes should reflect guided motive");
-    assert(interestHtml.includes("Resumen de la solicitud"), "/interes should render summary");
-    assert(interestHtml.includes("Grupo Modernia, NIF B00000000"), "/interes should render the agency privacy notice");
-
-    const leadRes = await postForm(baseUrl, "/api/interes", {
-      listing: listingId,
-      tipo: "info",
-      motivo: "documentacion",
-      nombre: "Buyer QA",
-      telefono: "600000000",
-      email: "buyer@example.com",
-      mensaje: "Necesito nota simple",
-      consent: "1",
-      privacy_version: "qa-privacy-v1",
-      event_id: "9b6fb5c0-1122-4c33-8444-556677889900",
-      utm_source: "qa_campaign",
-      next: `/inmuebles/${listingId}`,
-    }, portalCookie);
-    assert(leadRes.status === 302, "interest POST should redirect");
-    const leadLocation = leadRes.headers.get("location") || "";
-    assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
-    // El código del comprador no viaja en la URL: va en una cookie httpOnly de 5 minutos.
-    assert(!leadLocation.includes("buyer_code"), "interest POST must not put the buyer code in the URL");
-    const leadCookie = leadRes.headers.get("set-cookie") || "";
-    assert(leadCookie.includes("v2_buyer_code_flash=CB-QA-2026") && /httponly/i.test(leadCookie), "interest POST should hand the buyer code in an httpOnly cookie");
-    const sentPage = await get(baseUrl, leadLocation.replace(baseUrl, ""), "v2_buyer_code_flash=CB-QA-2026");
-    assert((await sentPage.text()).includes("CB-QA-2026"), "the sent page should show the buyer code from the cookie");
-    assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
-    // El área comprador se abre con el teléfono o con el email: el hub los da de alta
-    // los dos solo si le llegan los dos. Con solo `contact` (el email) el teléfono no entraba.
-    assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.phone === "600000000" && lead?.email === "buyer@example.com"), "interest POST should send both phone and email so either opens the buyer area");
-    assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
-
-    const publishRes = await postForm(baseUrl, "/api/publicar", {
-      nombre: "Owner QA",
-      telefono: "600111222",
-      email: "owner@example.com",
-      ciudad: "Málaga",
-      operacion: "venta",
-      mensaje: "Quiero publicar mi inmueble",
-      consent: "1",
-    }, portalCookie);
-    assert(publishRes.status === 302, "publish POST should redirect");
-    assert((publishRes.headers.get("location") || "").includes("sent=1"), "publish POST should redirect with sent=1");
-    assert(captured.leads.some((lead) => lead?.persona === "propietario" && String(lead?.note || "").includes("Solicitud: Publicar inmueble")), "publish POST should create owner lead");
-
-    const buyerAuth = await postForm(baseUrl, "/api/buyer-auth", {
-      contact: "buyer@example.com",
-      code: "CB-QA-2026",
-      next: "/comprador",
-    });
-    assert(buyerAuth.status === 302, "buyer auth should redirect");
-    const buyerCookie = cookieFrom(buyerAuth, "v2_buyer_session");
-    assert(buyerCookie, "buyer auth should set buyer session cookie");
-    assert((buyerAuth.headers.get("location") || "").includes("/comprador/tratamiento-datos"), "buyer auth should require consent first");
-    const buyerConsent = await postForm(baseUrl, "/api/buyer-consent", {
-      signer_name: "Buyer QA",
-      signer_id_doc: "00000000T",
-      signature_text: "Buyer QA",
-      accepted_privacy: "1",
-      accepted_operations: "1",
-      accepted_rights: "1",
-      accepted_marketing: "1",
-      next: "/comprador",
-    }, buyerCookie);
-    assert(buyerConsent.status === 302, "buyer consent should redirect");
-    const buyerArea = await get(baseUrl, "/comprador", buyerCookie);
-    const buyerHtml = await buyerArea.text();
-    assert(buyerArea.status === 200, "buyer area should return 200 with session");
-    assert(buyerHtml.includes("Seguimiento privado de tu búsqueda"), "buyer area should render dashboard");
-
-    // El portal del propietario es el del CRM: el antiguo de aquí queda apagado.
-    const ownerAuth = await postForm(baseUrl, "/api/owner-auth", { code: "V2-QA-2026", next: "/owner" });
-    assert(ownerAuth.status === 410, "retired owner auth should answer 410");
-    const ownerArea = await get(baseUrl, "/owner");
-    assert(ownerArea.status === 307, "retired owner area should redirect");
-    assert((ownerArea.headers.get("location") || "").endsWith("/propietarios/acceso"), "owner area should redirect to owner access page");
-    const ownerAccess = await get(baseUrl, "/propietarios/acceso");
-    const ownerAccessHtml = await ownerAccess.text();
-    assert(ownerAccess.status === 200, "owner access page should return 200");
-    assert(ownerAccessHtml.includes("Tu portal de propietario lo abre tu agencia"), "owner access page should explain the CRM portal");
-
-    const leadsBeforeOwner = captured.leads.length;
-    const ownerPage = await get(baseUrl, `/interes?listing=${listingId}&tipo=contacto&motivo=acceso_propietario&next=/inmuebles/${listingId}`, portalCookie);
-    const ownerPageHtml = await ownerPage.text();
-    assert(ownerPageHtml.includes("Pide acceso a tu portal de propietario"), "owner request page should use owner copy");
-    const ownerEventId = ownerPageHtml.match(/name="event_id" value="([^"]+)"/)?.[1] || "";
-    const ownerPrivacy = ownerPageHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
-    const ownerReq = await postForm(baseUrl, "/api/interes", {
-      listing: listingId, tipo: "contacto", motivo: "acceso_propietario", nombre: "Owner QA",
-      telefono: "600000000", consent: "1", privacy_version: ownerPrivacy, event_id: ownerEventId,
-      next: `/inmuebles/${listingId}`,
-    }, portalCookie);
-    assert(ownerReq.status === 302, "owner request should redirect");
-    const ownerLocation = ownerReq.headers.get("location") || "";
-    assert(ownerLocation.includes("sent=1") && !ownerLocation.includes("buyer_code"), "owner request should succeed without buyer code");
-    assert(captured.leads.length === leadsBeforeOwner, "owner request should not create a buyer lead");
-    assert(captured.crmContacts.some((c) => c?.motivo === "acceso_propietario"), "owner request should reach the CRM inbox");
-
-    const adminAuth = await postForm(baseUrl, "/api/admin-auth", {
-      password: adminPassword,
-      next: "/admin",
-    });
-    assert(adminAuth.status === 302, "admin auth should redirect");
-    const adminCookie = cookieFrom(adminAuth, "v2_admin_auth");
-    assert(adminCookie, "admin auth should set admin cookie");
-
-    const adminBuyers = await get(baseUrl, "/admin/buyers", adminCookie);
-    const adminBuyersHtml = await adminBuyers.text();
-    assert(adminBuyers.status === 200, "admin buyers should return 200");
-    assert(adminBuyersHtml.includes("Compradores existentes"), "admin buyers should list existing buyers");
-
-    const activateService = await postForm(baseUrl, "/api/admin/services/activate", {
-      return_to: "/admin/buyers",
-      listing_id: listingId,
-      subject_type: "buyer",
-      subject_contact: "buyer@example.com",
-      subject_id: "buyer-qa",
-      service: "purchase_tracking",
-      status: "active",
-      note: "QA tracking",
-    }, adminCookie);
-    assert(activateService.status === 303, "service activation should redirect");
-    assert(captured.operationServices.some((service) => service.listing_id === listingId && service.subject_contact === "buyer@example.com" && service.service === "purchase_tracking"), "service activation should persist operation service");
-
-    const buyerAreaWithService = await get(baseUrl, "/comprador", buyerCookie);
-    const buyerServiceHtml = await buyerAreaWithService.text();
-    assert(buyerServiceHtml.includes("Seguimiento activo"), "buyer area should show operation tracking when admin enables it");
-
-    const adminListing = await get(baseUrl, `/admin/listings/${listingId}`, adminCookie);
-    const adminListingHtml = await adminListing.text();
-    assert(adminListing.status === 200, "admin listing should return 200");
-    assert(adminListingHtml.includes("Servicios de operación"), "admin listing should show operation services");
-    assert(adminListingHtml.includes("Auditoría de servicios"), "admin listing should show service audit");
-
-    const operationsPage = await get(baseUrl, "/admin/operations", adminCookie);
-    const operationsHtml = await operationsPage.text();
-    assert(operationsPage.status === 200, "admin operations should return 200");
-    assert(operationsHtml.includes("Operaciones y servicios"), "admin operations should render title");
-    assert(operationsHtml.includes("Seguimiento de compraventa"), "admin operations should list active tracking");
-    assert(operationsHtml.includes("Archivo QA"), "admin operations should expose QA archive tool");
-
-    const qaArchive = await postForm(baseUrl, "/api/admin/qa/archive", {
-      return_to: "/admin/operations",
-      confirm: "ARCHIVE_QA",
-    }, adminCookie);
-    assert(qaArchive.status === 303, "QA archive should redirect");
-    assert((qaArchive.headers.get("location") || "").includes("qa_archived=1"), "QA archive should report success");
-
-    console.log("QA smoke passed");
-    console.log(`Validated ${publicRoutes.length + 22} critical checks against mocked CRM/Lead Hub`);
+    const ctx = { baseUrl };
+    await recorridoPublico(ctx);
+    await recorridoComprador(ctx);
+    await recorridoPropietario(ctx);
+    await recorridoAgencia(ctx);
+    console.log(`QA smoke passed: ${checks} comprobaciones en 4 recorridos contra el CRM y el lead-hub simulados`);
   } finally {
     try {
       process.kill(-child.pid, "SIGTERM");
