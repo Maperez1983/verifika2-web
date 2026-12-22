@@ -1,5 +1,6 @@
 import crypto from "crypto";
 import express from "express";
+import { isCountable, normalizePath, normalizeSource } from "./page-events.js";
 import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 import { legacyContact, normalizeContact } from "./contacts.js";
@@ -157,6 +158,19 @@ async function ensureSchema() {
   `);
   await pool.query(
     "create index if not exists view_events_listing_created_idx on public.view_events(listing_id, created_at desc);",
+  );
+
+  // Visitas de toda la web (no solo de las fichas): ruta y fuente, sin datos de la persona.
+  await pool.query(`
+    create table if not exists public.page_events (
+      id bigserial primary key,
+      created_at timestamptz not null default now(),
+      path text not null,
+      source text not null default 'directo'
+    );
+  `);
+  await pool.query(
+    "create index if not exists page_events_created_idx on public.page_events(created_at desc);",
   );
 
   await pool.query(`
@@ -1118,6 +1132,56 @@ app.post("/v1/events/view", async (req, res) => {
   );
 
   res.status(200).json({ ok: true, metrics: updated.rows[0] });
+});
+
+app.post("/v1/events/page", async (req, res) => {
+  if (!isRecord(req.body)) {
+    res.status(400).json({ ok: false, error: "invalid_payload" });
+    return;
+  }
+  const path = normalizePath(req.body.path);
+  if (!isCountable(path)) {
+    res.status(200).json({ ok: true, counted: false });
+    return;
+  }
+  const source = normalizeSource({
+    utm: req.body.utm_source,
+    referrerHost: req.body.referrer_host,
+    siteHost: req.body.site_host,
+  });
+  await pool.query("insert into public.page_events(path, source) values ($1, $2);", [path, source]);
+  res.status(200).json({ ok: true, counted: true });
+});
+
+app.get("/v1/events/page/summary", async (req, res) => {
+  const days = Math.min(90, Math.max(1, Number(normalize(req.query.days) || "7") || 7));
+  const desde = "now() - ($1::int * interval '1 day')";
+  const [total, porDia, porFuente, porRuta] = await Promise.all([
+    pool.query(`select count(*)::int as visitas from public.page_events where created_at >= ${desde};`, [days]),
+    pool.query(
+      `select (created_at at time zone 'Europe/Madrid')::date::text as dia, count(*)::int as visitas
+       from public.page_events where created_at >= ${desde} group by 1 order by 1;`,
+      [days],
+    ),
+    pool.query(
+      `select source as fuente, count(*)::int as visitas
+       from public.page_events where created_at >= ${desde} group by 1 order by 2 desc;`,
+      [days],
+    ),
+    pool.query(
+      `select path as ruta, count(*)::int as visitas
+       from public.page_events where created_at >= ${desde} group by 1 order by 2 desc limit 15;`,
+      [days],
+    ),
+  ]);
+  res.status(200).json({
+    ok: true,
+    days,
+    visitas: total.rows[0]?.visitas ?? 0,
+    por_dia: porDia.rows,
+    por_fuente: porFuente.rows,
+    por_ruta: porRuta.rows,
+  });
 });
 
 app.get("/v1/leads/recent", async (req, res) => {
