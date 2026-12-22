@@ -28,8 +28,26 @@ async function getHubConfig(): Promise<HubConfig | null> {
   }
 }
 
+type PageSummary = {
+  visitas: number;
+  por_dia: { dia: string; visitas: number }[];
+  por_fuente: { fuente: string; visitas: number }[];
+  por_ruta: { ruta: string; visitas: number }[];
+};
+
+async function getPageSummary(): Promise<PageSummary | null> {
+  try {
+    const res = await leadHubFetch("/v1/events/page/summary?days=7");
+    if (!res.ok) return null;
+    return (await res.json()) as PageSummary;
+  } catch {
+    return null;
+  }
+}
+
 export default async function AdminPage() {
   const hubConfig = await getHubConfig();
+  const visitas = await getPageSummary();
   const listings = await fetchPortalListings({ limit: 12 }).catch(() => []);
   const connectedServices = [
     hubConfig?.hubConfigured,
@@ -77,6 +95,50 @@ export default async function AdminPage() {
           <Metric label="Servicios conectados" value={`${connectedServices}/4`} detail="Hub, DB, Slack y CRM" />
           <Metric label="Área propietario" value="Activa" detail="Códigos y trazabilidad" />
           <Metric label="Estado portal" value="Operativo" detail="Publicación desde CRM" />
+        </section>
+
+        <section className="mb-6 rounded-2xl border border-[#d8e0ea] bg-white p-6">
+          <h2 className="text-lg font-semibold">Visitas de la web · últimos 7 días</h2>
+          {visitas ? (
+            <div className="grid gap-6 pt-4 md:grid-cols-3">
+              <div>
+                <p className="text-3xl font-semibold">{visitas.visitas}</p>
+                <p className="text-sm text-[#5b6b7f]">páginas vistas</p>
+                <ul className="pt-3 text-sm">
+                  {visitas.por_dia.map((d) => (
+                    <li key={d.dia} className="flex justify-between border-b border-[#eef2f6] py-1">
+                      <span>{d.dia}</span>
+                      <span>{d.visitas}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-semibold">De dónde vienen</p>
+                <ul className="pt-2 text-sm">
+                  {visitas.por_fuente.map((f) => (
+                    <li key={f.fuente} className="flex justify-between border-b border-[#eef2f6] py-1">
+                      <span>{f.fuente}</span>
+                      <span>{f.visitas}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div>
+                <p className="text-sm font-semibold">Páginas más vistas</p>
+                <ul className="pt-2 text-sm">
+                  {visitas.por_ruta.map((r) => (
+                    <li key={r.ruta} className="flex justify-between gap-3 border-b border-[#eef2f6] py-1">
+                      <span className="truncate">{r.ruta}</span>
+                      <span>{r.visitas}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          ) : (
+            <p className="pt-2 text-sm text-[#5b6b7f]">El contador aún no responde.</p>
+          )}
         </section>
 
         <div className="grid gap-4 md:grid-cols-3">
