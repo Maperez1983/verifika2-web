@@ -57,13 +57,11 @@ type Props = {
 
 export default function AsistenteDelCrm({ crmOrigin, siteKey, listingId, children }: Props) {
   const router = useRouter();
-  const [estado, setEstado] = useState<"probando" | "listo" | "sin">(siteKey ? "probando" : "sin");
+  const configurado = Boolean(siteKey && crmOrigin);
+  const [estado, setEstado] = useState<"probando" | "listo" | "sin">("probando");
 
   useEffect(() => {
-    if (!siteKey || !crmOrigin) {
-      setEstado("sin");
-      return;
-    }
+    if (!siteKey || !crmOrigin) return;
     let vivo = true;
     let widget: Widget | null = null;
     (async () => {
@@ -92,5 +90,5 @@ export default function AsistenteDelCrm({ crmOrigin, siteKey, listingId, childre
     };
   }, [crmOrigin, siteKey, listingId, router]);
 
-  return estado === "sin" ? <>{children}</> : null;
+  return !configurado || estado === "sin" ? <>{children}</> : null;
 }
