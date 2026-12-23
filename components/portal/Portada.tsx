@@ -78,7 +78,7 @@ export default function Portada({ todos, reto }: { todos: Tarjeta[]; reto: Tarje
               <Foto src={reto.fotos[0]} alt="" sizes="(max-width: 768px) 92vw, 620px" />
             </span>
             <span className="flex flex-col justify-center p-6 md:p-10">
-              <span className="text-3xl font-semibold tracking-tight md:text-4xl">¿Cuánto cuesta esta casa?</span>
+              <span className="text-3xl font-semibold tracking-tight md:text-4xl">{VIVIENDA.includes(reto.tipo) ? "¿Cuánto cuesta esta casa?" : "¿Cuánto cuesta?"}</span>
               <span className="pt-3 text-base">Mira las fotos, di un precio y comprueba si tienes ojo. Cada día, una nueva selección.</span>
               <span className="mt-6 inline-flex h-12 w-fit items-center rounded-full bg-[#0B1D33] px-6 font-semibold text-white group-hover:bg-[#0F2742]">Jugar</span>
             </span>

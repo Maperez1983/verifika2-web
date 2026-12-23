@@ -94,7 +94,7 @@ export default function Adivina({ casas, dia }: { casas: Tarjeta[]; dia: string 
     <main className="mx-auto w-full max-w-5xl flex-1 px-5 pb-8 pt-5" data-dia={dia}>
       <div className="flex items-center justify-between gap-3 pb-3">
         <h1 ref={titulo} tabIndex={-1} className="scroll-mt-24 text-xl font-semibold tracking-tight outline-none">¿Cuánto cuesta?</h1>
-        <p className="text-sm font-medium tabular-nums text-slate-600">Casa {n + 1} de {casas.length} · {total} puntos</p>
+        <p className="text-sm font-medium tabular-nums text-slate-600">{n + 1} de {casas.length} · {total} puntos</p>
       </div>
       <div className="md:grid md:grid-cols-[1.4fr_1fr] md:gap-8">
         <div className="relative h-[26svh] min-h-[120px] overflow-hidden rounded-2xl bg-slate-200 md:h-[480px]">
@@ -111,7 +111,7 @@ export default function Adivina({ casas, dia }: { casas: Tarjeta[]; dia: string 
               <p className="pt-1 text-2xl font-semibold text-emerald-800">+{puntos(dicho, t.precio)} puntos</p>
               <div className="flex items-center justify-center gap-3 pt-3 md:justify-start md:pt-5">
                 <button ref={siguiente} type="button" autoFocus onClick={() => { setN(n + 1); setBarra(SALIDA); titulo.current?.focus(); }} className="h-14 flex-1 scroll-mb-20 rounded-full bg-[#0B1D33] px-6 font-semibold text-white">
-                  {n + 1 < casas.length ? "Siguiente casa" : "Ver mi resultado"}
+                  {n + 1 < casas.length ? "Siguiente" : "Ver mi resultado"}
                 </button>
                 <Corazon t={t} />
               </div>
