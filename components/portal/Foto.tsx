@@ -3,9 +3,10 @@
 import Image from "next/image";
 import { useState } from "react";
 import { propertyTypeLabel } from "@/lib/listings";
+import { fotoAMedida } from "@/lib/portal/foto";
 
 /**
- * Foto de un anuncio, al tamaño del hueco. Si el optimizador falla, prueba con la
+ * Foto de un anuncio, al tamaño del hueco. Si la reducida falla, prueba con la
  * original; y si tampoco, lo dice en vez de dejar un hueco roto.
  */
 export default function Foto({
@@ -25,6 +26,7 @@ export default function Foto({
     <Image
       key={fallos}
       src={src}
+      loader={fotoAMedida}
       alt={alt}
       fill
       sizes={sizes}
