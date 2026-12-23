@@ -5,6 +5,7 @@ import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 import { legacyContact, normalizeContact } from "./contacts.js";
 import { requireHubToken } from "./auth.js";
+import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeSeen } from "./alerts.js";
 
 const { Pool } = pg;
 
@@ -51,6 +52,8 @@ const contactOutbox = createContactOutbox({
   retryBaseSeconds: CRM_OUTBOX_RETRY_BASE_SECONDS,
 });
 
+const alerts = createAlerts(pool);
+
 const ALLOWED_USER_SERVICES = new Set([
   "purchase_tracking",
   "document_verification_basic",
@@ -88,6 +91,7 @@ function normalizeServiceStatus(value) {
 }
 
 async function ensureSchema() {
+  await ensureAlertsSchema(pool);
   await pool.query(`
     create table if not exists public.crm_contact_outbox (
       id bigserial primary key,
@@ -1152,6 +1156,62 @@ app.post("/v1/events/page", async (req, res) => {
   await pool.query("insert into public.page_events(path, source) values ($1, $2);", [path, source]);
   res.status(200).json({ ok: true, counted: true });
 });
+
+// Avisos por correo del portal (alerts.js). Los errores van sin detalle: el de Postgres
+// puede llevar dentro el correo de la persona.
+const avisos = (tarea) => async (req, res) => {
+  try {
+    await tarea(req, res, isRecord(req.body) ? req.body : {});
+  } catch (error) {
+    console.error("[lead-hub] alerts failed", error?.code || error?.name || "error");
+    if (!res.headersSent) res.status(500).json({ ok: false, error: "alerts_failed" });
+  }
+};
+const idDeAviso = (value) => (/^\d{1,18}$/.test(String(value ?? "")) ? String(value) : "");
+
+app.post("/v1/alerts", avisos(async (_req, res, body) => {
+  const alert = normalizeAlert(body);
+  if (!alert) return void res.status(400).json({ ok: false, error: "invalid_alert" });
+  res.json({ ok: true, ...(await alerts.create(alert)) });
+}));
+app.post("/v1/alerts/discard", avisos(async (_req, res, body) => {
+  const id = idDeAviso(body.id);
+  if (!id) return void res.status(400).json({ ok: false, error: "invalid_id" });
+  res.json({ ok: await alerts.discard(id) });
+}));
+app.post("/v1/alerts/confirm", avisos(async (_req, res, body) => {
+  const id = idDeAviso(body.id);
+  const ok = id ? await alerts.confirm(body.token, id) : false;
+  res.status(ok ? 200 : 404).json({ ok });
+}));
+app.post("/v1/alerts/list", avisos(async (_req, res, body) => {
+  const person = await alerts.list(body.token);
+  res.status(person ? 200 : 404).json({ ok: Boolean(person), ...person });
+}));
+app.post("/v1/alerts/remove", avisos(async (_req, res, body) => {
+  const id = body.id == null ? null : idDeAviso(body.id);
+  if (id === "") return void res.status(400).json({ ok: false, error: "invalid_id" });
+  const ok = await alerts.remove(body.token, id);
+  res.status(ok ? 200 : 404).json({ ok });
+}));
+app.post("/v1/alerts/due", avisos(async (_req, res, body) => {
+  await alerts.purge();
+  res.json({ ok: true, people: await alerts.due(parseBoundedNumber(body.wait_hours, 20, { min: 0, max: 720 })) });
+}));
+app.post("/v1/alerts/claim", avisos(async (_req, res, body) => {
+  const personId = idDeAviso(body.person_id);
+  const seen = isRecord(body.seen) ? Object.entries(body.seen).map(([id, visto]) => [idDeAviso(id), normalizeSeen(visto)]) : [];
+  if (!personId || !Number.isInteger(body.version) || seen.some(([id, visto]) => !id || !visto)) {
+    return void res.status(400).json({ ok: false, error: "invalid_claim" });
+  }
+  const ok = await alerts.claim({
+    personId, version: body.version, seen: Object.fromEntries(seen), sent: body.sent === true, lastSentAt: body.last_sent_at || null,
+  });
+  res.json({ ok });
+}));
+app.get("/v1/alerts/summary", avisos(async (_req, res) => {
+  res.json({ ok: true, ...(await alerts.summary()) });
+}));
 
 app.get("/v1/events/page/summary", async (req, res) => {
   const days = Math.min(90, Math.max(1, Number(normalize(req.query.days) || "7") || 7));

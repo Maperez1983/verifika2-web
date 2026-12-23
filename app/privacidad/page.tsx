@@ -39,6 +39,12 @@ export default function PrivacidadPage() {
             inmueble.
           </li>
           <li>
+            <strong>Avisos por correo</strong>: tu correo y lo que nos pides vigilar (una búsqueda o el precio de unas
+            casas). Sirven para escribirte cuando haya algo nuevo, y no se activan hasta que lo confirmas desde tu
+            correo. Si marcas la casilla opcional, {dato(TITULAR.razonSocial)} también puede escribirte para ayudarte a
+            encontrar casa.
+          </li>
+          <li>
             <strong>Portal del propietario («Mi venta»)</strong>: no está en esta web. Lo abre la agencia desde su CRM
             para informarte de la gestión de tu encargo.
           </li>
@@ -53,14 +59,15 @@ export default function PrivacidadPage() {
           Atender una solicitud tuya o gestionar el encargo de un propietario se basa en la aplicación de medidas
           precontractuales o en la ejecución del contrato (artículo 6.1.b del RGPD). El acceso a las áreas privadas se
           basa además en el consentimiento que se recoge al entrar por primera vez (artículo 6.1.a), que puedes
-          retirar en cualquier momento. No usamos tus datos para enviarte publicidad sin tu consentimiento.
+          retirar en cualquier momento. Los avisos por correo se basan también en tu consentimiento, y los quitas desde
+          cualquiera de los correos. No usamos tus datos para enviarte publicidad sin tu consentimiento.
         </p>
       </Section>
       <Section title="Destinatarios">
         <p>
           Tus datos se comunican a la agencia que publica el inmueble por el que preguntas o, si nos pides vender o
           publicar un inmueble, a la agencia que gestionará el encargo. Además, los proveedores
-          técnicos que alojan el portal y el CRM los tratan por cuenta del responsable y sólo para prestar ese
+          técnicos que alojan el portal y el CRM y el que envía los correos los tratan por cuenta del responsable y sólo para prestar ese
           servicio. Si alguno estuviera fuera del Espacio Económico Europeo, la transferencia se haría con las
           garantías que exige el RGPD. No se ceden datos a terceros salvo obligación legal.
         </p>
@@ -69,6 +76,10 @@ export default function PrivacidadPage() {
         <p>
           Mientras dure tu interés por el inmueble o la relación con la agencia, y después durante los plazos en que
           puedan exigirse responsabilidades legales. Pasado ese tiempo se suprimen.
+        </p>
+        <p>
+          Los avisos por correo duran un año. Si los quitas antes, borramos tu correo de los avisos en ese momento; si no
+          llegas a confirmarlos, a los 7 días.
         </p>
       </Section>
       <Section title="Tus derechos">

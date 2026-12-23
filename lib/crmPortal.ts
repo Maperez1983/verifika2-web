@@ -1,4 +1,5 @@
 import { propertyTypeLabel, type Listing } from "@/lib/listings";
+import { leeVideo, type Video } from "@/lib/portal/video";
 
 const DEFAULT_ORIGIN = "https://crm.verifika2.com";
 
@@ -213,6 +214,7 @@ function mapCrmListing(raw: unknown): Listing | null {
     baths: TIPOS_CON_BANOS.includes(propertyType) ? numberValue(source.banos) : 0,
     m2: numberValue(source.m2),
     features: parseFeatures(source.caracteristicas),
+    videos: [leeVideo("Vídeo", source.video_url), leeVideo("Visita virtual", source.tour_virtual_url)].filter((v): v is Video => Boolean(v)),
     priceDrop: parsePriceDrop(source.bajada_precio, numberValue(price)),
     // La agencia de cada anuncio, la que manda el CRM. Fija a «Grupo Modernia», el
     // piso de otra agencia saldría con la marca de una ajena.

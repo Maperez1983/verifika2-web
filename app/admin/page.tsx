@@ -166,6 +166,12 @@ export default async function AdminPage() {
             desc="Gestiona publicación, checklist, hitos y firma por ficha."
             href="/admin/listings"
           />
+          <LinkCard
+            eyebrow="Compradores"
+            title="Avisos por correo"
+            desc="Qué busca la gente que pide avisos, y a quién puedes escribir."
+            href="/admin/avisos"
+          />
         </div>
 
         <div className="pt-6 grid gap-4 lg:grid-cols-12">

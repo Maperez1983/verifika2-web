@@ -55,7 +55,7 @@ export function aDireccion(f: Filtros) {
 
 export const llano = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-const EXTRAS = ["Ascensor", "Garaje", "Trastero", "Terraza", "Piscina", "Amueblado", "Exterior"];
+export const EXTRAS = ["Ascensor", "Garaje", "Trastero", "Terraza", "Piscina", "Amueblado", "Exterior"];
 // Como lo dice la gente → el tipo con que lo publica el portal.
 const SINONIMOS: Record<string, RegExp> = {
   casa: /\b(?:chalets?|adosad[oa]s?|paread[oa]s?|villas?|unifamiliar(?:es)?)\b/,

@@ -21,6 +21,7 @@ const ESPERA_MAXIMA = 8_000;
 const PESO_MAXIMO_DEL_ORIGINAL = 25 * 1024 * 1024;
 
 export type FotoLista = { bytes: Buffer<ArrayBuffer>; etiqueta: string };
+export type Formato = "webp" | "jpeg";
 type Origen = { huella: string; url: string; directa?: boolean };
 
 // El servidor tiene 512 MB: sin la caché propia de sharp, que se suma a la de aquí.
@@ -137,14 +138,14 @@ async function original(origen: Origen) {
   return bytes;
 }
 
-function encoge(origen: Origen, ancho: number) {
+function encoge(origen: Origen, ancho: number, formato: Formato) {
   return turnoDeFoto(async () => {
     const bytes = await original(origen);
     return turnoDeProcesador(async () => Buffer.from(
       await sharp(bytes, { limitInputPixels: 50_000_000 })
         .rotate()
         .resize({ width: ancho, withoutEnlargement: true })
-        .webp({ quality: 75 })
+        .toFormat(formato, { quality: 75 })
         .toBuffer(),
     ));
   });
@@ -169,10 +170,10 @@ function quita(clave: string) {
 }
 
 /** La foto `n` del anuncio con ese ancho, o `null` si el CRM ya no la publica. */
-export async function fotoDelAnuncio(id: string, n: number, ancho: number): Promise<FotoLista | null> {
+export async function fotoDelAnuncio(id: string, n: number, ancho: number, formato: Formato = "webp"): Promise<FotoLista | null> {
   const origen = await origenDe(id, n);
   if (!origen) return null;
-  const clave = `${origen.huella}-${ancho}`;
+  const clave = `${origen.huella}-${ancho}-${formato}`;
   const copia = copias.get(clave);
   if (copia && copia.hasta > Date.now()) {
     copias.delete(clave);
@@ -181,7 +182,7 @@ export async function fotoDelAnuncio(id: string, n: number, ancho: number): Prom
   }
   let tarea = enMarcha.get(clave);
   if (!tarea) {
-    tarea = encoge(origen, ancho).then((bytes) => { guarda(clave, bytes); return bytes; });
+    tarea = encoge(origen, ancho, formato).then((bytes) => { guarda(clave, bytes); return bytes; });
     enMarcha.set(clave, tarea);
     const termina = () => { enMarcha.delete(clave); };
     tarea.then(termina, termina);

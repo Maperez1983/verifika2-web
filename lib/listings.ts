@@ -1,3 +1,5 @@
+import type { Video } from "@/lib/portal/video";
+
 // Antes sólo había cuatro y todo lo demás (garaje, trastero, terreno…) salía como «piso».
 export const PROPERTY_TYPES = [
   ["piso", "Piso"],
@@ -44,6 +46,8 @@ export type Listing = {
   features?: string[];
   /** Bajada de precio registrada por el CRM en los últimos meses. */
   priceDrop?: { from: number; to: number } | null;
+  /** Vídeo y visita virtual que la agencia puso en la ficha. */
+  videos?: Video[];
   agencyName?: string;
   agencyLogo?: string | null;
   /** Clave pública del asistente del CRM de la agencia que publica el anuncio. */

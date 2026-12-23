@@ -5,7 +5,7 @@ import type { Tarjeta } from "@/lib/portal/tarjeta";
 
 /*
  * Lo que recuerda el portal de quien mira: guardados, descartados y última visita.
- * Vive solo en su navegador (localStorage) y no se envía a ninguna parte. La fecha de
+ * Vive solo en su navegador (localStorage); sale únicamente si envía su lista o pide un aviso. La fecha de
  * visita se apunta únicamente cuando ya ha guardado algo: quien solo pasa no deja rastro.
  */
 export type Guardado = { precio: number; titulo: string; lugar: string; cuando: string };

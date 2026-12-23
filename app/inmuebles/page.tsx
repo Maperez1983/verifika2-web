@@ -6,6 +6,7 @@ import Explorador from "@/components/portal/Explorador";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 import { crmPublicOrigin, fetchPortalListings, houseChatSiteKey } from "@/lib/crmPortal";
+import { hayCorreo } from "@/lib/avisos/correo";
 import { aTarjeta } from "@/lib/portal/tarjeta";
 
 export const metadata: Metadata = {
@@ -22,7 +23,7 @@ export default async function ListingsPage() {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)]">
       <PublicHeader current="portal" />
-      <Explorador todos={listings.map(aTarjeta)} />
+      <Explorador todos={listings.map(aTarjeta)} avisos={hayCorreo()} />
       <PublicFooter />
       <AsistenteDelCrm crmOrigin={crmPublicOrigin()} siteKey={houseChatSiteKey()}>
         <ChatWidget scope="landing" defaultPersona="comprador" />

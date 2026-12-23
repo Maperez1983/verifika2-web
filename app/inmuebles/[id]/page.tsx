@@ -10,6 +10,9 @@ import Compartir from "@/components/portal/Compartir";
 import Corazon from "@/components/portal/Corazon";
 import Cuota from "@/components/portal/Cuota";
 import Fila from "@/components/portal/Fila";
+import Avisame from "@/components/portal/Avisame";
+import Videos from "@/components/portal/Videos";
+import { hayCorreo } from "@/lib/avisos/correo";
 import ChatWidget from "@/components/chat/ChatWidget";
 import AsistenteDelCrm from "@/components/chat/AsistenteDelCrm";
 import ViewTracker from "@/components/track/ViewTracker";
@@ -103,6 +106,9 @@ export default async function ListingDetailPage({ params }: PageProps) {
             <div className="flex flex-wrap gap-2 pt-4">
               <Corazon t={t} conTexto />
               <Compartir titulo={listing.title} texto={`${listing.title} · ${listing.priceLabel}`} ruta={`/inmuebles/${listing.id}`} />
+              {hayCorreo() && listing.priceValue > 0 ? (
+                <Avisame que={{ tipo: "precio", casas: [listing.id] }} boton="Avísame si baja" titulo="Te avisamos si baja de precio" detalle="Te escribiremos si la agencia baja el precio de esta casa." />
+              ) : null}
             </div>
 
             <dl className="mt-6 flex flex-wrap gap-x-9 gap-y-4 border-y border-[color:var(--border)] py-5">
@@ -120,6 +126,8 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 {otrosDatos.map((d) => <li key={d} className="rounded-full bg-white px-4 py-2 text-sm font-medium">{d}</li>)}
               </ul>
             ) : null}
+
+            {listing.videos?.length ? <Videos videos={listing.videos} /> : null}
 
             <section className="pt-10">
               <h2 className="text-xl font-semibold tracking-tight">Dónde está</h2>

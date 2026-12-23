@@ -4,6 +4,7 @@ import Guardados from "@/components/portal/Guardados";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 import { fetchPortalListings } from "@/lib/crmPortal";
+import { hayCorreo } from "@/lib/avisos/correo";
 import { aTarjeta } from "@/lib/portal/tarjeta";
 
 // Es la lista de cada uno: no tiene nada que indexar.
@@ -20,7 +21,7 @@ export default async function GuardadosPage({
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)]">
       <PublicHeader current="saved" />
-      <Guardados todos={listings.map(aTarjeta)} compartidos={compartidos} />
+      <Guardados todos={listings.map(aTarjeta)} compartidos={compartidos} avisos={hayCorreo()} />
       <PublicFooter />
       <BarraMovil />
     </div>
