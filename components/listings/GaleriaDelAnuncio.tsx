@@ -11,8 +11,11 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
   const [abierta, setAbierta] = useState<number | null>(null);
   const total = fotos.length;
 
+  const dialogo = useRef<HTMLDialogElement | null>(null);
   const abridor = useRef<HTMLElement | null>(null);
   const cierra = useCallback(() => {
+    // Mientras el diálogo sigue abierto, lo de fuera no puede recibir el foco.
+    dialogo.current?.close();
     setAbierta(null);
     abridor.current?.focus();
   }, []);
@@ -68,7 +71,7 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
       {abierta !== null ? (
         <dialog
           // showModal deja el resto de la página fuera del alcance del tabulador.
-          ref={(d) => { if (d && !d.open) d.showModal(); }}
+          ref={(d) => { dialogo.current = d; if (d && !d.open) d.showModal(); }}
           onCancel={(ev) => { ev.preventDefault(); cierra(); }}
           aria-label={`Fotos de ${titulo}`}
           className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/90 p-4"

@@ -103,9 +103,13 @@ export function descarta(id: string) {
   cambia((m) => ({ ...m, descartados: [...m.descartados.filter((x) => x !== id), id].slice(-500) }));
 }
 
-/** Deshace un «no me interesa». */
-export function recupera(id: string) {
-  cambia((m) => ({ ...m, descartados: m.descartados.filter((x) => x !== id) }));
+/** Deshace un «no me interesa»; si estaba guardada, vuelve con el precio que tenía entonces. */
+export function recupera(id: string, previo?: Guardado) {
+  cambia((m) => ({
+    ...m,
+    descartados: m.descartados.filter((x) => x !== id),
+    guardados: previo ? { ...m.guardados, [id]: previo } : m.guardados,
+  }));
 }
 
 export function recuperaDescartados() {

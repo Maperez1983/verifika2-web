@@ -59,10 +59,10 @@ const EXTRAS = ["Ascensor", "Garaje", "Trastero", "Terraza", "Piscina", "Amuebla
 // Como lo dice la gente → el tipo con que lo publica el portal.
 const SINONIMOS: Record<string, RegExp> = {
   casa: /\b(?:chalets?|adosad[oa]s?|paread[oa]s?|villas?|unifamiliar(?:es)?)\b/,
-  piso: /\b(?:apartamentos?|estudios?|lofts?|duplex|viviendas?)\b/,
+  piso: /\b(?:apartamentos?|estudios?|lofts?|duplex)\b/,
 };
 const NUMEROS: Record<string, number> = { un: 1, una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5 };
-const SOBRANTES = /\b(quiero|busco|un|una|unos|unas|el|la|los|las|de|del|en|con|por|para|y|o|que|tenga|cerca|zona|euros?|venta|comprar|alquiler|alquilar|a)\b|€/g;
+const SOBRANTES = /\b(quiero|busco|un|una|unos|unas|el|la|los|las|de|del|en|con|por|para|y|o|que|tenga|cerca|zona|viviendas?|euros?|venta|comprar|alquiler|alquilar|a)\b|€/g;
 
 /**
  * Entiende «piso de 3 habitaciones con terraza en Torremolinos hasta 300.000».

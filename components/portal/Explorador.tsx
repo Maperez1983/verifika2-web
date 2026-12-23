@@ -33,7 +33,7 @@ export default function Explorador({ todos }: { todos: Tarjeta[] }) {
   if (f.operacion) puestos.push([f.operacion === "alquiler" ? "Alquiler" : "Venta", { operacion: "", precioMax: 0 }]);
   if (nombreTipo) puestos.push([nombreTipo, { tipo: "" }]);
   if (f.habitaciones) puestos.push([`${f.habitaciones} o más hab.`, { habitaciones: 0 }]);
-  if (f.banos) puestos.push([f.banos === 1 ? "1 baño" : `${f.banos} o más baños`, { banos: 0 }]);
+  if (f.banos) puestos.push([`${f.banos} o más baños`, { banos: 0 }]);
   if (f.precioMax) puestos.push([`Hasta ${euros(f.precioMax)}`, { precioMax: 0 }]);
   f.extras.forEach((e) => puestos.push([e, { extras: f.extras.filter((x) => x !== e) }]));
   if (f.texto) puestos.push([`«${f.texto}»`, { texto: "" }]);

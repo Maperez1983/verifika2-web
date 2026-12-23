@@ -477,7 +477,7 @@ async function recorridoComprador(ctx) {
   assert((await frase("piso de 3 habitaciones con terraza en Málaga hasta 250.000")).includes("Quitar Hasta 250.000"), "/inmuebles should turn a sentence into filters");
   assert((await frase("piso de 3 habitaciones con terraza en Málaga hasta 250.000")).includes(`href="/inmuebles/${listingId}"`), "/inmuebles should find the listing that matches the sentence");
   for (const [q, chip] of [
-    ["apartamento por 250.000 euros", "Hasta 250.000"], ["entre 100000 y 250,000", "Hasta 250.000"], ["dúplex barato con 1 baño", "1 baño"],
+    ["apartamento por 250.000 euros", "Hasta 250.000"], ["entre 100000 y 250,000", "Hasta 250.000"], ["dúplex barato con 1 baño", "1 o más baños"],
   ]) {
     const html = await frase(q);
     assert(html.includes(`Quitar ${chip}`) && html.includes(`href="/inmuebles/${listingId}"`), `/inmuebles should understand «${q}»`);

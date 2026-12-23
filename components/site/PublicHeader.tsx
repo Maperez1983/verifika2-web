@@ -37,13 +37,13 @@ export default function PublicHeader({
 }) {
   return (
     <header className="sticky top-0 z-30 has-[details[open]]:z-[61] border-b border-[color:var(--border)] bg-white">
-      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-5">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-1 px-3 sm:gap-3 sm:px-5">
         {showBack ? (
           <Volver href={backHref} etiqueta={backLabel === "Volver" ? backLabel : `Volver a ${backLabel}`} />
         ) : null}
         <Link href="/" aria-label="Verifika2, inicio" className="flex shrink-0 items-center gap-2">
           <Image src="/brand/verifika2_mark.svg" alt="" width={34} height={34} preload />
-          <Image src="/brand/verifika2_wordmark_traced.svg" alt="" width={118} height={25} preload className="h-[25px] w-auto" />
+          <Image src="/brand/verifika2_wordmark_traced.svg" alt="" width={118} height={25} preload className={`h-[25px] w-auto ${showBack ? "max-[359px]:hidden" : ""}`} />
         </Link>
 
         <nav aria-label="Secciones" className="ml-6 hidden flex-1 items-center gap-1 text-sm lg:flex">

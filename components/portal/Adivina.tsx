@@ -45,7 +45,7 @@ export default function Adivina({ casas, dia }: { casas: Tarjeta[]; dia: string 
     return (
       <main className="mx-auto max-w-lg flex-1 px-5 py-20 text-center">
         <h1 className="text-3xl font-semibold tracking-tight">¿Cuánto cuesta?</h1>
-        <p className="pt-3 text-slate-600">Ahora mismo no podemos preparar el juego. Vuelve a intentarlo en un rato o mira los inmuebles publicados.</p>
+        <p className="pt-3 text-slate-600">Ahora mismo no podemos preparar el juego. Prueba otro día o mira los inmuebles publicados.</p>
         <Link href="/inmuebles" className="mt-6 inline-flex h-12 items-center rounded-full bg-[#0B1D33] px-6 font-semibold text-white">Ver inmuebles</Link>
       </main>
     );
@@ -97,7 +97,7 @@ export default function Adivina({ casas, dia }: { casas: Tarjeta[]; dia: string 
         <p className="text-sm font-medium tabular-nums text-slate-600">Casa {n + 1} de {casas.length} · {total} puntos</p>
       </div>
       <div className="md:grid md:grid-cols-[1.4fr_1fr] md:gap-8">
-        <div className="relative h-[26svh] min-h-[140px] overflow-hidden rounded-2xl bg-slate-200 md:h-[480px]">
+        <div className="relative h-[26svh] min-h-[120px] overflow-hidden rounded-2xl bg-slate-200 md:h-[480px]">
           <Carrusel key={t.id} fotos={t.fotos} titulo="Casa por adivinar" tipo={t.tipo} sizes="(max-width: 768px) 92vw, 600px" prioridad />
         </div>
         <div className="flex flex-col justify-center pt-4">
@@ -107,7 +107,7 @@ export default function Adivina({ casas, dia }: { casas: Tarjeta[]; dia: string 
           <output htmlFor="precio" className="block pt-3 text-center text-5xl font-semibold tabular-nums tracking-tight md:text-left">{euros(dicho)}</output>
           {resuelto ? (
             <div role="status" className="pt-2 text-center md:text-left">
-              <p className="text-lg">Se anuncia por <strong>{euros(t.precio)}</strong>. {error === 0 ? "Lo has clavado." : `Te has ido un ${error}\u00a0%.`}</p>
+              <p className="text-base md:text-lg">Se anuncia por <strong>{euros(t.precio)}</strong>. {error === 0 ? "Lo has clavado." : `Te has ido un ${error}\u00a0%.`}</p>
               <p className="pt-1 text-2xl font-semibold text-emerald-800">+{puntos(dicho, t.precio)} puntos</p>
               <div className="flex items-center justify-center gap-3 pt-3 md:justify-start md:pt-5">
                 <button ref={siguiente} type="button" autoFocus onClick={() => { setN(n + 1); setBarra(SALIDA); titulo.current?.focus(); }} className="h-14 flex-1 scroll-mb-20 rounded-full bg-[#0B1D33] px-6 font-semibold text-white">

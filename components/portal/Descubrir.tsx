@@ -6,7 +6,7 @@ import Carrusel from "@/components/portal/Carrusel";
 import Compartir from "@/components/portal/Compartir";
 import { IcoCorazon, IcoEquis, IcoFlecha } from "@/components/portal/Iconos";
 import { paraTi } from "@/lib/portal/buscar";
-import { descarta, guarda, olvida, recupera, recuperaDescartados, useMemoria } from "@/lib/portal/memoria";
+import { descarta, guarda, olvida, recupera, recuperaDescartados, useMemoria, type Guardado } from "@/lib/portal/memoria";
 import { datos, euros, type Tarjeta } from "@/lib/portal/tarjeta";
 
 /**
@@ -17,7 +17,7 @@ export default function Descubrir({ todos }: { todos: Tarjeta[] }) {
   const m = useMemoria();
   const pista = useRef<HTMLDivElement>(null);
   const [actual, setActual] = useState(0);
-  const [quitada, setQuitada] = useState<{ t: Tarjeta; n: number; guardada: boolean } | null>(null);
+  const [quitada, setQuitada] = useState<{ t: Tarjeta; n: number; previo?: Guardado } | null>(null);
   // El orden se decide al entrar (y al recuperar descartados). Si cambiara con cada
   // corazón, la casa que se está mirando saltaría de sitio.
   const [tanda, setTanda] = useState(0);
@@ -75,7 +75,7 @@ export default function Descubrir({ todos }: { todos: Tarjeta[] }) {
         {quitada ? (
           <p className="pointer-events-auto flex h-11 items-center gap-1 rounded-full bg-white pl-4 text-sm font-medium text-[#0B1D33] shadow-lg">
             Descartado
-            <button type="button" onClick={() => { recupera(quitada.t.id); if (quitada.guardada) guarda(quitada.t); pasa(quitada.n); setQuitada(null); }} className="h-11 px-4 font-semibold underline underline-offset-4">Deshacer</button>
+            <button type="button" onClick={() => { recupera(quitada.t.id, quitada.previo); pasa(quitada.n); setQuitada(null); }} className="h-11 px-4 font-semibold underline underline-offset-4">Deshacer</button>
           </p>
         ) : null}
       </div>
@@ -97,7 +97,7 @@ export default function Descubrir({ todos }: { todos: Tarjeta[] }) {
                   <p className="pt-0.5 text-base text-white/85">{t.lugar}</p>
                   {t.extras.length ? <p className="line-clamp-1 pt-1 text-sm text-white/75">{t.extras.join(" · ")}</p> : null}
                   <div className="pointer-events-auto flex items-center gap-2 pt-4 md:flex-wrap md:gap-3 md:pt-7">
-                    <button type="button" aria-label={`No me interesa: ${t.titulo}`} onClick={() => { descarta(t.id); if (puesto) olvida(t.id); setQuitada({ t, n, guardada: puesto }); pasa(n + 1); }} className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur transition active:scale-90 hover:bg-white/25">
+                    <button type="button" aria-label={`No me interesa: ${t.titulo}`} onClick={() => { descarta(t.id); if (puesto) olvida(t.id); setQuitada({ t, n, previo: m.guardados[t.id] }); pasa(n + 1); }} className="inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-white/15 backdrop-blur transition active:scale-90 hover:bg-white/25">
                       <IcoEquis className="h-6 w-6" />
                     </button>
                     <button type="button" aria-pressed={puesto} aria-label={`Guardar: ${t.titulo}`} onClick={() => (puesto ? olvida(t.id) : guarda(t))} className={`inline-flex h-14 w-14 shrink-0 items-center justify-center rounded-full transition active:scale-90 ${puesto ? "bg-rose-600" : "bg-white/15 backdrop-blur hover:bg-white/25"}`}>
