@@ -13,12 +13,20 @@ import { RUTA_DE_FOTO_DEL_CRM } from "@/lib/portal/foto";
 
 // La prueba automática la acorta para no esperar un minuto.
 const VIGENCIA_DE_LA_CONSULTA = Number(process.env.FOTOS_CONSULTA_MS) || 60_000;
+const VIGENCIA_DEL_NO_HAY = Math.min(15_000, VIGENCIA_DE_LA_CONSULTA);
 const VIGENCIA_DE_LA_COPIA = 24 * 60 * 60_000;
 const MEMORIA_MAXIMA = 64 * 1024 * 1024;
+const COLA_MAXIMA = 80;
+const ESPERA_MAXIMA = 8_000;
 const PESO_MAXIMO_DEL_ORIGINAL = 25 * 1024 * 1024;
 
 export type FotoLista = { bytes: Buffer<ArrayBuffer>; etiqueta: string };
-type Origen = { huella: string; url: string; directa?: boolean; bytes?: Buffer };
+type Origen = { huella: string; url: string; directa?: boolean };
+
+// El servidor tiene 512 MB: sin la caché propia de sharp, que se suma a la de aquí.
+sharp.cache(false);
+
+export class Saturado extends Error {}
 
 const consultas = new Map<string, { hasta: number; origen: Promise<Origen | null> }>();
 const copias = new Map<string, { hasta: number; bytes: Buffer<ArrayBuffer> }>();
@@ -28,13 +36,20 @@ let memoria = 0;
 const resumen = (dato: string | Buffer) => createHash("sha256").update(dato).digest("hex").slice(0, 32);
 
 async function lee(res: Response) {
-  if (Number(res.headers.get("content-length") || 0) > PESO_MAXIMO_DEL_ORIGINAL) {
-    await res.body?.cancel();
-    throw new Error("La foto pesa demasiado");
+  const lector = res.body?.getReader();
+  const trozos: Uint8Array[] = [];
+  let peso = 0;
+  while (lector) {
+    const { done, value } = await lector.read();
+    if (done) break;
+    peso += value.length;
+    if (peso > PESO_MAXIMO_DEL_ORIGINAL) {
+      await lector.cancel();
+      throw new Error("La foto pesa demasiado");
+    }
+    trozos.push(value);
   }
-  const bytes = Buffer.from(await res.arrayBuffer());
-  if (bytes.length > PESO_MAXIMO_DEL_ORIGINAL) throw new Error("La foto pesa demasiado");
-  return bytes;
+  return Buffer.concat(trozos);
 }
 
 /** Pregunta al CRM qué fichero hay ahora en esa posición. `null`: ninguno, o ya no es público. */
@@ -50,8 +65,7 @@ async function preguntaAlCrm(id: string, n: number): Promise<Origen | null> {
     return { huella: resumen(fichero.origin + fichero.pathname), url: fichero.toString() };
   }
   if (res.ok) {
-    const bytes = await lee(res);
-    return { huella: resumen(bytes), url: url.toString(), directa: true, bytes };
+    return { huella: resumen(await lee(res)), url: url.toString(), directa: true };
   }
   await res.body?.cancel();
   if (res.status === 404) return null;
@@ -67,19 +81,34 @@ function origenDe(id: string, n: number) {
     for (const [k, v] of consultas) if (v.hasta <= ahora) consultas.delete(k);
     if (consultas.size > 2000) consultas.clear();
   }
-  const origen = preguntaAlCrm(id, n);
-  consultas.set(clave, { hasta: ahora + VIGENCIA_DE_LA_CONSULTA, origen });
-  const olvida = () => { if (consultas.get(clave)?.origen === origen) consultas.delete(clave); };
-  origen.then((o) => { if (!o) olvida(); }, olvida);
+  const origen = turnoDePregunta(() => preguntaAlCrm(id, n));
+  const consulta = { hasta: ahora + VIGENCIA_DE_LA_CONSULTA, origen };
+  consultas.set(clave, consulta);
+  origen.then(
+    (o) => { if (!o) consulta.hasta = Date.now() + VIGENCIA_DEL_NO_HAY; },
+    () => { if (consultas.get(clave) === consulta) consultas.delete(clave); },
+  );
   return origen;
 }
 
+// Limita cuántas tareas van a la vez. Con la cola llena o tras esperar demasiado se rinde
+// (`Saturado`), y el navegador prueba con la foto original en vez de dejar el hueco vacío.
 function turnos(aLaVez: number) {
   let ocupados = 0;
   const cola: Array<() => void> = [];
   return async <T>(tarea: () => Promise<T>): Promise<T> => {
-    if (ocupados >= aLaVez) await new Promise<void>((sigue) => cola.push(sigue));
-    else ocupados += 1;
+    if (ocupados < aLaVez) ocupados += 1;
+    else {
+      if (cola.length >= COLA_MAXIMA) throw new Saturado("Demasiadas fotos a la vez");
+      await new Promise<void>((sigue, falla) => {
+        const pasa = () => { clearTimeout(reloj); sigue(); };
+        const reloj = setTimeout(() => {
+          cola.splice(cola.indexOf(pasa), 1);
+          falla(new Saturado("La foto ha esperado demasiado"));
+        }, ESPERA_MAXIMA);
+        cola.push(pasa);
+      });
+    }
     try {
       return await tarea();
     } finally {
@@ -90,13 +119,13 @@ function turnos(aLaVez: number) {
   };
 }
 
-// Bajar es esperar a la red; encoger ocupa el procesador entero. Cada cosa con su límite,
-// para no parar la web ni llenar la memoria de originales.
-const turnoDeFoto = turnos(8);
-const turnoDeProcesador = turnos(2);
+// Bajar es esperar a la red; encoger ocupa el procesador y mucha memoria (una foto de móvil
+// abierta son unos 40 MB o más): de una en una, y pocos originales esperando.
+const turnoDePregunta = turnos(10);
+const turnoDeFoto = turnos(3);
+const turnoDeProcesador = turnos(1);
 
 async function original(origen: Origen) {
-  if (origen.bytes) return origen.bytes;
   const res = await fetch(origen.url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
   if (!res.ok) {
     await res.body?.cancel();
@@ -111,10 +140,8 @@ async function original(origen: Origen) {
 function encoge(origen: Origen, ancho: number) {
   return turnoDeFoto(async () => {
     const bytes = await original(origen);
-    // Con la copia encogida basta: el original no se queda en memoria.
-    origen.bytes = undefined;
     return turnoDeProcesador(async () => Buffer.from(
-      await sharp(bytes, { limitInputPixels: 80_000_000 })
+      await sharp(bytes, { limitInputPixels: 50_000_000 })
         .rotate()
         .resize({ width: ancho, withoutEnlargement: true })
         .webp({ quality: 75 })
@@ -148,7 +175,6 @@ export async function fotoDelAnuncio(id: string, n: number, ancho: number): Prom
   const clave = `${origen.huella}-${ancho}`;
   const copia = copias.get(clave);
   if (copia && copia.hasta > Date.now()) {
-    origen.bytes = undefined;
     copias.delete(clave);
     copias.set(clave, copia);
     return { bytes: copia.bytes, etiqueta: `"${clave}"` };

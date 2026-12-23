@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=131072 next start",
     "lint": "eslint",
     "test:qa": "node scripts/qa-smoke.mjs"
   },

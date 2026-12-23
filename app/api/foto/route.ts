@@ -1,4 +1,4 @@
-import { fotoDelAnuncio } from "@/lib/fotosDelCrm";
+import { Saturado, fotoDelAnuncio } from "@/lib/fotosDelCrm";
 import { ANCHOS_DE_FOTO } from "@/lib/portal/foto";
 
 export const runtime = "nodejs";
@@ -19,14 +19,16 @@ export async function GET(request: Request) {
     const foto = await fotoDelAnuncio(id, Number(posicion), ancho);
     if (!foto) return sinFoto(404);
     const headers = {
-      // Cinco minutos y solo en el navegador: retirar una foto en el CRM la retira aquí.
-      "cache-control": "private, max-age=300",
+      // Un minuto y solo en el navegador; después pregunta y, si es la misma, no se
+      // vuelve a mandar. Así una foto retirada en el CRM deja de verse en unos minutos.
+      "cache-control": "private, max-age=60",
       etag: foto.etiqueta,
       "x-content-type-options": "nosniff",
     };
     if (request.headers.get("if-none-match")?.includes(foto.etiqueta)) return new Response(null, { status: 304, headers });
     return new Response(foto.bytes, { headers: { ...headers, "content-type": "image/webp" } });
   } catch (error) {
+    if (error instanceof Saturado) return sinFoto(503);
     // El detalle puede llevar un enlace firmado: al registro va solo el motivo.
     console.error("[foto]", error instanceof Error ? error.message : "error");
     return sinFoto(502);
