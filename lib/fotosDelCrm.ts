@@ -16,7 +16,6 @@ const VIGENCIA_DE_LA_CONSULTA = Number(process.env.FOTOS_CONSULTA_MS) || 60_000;
 const VIGENCIA_DE_LA_COPIA = 24 * 60 * 60_000;
 const MEMORIA_MAXIMA = 64 * 1024 * 1024;
 const PESO_MAXIMO_DEL_ORIGINAL = 25 * 1024 * 1024;
-const A_LA_VEZ = 2;
 
 export type FotoLista = { bytes: Buffer<ArrayBuffer>; etiqueta: string };
 type Origen = { huella: string; url: string; directa?: boolean; bytes?: Buffer };
@@ -75,42 +74,52 @@ function origenDe(id: string, n: number) {
   return origen;
 }
 
-// Encoger ocupa el procesador entero: de dos en dos, para no dejar parada la web.
-let ocupados = 0;
-const cola: Array<() => void> = [];
-async function porTurno<T>(tarea: () => Promise<T>): Promise<T> {
-  if (ocupados >= A_LA_VEZ) await new Promise<void>((sigue) => cola.push(sigue));
-  else ocupados += 1;
-  try {
-    return await tarea();
-  } finally {
-    const siguiente = cola.shift();
-    if (siguiente) siguiente();
-    else ocupados -= 1;
-  }
+function turnos(aLaVez: number) {
+  let ocupados = 0;
+  const cola: Array<() => void> = [];
+  return async <T>(tarea: () => Promise<T>): Promise<T> => {
+    if (ocupados >= aLaVez) await new Promise<void>((sigue) => cola.push(sigue));
+    else ocupados += 1;
+    try {
+      return await tarea();
+    } finally {
+      const siguiente = cola.shift();
+      if (siguiente) siguiente();
+      else ocupados -= 1;
+    }
+  };
 }
 
-async function encoge(origen: Origen, ancho: number) {
-  return porTurno(async () => {
-    let original = origen.bytes;
-    if (!original) {
-      const res = await fetch(origen.url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
-      if (!res.ok) {
-        await res.body?.cancel();
-        throw new Error(`El almacén de fotos respondió ${res.status}`);
-      }
-      original = await lee(res);
-      // Servida por el propio CRM, la dirección es la posición: puede haber cambiado ya.
-      if (origen.directa && resumen(original) !== origen.huella) throw new Error("La foto ha cambiado mientras se leía");
-    }
+// Bajar es esperar a la red; encoger ocupa el procesador entero. Cada cosa con su límite,
+// para no parar la web ni llenar la memoria de originales.
+const turnoDeFoto = turnos(8);
+const turnoDeProcesador = turnos(2);
+
+async function original(origen: Origen) {
+  if (origen.bytes) return origen.bytes;
+  const res = await fetch(origen.url, { cache: "no-store", signal: AbortSignal.timeout(15_000) });
+  if (!res.ok) {
+    await res.body?.cancel();
+    throw new Error(`El almacén de fotos respondió ${res.status}`);
+  }
+  const bytes = await lee(res);
+  // Servida por el propio CRM, la dirección es la posición: puede haber cambiado ya.
+  if (origen.directa && resumen(bytes) !== origen.huella) throw new Error("La foto ha cambiado mientras se leía");
+  return bytes;
+}
+
+function encoge(origen: Origen, ancho: number) {
+  return turnoDeFoto(async () => {
+    const bytes = await original(origen);
     // Con la copia encogida basta: el original no se queda en memoria.
     origen.bytes = undefined;
-    const hecha = await sharp(original, { limitInputPixels: 80_000_000 })
-      .rotate()
-      .resize({ width: ancho, withoutEnlargement: true })
-      .webp({ quality: 75 })
-      .toBuffer();
-    return Buffer.from(hecha);
+    return turnoDeProcesador(async () => Buffer.from(
+      await sharp(bytes, { limitInputPixels: 80_000_000 })
+        .rotate()
+        .resize({ width: ancho, withoutEnlargement: true })
+        .webp({ quality: 75 })
+        .toBuffer(),
+    ));
   });
 }
 
