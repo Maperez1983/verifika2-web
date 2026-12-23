@@ -37,6 +37,13 @@ export type Listing = {
   published?: boolean;
   photo?: string | null;
   photos?: string[];
+  rooms?: number;
+  baths?: number;
+  m2?: number;
+  /** Características marcadas en la ficha de la agencia: «Terraza», «Ascensor»… */
+  features?: string[];
+  /** Bajada de precio registrada por el CRM en los últimos meses. */
+  priceDrop?: { from: number; to: number } | null;
   agencyName?: string;
   agencyLogo?: string | null;
   /** Clave pública del asistente del CRM de la agencia que publica el anuncio. */

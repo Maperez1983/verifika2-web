@@ -1,15 +1,25 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import Carrusel from "@/components/portal/Carrusel";
+import Foto from "@/components/portal/Foto";
 
 /* Las fotos del anuncio, en el orden que eligió la agencia (la primera es la
- * portada). Las miniaturas no se podían abrir: el comprador veía seis cuadritos y
- * no había forma de mirar una foto en grande. */
-export default function GaleriaDelAnuncio({ fotos, titulo }: { fotos: string[]; titulo: string }) {
+ * portada). En el móvil se pasan con el dedo; en el ordenador, una grande y cuatro
+ * más. Todas se abren a pantalla completa. */
+export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: string[]; titulo: string; tipo: string }) {
   const [abierta, setAbierta] = useState<number | null>(null);
   const total = fotos.length;
 
-  const cierra = useCallback(() => setAbierta(null), []);
+  const abridor = useRef<HTMLElement | null>(null);
+  const cierra = useCallback(() => {
+    setAbierta(null);
+    abridor.current?.focus();
+  }, []);
+  const abre = (n: number) => {
+    abridor.current = document.activeElement as HTMLElement | null;
+    setAbierta(n);
+  };
   const mueve = useCallback(
     (paso: number) => setAbierta((actual) => (actual === null ? actual : (actual + paso + total) % total)),
     [total],
@@ -31,49 +41,29 @@ export default function GaleriaDelAnuncio({ fotos, titulo }: { fotos: string[]; 
     };
   }, [abierta, cierra, mueve]);
 
-  if (total < 2) return null;
-  const miniaturas = fotos.slice(1, 7);
-  const quedan = total - 1 - miniaturas.length;
-
+  const lado = fotos.slice(1, 5);
   return (
     <>
-      <section className="mb-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-6" aria-label="Fotos del inmueble">
-        {miniaturas.map((foto, index) => {
-          const posicion = index + 1;
-          const ultima = index === miniaturas.length - 1 && quedan > 0;
-          return (
-            <button
-              key={`${foto}-${posicion}`}
-              type="button"
-              onClick={() => setAbierta(posicion)}
-              className="group relative aspect-[4/3] overflow-hidden rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface-2)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0B1D33]"
-              aria-label={`Ver la foto ${posicion + 1} de ${total}`}
-            >
-              {/* Las fotos vienen del CRM, fuera del optimizador de imágenes. */}
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={foto}
-                alt={`${titulo} foto ${posicion + 1}`}
-                loading="lazy"
-                className="h-full w-full object-cover transition group-hover:scale-[1.03]"
-              />
-              {ultima ? (
-                <span className="absolute inset-0 flex items-center justify-center bg-black/45 text-sm font-semibold text-white">
-                  +{quedan} fotos
-                </span>
-              ) : null}
+      <section aria-label="Fotos del inmueble">
+        <div className="relative aspect-[4/3] md:hidden">
+          <Carrusel fotos={fotos} titulo={titulo} tipo={tipo} sizes="100vw" prioridad alPulsar={abre} />
+        </div>
+        <div className={`relative hidden h-[460px] gap-2 overflow-hidden rounded-3xl md:grid ${lado.length ? "grid-cols-[2fr_1fr]" : ""} ${lado.length > 2 ? "lg:grid-cols-[2fr_1fr_1fr]" : ""}`}>
+          <Miniatura n={0} fotos={fotos} titulo={titulo} tipo={tipo} abre={abre} grande />
+          {[lado.slice(0, 2), lado.slice(2, 4)].map((columna, c) =>
+            columna.length ? (
+              <div key={c} className={`grid gap-2 ${columna.length > 1 ? "grid-rows-2" : ""} ${c ? "hidden lg:grid" : ""}`}>
+                {columna.map((foto, k) => <Miniatura key={foto} n={1 + c * 2 + k} fotos={fotos} titulo={titulo} tipo={tipo} abre={abre} />)}
+              </div>
+            ) : null,
+          )}
+          {total > 1 ? (
+            <button type="button" onClick={() => abre(0)} className="absolute bottom-4 right-4 h-11 rounded-full bg-white px-5 text-sm font-semibold text-[#0B1D33] shadow-lg">
+              Ver las {total} fotos
             </button>
-          );
-        })}
+          ) : null}
+        </div>
       </section>
-
-      <button
-        type="button"
-        onClick={() => setAbierta(0)}
-        className="mb-6 -mt-3 text-sm font-medium text-[#0B1D33] underline underline-offset-4"
-      >
-        Ver las {total} fotos
-      </button>
 
       {abierta !== null ? (
         <div
@@ -95,6 +85,7 @@ export default function GaleriaDelAnuncio({ fotos, titulo }: { fotos: string[]; 
           </p>
           <button
             type="button"
+            autoFocus
             onClick={cierra}
             className="absolute top-4 right-4 h-11 w-11 rounded-full bg-white/15 text-xl text-white hover:bg-white/25"
             aria-label="Cerrar"
@@ -126,5 +117,16 @@ export default function GaleriaDelAnuncio({ fotos, titulo }: { fotos: string[]; 
         </div>
       ) : null}
     </>
+  );
+}
+
+function Miniatura({ n, fotos, titulo, tipo, abre, grande = false }: {
+  n: number; fotos: string[]; titulo: string; tipo: string; abre: (n: number) => void; grande?: boolean;
+}) {
+  if (!fotos.length) return <div className="relative"><Foto alt="" sizes="60vw" tipo={tipo} /></div>;
+  return (
+    <button type="button" onClick={() => abre(n)} aria-label={`Ver la foto ${n + 1} de ${fotos.length}`} className="relative overflow-hidden bg-slate-200">
+      <Foto src={fotos[n]} alt={`${titulo}, foto ${n + 1}`} sizes={grande ? "(max-width: 1280px) 62vw, 700px" : "(max-width: 1280px) 30vw, 340px"} prioridad={grande} tipo={tipo} className="transition duration-500 hover:scale-[1.03]" />
+    </button>
   );
 }

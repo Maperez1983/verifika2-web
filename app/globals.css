@@ -100,3 +100,25 @@ a:not([class]) {
 @media(max-width:420px){.portal-chat-panel{position:fixed;inset:8px;width:auto;max-height:none}.portal-chat-grid{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.portal-chat-widget *{scroll-behavior:auto!important;transition:none!important;animation:none!important}}
 .portal-chat-panel.hidden{display:none}
+
+/* Portal: filas y fotos que se deslizan, sin barra a la vista. */
+.v2-pista{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.v2-pista::-webkit-scrollbar{display:none}
+.v2-late{animation:v2-late .35s ease-out}
+@keyframes v2-late{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
+.v2-barra{accent-color:var(--primary);cursor:pointer;touch-action:pan-y}
+/* Alto de «Descubrir»: la pantalla menos la cabecera y, en móvil, la barra de abajo. */
+.v2-alto-descubrir{height:calc(100svh - 64px - 56px - env(safe-area-inset-bottom));min-height:420px}
+.v2-barra-movil{padding-bottom:env(safe-area-inset-bottom)}
+@media(min-width:768px){.v2-alto-descubrir{height:calc(100svh - 64px)}}
+/* La barra de abajo tapaba el botón del asistente y el final de la página. */
+@media(max-width:767px){
+  body:has(.v2-barra-movil){padding-bottom:calc(56px + env(safe-area-inset-bottom))}
+  body:has(.v2-barra-movil) .portal-chat-widget,body:has(.v2-barra-movil) .v2-chat{bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+.v2-contacto{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+@media(max-width:1023px){
+  body:has(.v2-contacto){padding-bottom:calc(70px + env(safe-area-inset-bottom))}
+  body:has(.v2-contacto) .portal-chat-widget,body:has(.v2-contacto) .v2-chat{bottom:calc(82px + env(safe-area-inset-bottom))}
+}
+@media(prefers-reduced-motion:reduce){.v2-late{animation:none}}
