@@ -24,7 +24,7 @@ export default function Cuota({ precio }: { precio: number }) {
         <Barra id="anos" etiqueta="Plazo" valor={`${anos} años`} min={5} max={40} paso={1} v={anos} pon={setAnos} />
         <Barra id="interes" etiqueta="Interés fijo" valor={`${interes.toLocaleString("es-ES", { minimumFractionDigits: 1 })} %`} min={0.5} max={8} paso={0.1} v={interes} pon={setInteres} />
       </div>
-      <p className="pt-4 text-xs leading-5 text-slate-600">Es una cuenta orientativa con los datos que pones tú, no una oferta de préstamo. No incluye impuestos, notaría, registro ni seguros.</p>
+      <p className="pt-4 text-sm leading-6 text-slate-600">Es una cuenta orientativa. Los valores iniciales son un ejemplo: cámbialos por los tuyos. No es una oferta de préstamo ni incluye impuestos, notaría, registro ni seguros.</p>
     </section>
   );
 }

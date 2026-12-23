@@ -418,10 +418,10 @@ async function recorridoPublico(ctx) {
     ["/", "¿Qué casa te apetece mirar hoy?"],
     ["/", "Piso QA verificado"],
     ["/plataforma", "Portal inmobiliario premium"],
-    ["/descubrir", "Descubrir casas"],
+    ["/descubrir", "Descubrir inmuebles"],
     ["/guardados", "Tus guardados"],
     // Con una sola casa publicada no hay reto, y la página lo dice en vez de romperse.
-    ["/adivina", "Hoy no hay casas suficientes"],
+    ["/adivina", "Ahora mismo no podemos preparar el juego"],
     ["/como-funciona", "Del CRM a la venta"],
     ["/seguridad-juridica", "Menos incertidumbre documental"],
     ["/compradores", "Experiencia comprador"],
@@ -476,12 +476,19 @@ async function recorridoComprador(ctx) {
   const frase = async (q) => (await get(baseUrl, `/inmuebles?q=${encodeURIComponent(q)}`)).text();
   assert((await frase("piso de 3 habitaciones con terraza en Málaga hasta 250.000")).includes("Quitar Hasta 250.000"), "/inmuebles should turn a sentence into filters");
   assert((await frase("piso de 3 habitaciones con terraza en Málaga hasta 250.000")).includes(`href="/inmuebles/${listingId}"`), "/inmuebles should find the listing that matches the sentence");
+  for (const [q, chip] of [
+    ["apartamento por 250.000 euros", "Hasta 250.000"], ["entre 100000 y 250,000", "Hasta 250.000"], ["dúplex barato con 1 baño", "1 baño"],
+  ]) {
+    const html = await frase(q);
+    assert(html.includes(`Quitar ${chip}`) && html.includes(`href="/inmuebles/${listingId}"`), `/inmuebles should understand «${q}»`);
+  }
+  assert((await frase("chalet")).includes("Quitar Casa"), "/inmuebles should read chalet as casa");
   const caro = await frase("hasta 200 mil");
   assert(caro.includes("No hay nada con esos filtros") && !caro.includes(`href="/inmuebles/${listingId}"`), "/inmuebles should leave out listings above the maximum price");
 
   // Una lista compartida se ve sin tener nada guardado; un identificador inventado no rompe.
   const compartida = await (await get(baseUrl, `/guardados?lista=${listingId},no-existe`)).text();
-  assert(compartida.includes("Te han enviado esta casa"), "/guardados should show a shared list");
+  assert(compartida.includes("Te han enviado esta casa") && compartida.includes("ya no aparece en el portal"), "/guardados should show a shared list and say what is missing");
 
   const detailRes = await get(baseUrl, `/inmuebles/${listingId}`, portalCookie);
   const detailHtml = await detailRes.text();

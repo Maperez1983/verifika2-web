@@ -320,6 +320,25 @@ export async function fetchPortalListings(options?: {
   if (options?.galeria) url.searchParams.set("galeria", "1");
   if (options?.limit) url.searchParams.set("limit", String(options.limit));
 
+  // La galería cuesta al CRM una consulta por anuncio y la piden casi todas las páginas:
+  // se comparte un minuto entre visitas. Los fallos no se guardan.
+  if (options?.galeria) {
+    const clave = url.toString();
+    const previa = galerias.get(clave);
+    if (previa && previa.hasta > Date.now()) return previa.anuncios;
+    const anuncios = leeListado(url);
+    galerias.set(clave, { hasta: Date.now() + 60_000, anuncios });
+    const olvida = () => { if (galerias.get(clave)?.anuncios === anuncios) galerias.delete(clave); };
+    anuncios.then((lista) => { if (!lista.length) olvida(); }, olvida);
+    return anuncios;
+  }
+  return leeListado(url);
+}
+
+// Las páginas piden solo un par de combinaciones fijas: el mapa no crece con las visitas.
+const galerias = new Map<string, { hasta: number; anuncios: Promise<Listing[]> }>();
+
+async function leeListado(url: URL): Promise<Listing[]> {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return [];
   const data = (await res.json()) as unknown;

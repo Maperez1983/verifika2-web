@@ -4,13 +4,13 @@ import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
 import { ACTUALIZADO, titularCompleto } from "@/lib/legal";
 
-export default function LegalPage({ title, children }: { title: string; children: ReactNode }) {
+export default function LegalPage({ title, actualizado = ACTUALIZADO, children }: { title: string; actualizado?: string; children: ReactNode }) {
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)] text-[color:var(--foreground)]">
       <PublicHeader showBack backHref="/" backLabel="Inicio" />
       <main className="mx-auto w-full max-w-3xl flex-1 px-6 py-12">
         <h1 className="text-3xl font-semibold tracking-tight">{title}</h1>
-        <p className="pt-2 text-xs text-slate-500">Última actualización: {ACTUALIZADO}</p>
+        <p className="pt-2 text-xs text-slate-500">Última actualización: {actualizado}</p>
         {!titularCompleto() ? (
           <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
             Faltan datos identificativos del titular. Se publicarán aquí en cuanto estén completos.

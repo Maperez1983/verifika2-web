@@ -45,7 +45,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
   const { id } = await params;
   const [listing, otros] = await Promise.all([
     fetchPortalListing(id).catch(() => null),
-    fetchPortalListings({ limit: 120, galeria: true }).catch(() => []),
+    fetchPortalListings({ limit: 300, galeria: true }).catch(() => []),
   ]);
   if (!listing) notFound();
   const t = aTarjeta(listing);
@@ -125,13 +125,13 @@ export default async function ListingDetailPage({ params }: PageProps) {
               <h2 className="text-xl font-semibold tracking-tight">Dónde está</h2>
               <p className="pt-2 text-slate-800">{lugar || listing.city}</p>
               <p className="pt-1 text-sm text-slate-600">
-                {mapHref ? null : `${agencia} te da la dirección exacta al concertar la visita.`}
+                {mapHref || listing.address ? null : `${agencia} te confirma la dirección al gestionar la visita.`}
                 {mapHref ? <a href={mapHref} target="_blank" rel="noreferrer" className="inline-flex h-11 items-center font-semibold text-[#0B1D33] underline underline-offset-4">Ver en el mapa</a> : null}
               </p>
             </section>
 
             <section id="documentacion" className="scroll-mt-20 pt-10">
-              <h2 className="text-xl font-semibold tracking-tight">Qué está comprobado</h2>
+              <h2 className="text-xl font-semibold tracking-tight">Qué está comprobado y qué falta</h2>
               {comprobaciones.length ? (
                 <ul className="mt-3 divide-y divide-[color:var(--border)] rounded-2xl border border-[color:var(--border)] bg-white px-4">
                   {comprobaciones.map((c) => (
@@ -145,12 +145,12 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </ul>
               ) : <p className="pt-2 text-sm text-slate-600">La agencia aún no ha registrado comprobaciones de este anuncio.</p>}
               <p className="pt-3 text-sm leading-6 text-slate-600">
-                «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia.
+                «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia. «Pendiente» no es un defecto del inmueble: es algo que aún no se ha aportado.
                 {listing.verifiedAt ? ` Publicado el ${listing.verifiedAt}.` : ""}{" "}
                 <Link href="/verificacion" className="font-medium underline underline-offset-4">Qué significa cada una</Link>
               </p>
               <p className="pt-3 text-sm leading-6 text-slate-600">
-                ¿Quieres los papeles revisados antes de ofertar? Verificación básica desde 49 € y dossier completo desde 149 €.{" "}
+                ¿Quieres una revisión documental antes de ofertar? Es un servicio aparte, bajo solicitud: verificación básica desde 49 € y dossier completo desde 149 € (precios orientativos).{" "}
                 <Link href={dossier} className="font-medium underline underline-offset-4">Ver qué incluyen</Link>
               </p>
             </section>

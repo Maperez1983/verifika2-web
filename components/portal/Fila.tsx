@@ -18,7 +18,7 @@ export default function Fila({
           <h2 className="text-2xl font-semibold tracking-tight">{titulo}</h2>
           {texto ? <p className="pt-1 text-sm text-slate-600">{texto}</p> : null}
         </div>
-        {verTodo ? <Link href={verTodo} className="shrink-0 py-2 text-sm font-semibold underline underline-offset-4">Ver todos</Link> : null}
+        {verTodo ? <Link href={verTodo} className="inline-flex min-h-11 shrink-0 items-center text-sm font-semibold underline underline-offset-4">Ver todos</Link> : null}
       </div>
       <div className="v2-pista mx-auto flex max-w-7xl snap-x scroll-px-5 gap-4 overflow-x-auto px-5 pt-4">
         {items.map(({ t, nota }, n) => (

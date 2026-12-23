@@ -14,7 +14,11 @@ const nextConfig: NextConfig = {
       return { protocol: protocol === "http:" ? "http" : "https", hostname, port, pathname: FOTOS };
     }),
     deviceSizes: [480, 750, 1080, 1600],
-    minimumCacheTTL: 86400,
+    // La dirección de una foto no cambia si la agencia la quita o la reordena. Con copia en
+    // disco, Next seguiría sirviendo una foto retirada (la revalida con un 404 y se queda la
+    // vieja). Sin disco y con cinco minutos en el navegador, retirarla en el CRM la retira aquí.
+    maximumDiskCacheSize: 0,
+    minimumCacheTTL: 300,
   },
 };
 

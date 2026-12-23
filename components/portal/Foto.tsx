@@ -6,7 +6,7 @@ import { propertyTypeLabel } from "@/lib/listings";
 
 /**
  * Foto de un anuncio, al tamaño del hueco. Si el optimizador falla, prueba con la
- * original; y si tampoco, dice «Sin fotos todavía» en vez de dejar un hueco roto.
+ * original; y si tampoco, lo dice en vez de dejar un hueco roto.
  */
 export default function Foto({
   src, alt, sizes, prioridad = false, tipo, className = "",
@@ -17,7 +17,7 @@ export default function Foto({
   if (!src || fallos > 1) {
     return (
       <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-slate-200 to-slate-300 p-6 text-center text-sm font-medium text-slate-600">
-        {tipo ? `${propertyTypeLabel(tipo)} · ` : ""}Sin fotos todavía
+        {tipo ? `${propertyTypeLabel(tipo)} · ` : ""}{src ? "No se ha podido cargar la foto" : "Sin fotos todavía"}
       </div>
     );
   }

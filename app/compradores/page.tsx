@@ -47,7 +47,7 @@ const steps = [
 
 const buyerWorkspace = [
   {
-    title: "Inmuebles guardados",
+    title: "Inmuebles consultados",
     desc: "Comparativa de fichas consultadas, visitas solicitadas y operaciones activas.",
   },
   {

@@ -1,6 +1,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import BotonGuardados from "@/components/portal/BotonGuardados";
+import Desplegable from "@/components/site/Desplegable";
+import Volver from "@/components/site/Volver";
 
 // Quien entra viene a mirar casas: arriba, solo eso, vender y las agencias. Lo demás
 // (verificación, cómo funciona, certificación…) está en el menú del móvil y en el pie.
@@ -34,10 +36,10 @@ export default function PublicHeader({
   current?: Current; showBack?: boolean; backHref?: string; backLabel?: string;
 }) {
   return (
-    <header className="sticky top-0 z-30 border-b border-[color:var(--border)] bg-white">
+    <header className="sticky top-0 z-30 has-[details[open]]:z-[61] border-b border-[color:var(--border)] bg-white">
       <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-3 px-5">
         {showBack ? (
-          <Link href={backHref} aria-label={backLabel === "Volver" ? backLabel : `Volver a ${backLabel}`} className="-ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-xl hover:bg-[color:var(--surface-2)]">←</Link>
+          <Volver href={backHref} etiqueta={backLabel === "Volver" ? backLabel : `Volver a ${backLabel}`} />
         ) : null}
         <Link href="/" aria-label="Verifika2, inicio" className="flex shrink-0 items-center gap-2">
           <Image src="/brand/verifika2_mark.svg" alt="" width={34} height={34} preload />
@@ -54,7 +56,7 @@ export default function PublicHeader({
 
         <div className="ml-auto flex items-center gap-1">
           <BotonGuardados />
-          <details className="relative">
+          <Desplegable className="relative">
             <summary className="inline-flex h-11 cursor-pointer list-none items-center rounded-full border border-slate-300 px-4 text-sm font-semibold hover:bg-[color:var(--surface-2)] [&::-webkit-details-marker]:hidden">
               <span className="hidden lg:inline">Entrar</span><span className="lg:hidden">Menú</span>
             </summary>
@@ -70,7 +72,7 @@ export default function PublicHeader({
                 </Link>
               ))}
             </div>
-          </details>
+          </Desplegable>
         </div>
       </div>
     </header>

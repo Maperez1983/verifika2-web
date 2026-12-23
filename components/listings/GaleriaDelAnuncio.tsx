@@ -28,7 +28,6 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
   useEffect(() => {
     if (abierta === null) return;
     const teclas = (ev: KeyboardEvent) => {
-      if (ev.key === "Escape") cierra();
       if (ev.key === "ArrowRight") mueve(1);
       if (ev.key === "ArrowLeft") mueve(-1);
     };
@@ -47,6 +46,7 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
       <section aria-label="Fotos del inmueble">
         <div className="relative aspect-[4/3] md:hidden">
           <Carrusel fotos={fotos} titulo={titulo} tipo={tipo} sizes="100vw" prioridad alPulsar={abre} />
+          {total ? <button type="button" onClick={() => abre(0)} className="absolute bottom-3 right-3 z-10 h-11 rounded-full bg-black/60 px-4 text-sm font-semibold text-white">Ampliar</button> : null}
         </div>
         <div className={`relative hidden h-[460px] gap-2 overflow-hidden rounded-3xl md:grid ${lado.length ? "grid-cols-[2fr_1fr]" : ""} ${lado.length > 2 ? "lg:grid-cols-[2fr_1fr_1fr]" : ""}`}>
           <Miniatura n={0} fotos={fotos} titulo={titulo} tipo={tipo} abre={abre} grande />
@@ -66,11 +66,12 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
       </section>
 
       {abierta !== null ? (
-        <div
-          role="dialog"
-          aria-modal="true"
+        <dialog
+          // showModal deja el resto de la página fuera del alcance del tabulador.
+          ref={(d) => { if (d && !d.open) d.showModal(); }}
+          onCancel={(ev) => { ev.preventDefault(); cierra(); }}
           aria-label={`Fotos de ${titulo}`}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="fixed inset-0 m-0 flex h-full max-h-none w-full max-w-none items-center justify-center bg-black/90 p-4"
           onClick={cierra}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -98,7 +99,7 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
               ev.stopPropagation();
               mueve(-1);
             }}
-            className="absolute left-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-white/15 text-2xl text-white hover:bg-white/25"
+            className="absolute left-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-black/60 text-2xl text-white hover:bg-black/80"
             aria-label="Foto anterior"
           >
             ‹
@@ -109,12 +110,12 @@ export default function GaleriaDelAnuncio({ fotos, titulo, tipo }: { fotos: stri
               ev.stopPropagation();
               mueve(1);
             }}
-            className="absolute right-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-white/15 text-2xl text-white hover:bg-white/25"
+            className="absolute right-3 top-1/2 h-12 w-12 -translate-y-1/2 rounded-full bg-black/60 text-2xl text-white hover:bg-black/80"
             aria-label="Foto siguiente"
           >
             ›
           </button>
-        </div>
+        </dialog>
       ) : null}
     </>
   );

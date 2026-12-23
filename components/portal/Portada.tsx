@@ -21,7 +21,7 @@ export default function Portada({ todos, reto }: { todos: Tarjeta[]; reto: Tarje
   const cambios = todos.flatMap((t) => {
     const g = m.guardados[t.id];
     return g && g.precio && t.precio && g.precio !== t.precio
-      ? [{ t, nota: t.precio < g.precio ? `Ha bajado ${euros(g.precio - t.precio)} desde que lo guardaste` : `Ha subido ${euros(t.precio - g.precio)} desde que lo guardaste` }]
+      ? [{ t, nota: t.precio < g.precio ? `Ha bajado ${euros(g.precio - t.precio)} desde que la guardaste` : `Ha subido ${euros(t.precio - g.precio)} desde que la guardaste` }]
       : [];
   });
   const novedades = [...cambios, ...nuevos.filter((t) => !cambios.some((c) => c.t.id === t.id)).map((t) => ({ t, nota: "Nuevo desde tu última visita" }))];
@@ -53,7 +53,7 @@ export default function Portada({ todos, reto }: { todos: Tarjeta[]; reto: Tarje
               Pasar casas una a una
             </Link>
             {heroe ? (
-              <Link href={`/inmuebles/${heroe.id}`} className="py-2 text-white/85 underline underline-offset-4">
+              <Link href={`/inmuebles/${heroe.id}`} className="inline-flex min-h-11 items-center text-white/85 underline underline-offset-4">
                 La de la foto: {heroe.lugar}, {heroe.precioLabel}
               </Link>
             ) : null}
@@ -79,7 +79,7 @@ export default function Portada({ todos, reto }: { todos: Tarjeta[]; reto: Tarje
             </span>
             <span className="flex flex-col justify-center p-6 md:p-10">
               <span className="text-3xl font-semibold tracking-tight md:text-4xl">¿Cuánto cuesta esta casa?</span>
-              <span className="pt-3 text-base">Mira las fotos, di un precio y comprueba si tienes ojo. Cada día salen casas distintas.</span>
+              <span className="pt-3 text-base">Mira las fotos, di un precio y comprueba si tienes ojo. Cada día, una nueva selección.</span>
               <span className="mt-6 inline-flex h-12 w-fit items-center rounded-full bg-[#0B1D33] px-6 font-semibold text-white group-hover:bg-[#0F2742]">Jugar</span>
             </span>
           </Link>
@@ -91,9 +91,9 @@ export default function Portada({ todos, reto }: { todos: Tarjeta[]; reto: Tarje
       ))}
 
       <section className="mx-auto grid w-full max-w-7xl gap-4 px-5 pt-14 md:grid-cols-3">
-        <Puerta href="/verificacion" titulo="Qué está comprobado" texto="Cada anuncio enseña qué papeles constan en la agencia y cuáles faltan." />
-        <Puerta href="/propietarios" titulo="Quiero vender mi casa" texto="Publica tu inmueble y sigue las visitas y las ofertas desde tu portal." />
-        <Puerta href="/plataforma" titulo="Soy una inmobiliaria" texto="Publica tu cartera desde el CRM y recibe aquí las solicitudes." />
+        <Puerta href="/verificacion" titulo="Qué está comprobado y qué falta" texto="Cada anuncio enseña qué papeles constan en la agencia y cuáles faltan." />
+        <Puerta href="/propietarios" titulo="Quiero vender mi casa" texto="Solicita publicar tu inmueble. Tu agencia te dará un enlace para seguir las visitas y las ofertas." />
+        <Puerta href="/plataforma" titulo="Soy una inmobiliaria" texto="Publica tu cartera desde el CRM y recibe en él las solicitudes." />
       </section>
     </main>
   );

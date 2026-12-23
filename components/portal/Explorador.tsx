@@ -1,38 +1,27 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import FichaCorta from "@/components/portal/FichaCorta";
 import { IcoEquis, IcoLupa } from "@/components/portal/Iconos";
 import { PROPERTY_TYPES } from "@/lib/listings";
-import { entiende, filtra, SIN_FILTROS, type Filtros } from "@/lib/portal/buscar";
+import { aDireccion, entiende, filtra, filtrosDe, SIN_FILTROS, type Filtros } from "@/lib/portal/buscar";
 import { euros, type Tarjeta } from "@/lib/portal/tarjeta";
+import { ultimaBusqueda } from "@/lib/portal/ultima";
 
 const TOPES_VENTA = [100000, 150000, 200000, 250000, 300000, 400000, 500000, 750000];
 const TOPES_ALQUILER = [600, 800, 1000, 1200, 1500, 2000];
 
-/** Los filtros van en la dirección: así se puede compartir la búsqueda o volver atrás. */
-function aDireccion(f: Filtros) {
-  const p = new URLSearchParams();
-  if (f.texto) p.set("texto", f.texto);
-  if (f.operacion) p.set("operacion", f.operacion);
-  if (f.tipo) p.set("tipo", f.tipo);
-  if (f.precioMax) p.set("hasta", String(f.precioMax));
-  if (f.habitaciones) p.set("hab", String(f.habitaciones));
-  if (f.extras.length) p.set("con", f.extras.join(","));
-  if (f.orden !== "recientes") p.set("orden", f.orden);
-  return p.size ? `/inmuebles?${p}` : "/inmuebles";
-}
-
-export default function Explorador({ todos, inicial }: { todos: Tarjeta[]; inicial: Filtros }) {
-  const [f, setF] = useState(inicial);
+export default function Explorador({ todos }: { todos: Tarjeta[] }) {
+  const direccion = useSearchParams();
+  const f = useMemo(() => filtrosDe(direccion), [direccion]);
   const [frase, setFrase] = useState("");
   const vistos = useMemo(() => filtra(todos, f), [todos, f]);
   const pon = (cambio: Partial<Filtros>) => {
-    const nuevo = { ...f, ...cambio };
-    setF(nuevo);
-    window.history.replaceState(null, "", aDireccion(nuevo));
+    window.history.replaceState(null, "", aDireccion({ ...f, ...cambio }));
   };
+  useEffect(() => { ultimaBusqueda.direccion = aDireccion(f); }, [f]);
 
   const tipos = PROPERTY_TYPES.filter(([v]) => todos.some((t) => t.tipo === v));
   const extras = [...new Set(todos.flatMap((t) => t.extras))];
@@ -44,6 +33,7 @@ export default function Explorador({ todos, inicial }: { todos: Tarjeta[]; inici
   if (f.operacion) puestos.push([f.operacion === "alquiler" ? "Alquiler" : "Venta", { operacion: "", precioMax: 0 }]);
   if (nombreTipo) puestos.push([nombreTipo, { tipo: "" }]);
   if (f.habitaciones) puestos.push([`${f.habitaciones} o más hab.`, { habitaciones: 0 }]);
+  if (f.banos) puestos.push([f.banos === 1 ? "1 baño" : `${f.banos} o más baños`, { banos: 0 }]);
   if (f.precioMax) puestos.push([`Hasta ${euros(f.precioMax)}`, { precioMax: 0 }]);
   f.extras.forEach((e) => puestos.push([e, { extras: f.extras.filter((x) => x !== e) }]));
   if (f.texto) puestos.push([`«${f.texto}»`, { texto: "" }]);
@@ -77,7 +67,7 @@ export default function Explorador({ todos, inicial }: { todos: Tarjeta[]; inici
         </button>
       </form>
 
-      <div className="v2-pista -mx-5 flex gap-2 overflow-x-auto px-5 pt-3">
+      <div className="v2-pista v2-sigue -mx-5 flex gap-2 overflow-x-auto px-5 pt-3">
         {hayAlquiler ? (
           <Elige etiqueta="Operación" valor={f.operacion} opciones={[["", "Venta y alquiler"], ["venta", "Venta"], ["alquiler", "Alquiler"]]} alCambiar={(v) => pon({ operacion: v as Filtros["operacion"], precioMax: 0 })} />
         ) : null}
@@ -108,11 +98,11 @@ export default function Explorador({ todos, inicial }: { todos: Tarjeta[]; inici
       {puestos.length ? (
         <div className="flex flex-wrap items-center gap-2 pt-4">
           {puestos.map(([texto, quita]) => (
-            <button key={texto} type="button" onClick={() => pon(quita)} aria-label={`Quitar ${texto}`} className="inline-flex h-9 items-center gap-1.5 rounded-full bg-[#fdf3d7] pl-3.5 pr-2.5 text-sm font-medium text-[#5a4300]">
+            <button key={texto} type="button" onClick={() => pon(quita)} aria-label={`Quitar ${texto}`} className="inline-flex h-11 items-center gap-1.5 rounded-full bg-[#fdf3d7] pl-3.5 pr-2.5 text-sm font-medium text-[#5a4300]">
               {texto} <IcoEquis className="h-4 w-4" />
             </button>
           ))}
-          <button type="button" onClick={() => pon({ ...SIN_FILTROS, orden: f.orden })} className="h-9 px-2 text-sm font-semibold underline underline-offset-4">Quitar todo</button>
+          <button type="button" onClick={() => pon({ ...SIN_FILTROS, orden: f.orden })} className="h-11 px-2 text-sm font-semibold underline underline-offset-4">Quitar todo</button>
         </div>
       ) : null}
 

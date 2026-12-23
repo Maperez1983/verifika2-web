@@ -160,7 +160,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     }
     push(
       "bot",
-      `${base} ${listing.verifiedAt ? `Está publicado desde el ${listing.verifiedAt}. ` : ""}Lo que consta comprobado figura en el dossier de la ficha; el resto de la documentación se confirma bajo solicitud comercial.`,
+      `${base} ${listing.verifiedAt ? `Está publicado desde el ${listing.verifiedAt}. ` : ""}Lo que consta comprobado figura en «Qué está comprobado y qué falta», en la ficha; el resto de la documentación se confirma bajo solicitud comercial.`,
     );
   };
 
@@ -620,7 +620,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
         >
           <Image src="/brand/verifika2_mark.svg" alt="" width={18} height={18} className="rounded-full bg-white p-0.5" />
           {/* El mismo texto que el asistente del CRM: según la página salía «Chat» o «¿Buscas inmueble?». */}
-          <span className="hidden sm:inline">¿Buscas inmueble?</span>
+          <span className={scope === "listing" ? "hidden" : "hidden sm:inline"}>¿Buscas inmueble?</span>
           <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" />
         </button>
       )}

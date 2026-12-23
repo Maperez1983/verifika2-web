@@ -104,6 +104,8 @@ a:not([class]) {
 /* Portal: filas y fotos que se deslizan, sin barra a la vista. */
 .v2-pista{scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .v2-pista::-webkit-scrollbar{display:none}
+/* Se desvanece a la derecha: hay más filtros si se desliza. */
+@media(max-width:1023px){.v2-sigue{padding-right:48px;mask-image:linear-gradient(to left,transparent,#000 48px)}}
 .v2-late{animation:v2-late .35s ease-out}
 @keyframes v2-late{0%{transform:scale(.6)}60%{transform:scale(1.25)}100%{transform:scale(1)}}
 .v2-barra{accent-color:var(--primary);cursor:pointer;touch-action:pan-y}
@@ -115,6 +117,11 @@ a:not([class]) {
 @media(max-width:767px){
   body:has(.v2-barra-movil){padding-bottom:calc(56px + env(safe-area-inset-bottom))}
   body:has(.v2-barra-movil) .portal-chat-widget,body:has(.v2-barra-movil) .v2-chat{bottom:calc(68px + env(safe-area-inset-bottom))}
+}
+/* En el móvil, el botón del asistente del CRM solo con icono: con texto tapaba precios. */
+@media(max-width:639px){
+  .portal-chat-widget .portal-chat-launcher{width:48px;min-height:48px;padding:0;font-size:0}
+  .portal-chat-widget .portal-chat-launcher::before{content:"";width:22px;height:22px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23fff' stroke-width='1.9' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v11H10l-4 4v-4H4z'/%3E%3C/svg%3E") center/contain no-repeat}
 }
 .v2-contacto{padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 @media(max-width:1023px){

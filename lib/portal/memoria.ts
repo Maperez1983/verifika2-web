@@ -103,6 +103,11 @@ export function descarta(id: string) {
   cambia((m) => ({ ...m, descartados: [...m.descartados.filter((x) => x !== id), id].slice(-500) }));
 }
 
+/** Deshace un «no me interesa». */
+export function recupera(id: string) {
+  cambia((m) => ({ ...m, descartados: m.descartados.filter((x) => x !== id) }));
+}
+
 export function recuperaDescartados() {
   cambia((m) => ({ ...m, descartados: [] }));
 }
@@ -111,5 +116,6 @@ export function borraTodo() {
   cambia(() => VACIA);
   try {
     localStorage.removeItem(CLAVE);
+    localStorage.removeItem("v2_reto_mejor");
   } catch {}
 }

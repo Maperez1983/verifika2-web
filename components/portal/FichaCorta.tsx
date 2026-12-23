@@ -32,7 +32,7 @@ export default function FichaCorta({
           {[t.operacion === "alquiler" ? `${t.tipoLabel} en alquiler` : t.tipoLabel, ...datos(t)].join(" · ")}
         </span>
         <span className="line-clamp-1 block pt-0.5 text-sm text-slate-600 group-hover:underline">{t.lugar || t.titulo}</span>
-        {nota ? <span className="line-clamp-1 block pt-1 text-xs font-medium text-[#8a6100]">{nota}</span> : null}
+        {nota ? <span className="line-clamp-1 block pt-1 text-sm font-medium text-[#8a6100]">{nota}</span> : null}
       </Link>
     </article>
   );

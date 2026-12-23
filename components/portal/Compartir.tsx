@@ -7,14 +7,18 @@ import { IcoCompartir } from "@/components/portal/Iconos";
 export async function comparte(datos: { title: string; text?: string; url: string }) {
   try {
     if (navigator.share && matchMedia("(pointer: coarse)").matches) {
-      await navigator.share(datos);
-      return "";
+      try {
+        await navigator.share(datos);
+        return "";
+      } catch (e) {
+        // Cerrar el menú no es un error; si no se deja abrir (webview, marco), se copia.
+        if ((e as Error)?.name === "AbortError") return "";
+      }
     }
     await navigator.clipboard.writeText([datos.text, datos.url].filter(Boolean).join("\n"));
-    return "Copiado";
-  } catch (e) {
-    // Cerrar el menú de compartir no es un error.
-    return (e as Error)?.name === "AbortError" ? "" : "No se ha podido copiar";
+    return "Enlace copiado";
+  } catch {
+    return "No se ha podido copiar";
   }
 }
 

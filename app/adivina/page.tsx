@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function AdivinaPage() {
-  const listings = await fetchPortalListings({ limit: 120, galeria: true }).catch(() => []);
+  const listings = await fetchPortalListings({ limit: 300, galeria: true }).catch(() => []);
   const dia = hoy();
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)]">

@@ -9,12 +9,16 @@ import { crmPublicOrigin, fetchPortalListings, houseChatSiteKey } from "@/lib/cr
 import { hoy, retoDelDia } from "@/lib/portal/reto";
 import { aTarjeta } from "@/lib/portal/tarjeta";
 
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = {
+  title: { absolute: "Verifika2 — Casas en venta y alquiler" },
+  description: "Mira casas en venta y alquiler, guarda las que te gusten y consulta qué está comprobado en cada anuncio y qué falta.",
+  alternates: { canonical: "/" },
+};
 // Los anuncios entran y salen del CRM: la portada se pinta en cada visita.
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  const listings = await fetchPortalListings({ limit: 120, galeria: true }).catch(() => []);
+  const listings = await fetchPortalListings({ limit: 300, galeria: true }).catch(() => []);
   const todos = listings.map(aTarjeta);
   return (
     <div className="flex flex-1 flex-col bg-[color:var(--background)]">
