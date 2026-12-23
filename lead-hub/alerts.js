@@ -40,7 +40,6 @@ export function normalizeAlert(body) {
     label: texto(b.label, 200),
     seen: normalizeSeen(b.seen),
     privacyVersion: texto(b.privacy_version, 80),
-    agencyContact: b.agency_contact === true,
   };
   const ok = alert.email && alert.kind && alert.criteria.length <= 2000 && alert.label && alert.seen && alert.privacyVersion;
   return ok ? alert : null;
@@ -122,13 +121,13 @@ export function createAlerts(pool) {
           return { send: false, reason: "recently_sent" };
         }
         const { rows } = await db.query(
-          `insert into public.portal_alerts(person_id, kind, criteria, label, seen, privacy_version, agency_contact)
-           values ($1, $2, $3, $4, $5, $6, $7)
+          `insert into public.portal_alerts(person_id, kind, criteria, label, seen, privacy_version)
+           values ($1, $2, $3, $4, $5, $6)
            on conflict (person_id, kind, criteria) do update set
              label = excluded.label, seen = excluded.seen, privacy_version = excluded.privacy_version,
-             agency_contact = excluded.agency_contact, confirmation_sent_at = now()
+             confirmation_sent_at = now()
            returning id;`,
-          [person.id, alert.kind, alert.criteria, alert.label, JSON.stringify(alert.seen), alert.privacyVersion, alert.agencyContact],
+          [person.id, alert.kind, alert.criteria, alert.label, JSON.stringify(alert.seen), alert.privacyVersion],
         );
         return { send: true, id: String(rows[0].id), token: person.token };
       });
@@ -143,14 +142,26 @@ export function createAlerts(pool) {
       });
     },
 
-    async confirm(token, id) {
+    /**
+     * `agencyContact`: si la agencia puede además escribirle. Se pregunta aquí y no al pedir
+     * el aviso, porque aquí ya sabemos que quien contesta es quien recibe ese correo.
+     */
+    async confirm(token, id, agencyContact = false) {
       const person = await personaDe(pool, token);
       if (!person) return false;
       const { rowCount } = await pool.query(
-        "update public.portal_alerts set status = 'active', confirmed_at = coalesce(confirmed_at, now()) where id = $1 and person_id = $2;",
-        [id, person.id],
+        "update public.portal_alerts set status = 'active', confirmed_at = coalesce(confirmed_at, now()), agency_contact = agency_contact or $3 where id = $1 and person_id = $2;",
+        [id, person.id, agencyContact === true],
       );
       return rowCount > 0;
+    },
+
+    /** Retira el permiso para que la agencia le escriba, sin perder los avisos. */
+    async withdrawContact(token) {
+      const person = await personaDe(pool, token);
+      if (!person) return false;
+      await pool.query("update public.portal_alerts set agency_contact = false where person_id = $1;", [person.id]);
+      return true;
     },
 
     async list(token) {

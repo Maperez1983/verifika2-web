@@ -70,6 +70,13 @@ const rutasDeAvisos = {
     const a = avisos.personas.find((x) => x.token === b.token)?.alerts.find((x) => x.id === b.id);
     if (!a) return null;
     a.status = "active";
+    a.agency_contact = b.agency_contact;
+    return { ok: true };
+  },
+  "/v1/alerts/withdraw-contact": (b) => {
+    const p = avisos.personas.find((x) => x.token === b.token);
+    if (!p) return null;
+    for (const a of p.alerts) a.agency_contact = false;
     return { ok: true };
   },
   "/v1/alerts/remove": (b) => {
@@ -611,7 +618,7 @@ async function recorridoAvisos({ baseUrl }) {
     body: JSON.stringify({ email: "ana@example.test", acepta: true, privacidad: version, ...cuerpo }),
   });
   const formulario = (ruta, campos) => fetch(`${baseUrl}${ruta}`, { method: "POST", redirect: "manual", body: new URLSearchParams(campos) });
-  const busqueda = { tipo: "busqueda", busqueda: "tipo=piso&hasta=300000&texto=Centro https://malo.example/x" };
+  const busqueda = { tipo: "busqueda", busqueda: "tipo=piso&hasta=300000&texto=Centro https://malo.example/x 600 123 456" };
 
   assert((await (await get(baseUrl, "/inmuebles")).text()).includes("Avísame de las nuevas"), "la lista debe ofrecer el aviso");
   assert((await (await get(baseUrl, `/inmuebles/${listingId}`)).text()).includes("Avísame si baja"), "la ficha debe ofrecer el aviso de precio");
@@ -628,8 +635,9 @@ async function recorridoAvisos({ baseUrl }) {
   avisos.personas = [];
   assert((await pide(busqueda)).status === 200, "el aviso se guarda");
   const alta = avisos.altas.at(-1);
-  assert(alta.privacy_version === version && alta.agency_contact === false, "se guarda la versión aceptada, y el contacto comercial no se da por hecho");
+  assert(alta.privacy_version === version && !("agency_contact" in alta), "se guarda la versión aceptada, y nadie acepta el contacto por quien recibe el correo");
   assert(!/[./:]/.test(alta.label.replace("300.000", "")), `el texto no puede llevar enlaces: ${alta.label}`);
+  assert(!alta.label.includes("123"), "ni teléfonos");
   assert(buzon.correos.length === 1, "llega un correo de confirmación");
   const enlace = new URL(legible(buzon.correos[0]).match(/http:\/\/\S+confirma=\d+/)[0]);
   const t = enlace.searchParams.get("t");
@@ -653,9 +661,12 @@ async function recorridoAvisos({ baseUrl }) {
   assert(buzon.correos.length === 2, "lo mismo no se cuenta dos veces");
 
   // Bajada de precio, con el correo fallando la primera vez: se reintenta y llega una sola.
-  assert((await pide({ tipo: "precio", casas: [listingId], agencia: true })).status === 200, "se puede vigilar un precio");
-  assert(avisos.altas.at(-1).agency_contact === true, "quien marca la casilla opcional la acepta");
-  avisos.personas[0].alerts[1].status = "active";
+  assert((await pide({ tipo: "precio", casas: [listingId] })).status === 200, "se puede vigilar un precio");
+  assert(avisos.personas[0].alerts[0].agency_contact === false, "sin marcar la casilla opcional, no hay contacto");
+  await formulario("/api/avisos/confirmar", { t, id: avisos.personas[0].alerts[1].id, agencia: "1" });
+  assert(avisos.personas[0].alerts[1].agency_contact === true, "quien la marca al confirmar, lo acepta");
+  assert((await (await get(baseUrl, `/avisos?t=${t}`)).text()).includes("Que solo me lleguen los avisos"), "y lo puede retirar");
+  assert((await formulario("/api/avisos/contacto", { t })).headers.get("location").includes("hecho=sin_contacto") && !avisos.personas[0].alerts[1].agency_contact, "se retira sin perder los avisos");
   buzon.rechaza = true;
   const antes = listing.precio;
   listing.precio = 239000;

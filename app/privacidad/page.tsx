@@ -40,9 +40,10 @@ export default function PrivacidadPage() {
           </li>
           <li>
             <strong>Avisos por correo</strong>: tu correo y lo que nos pides vigilar (una búsqueda o el precio de unas
-            casas). Sirven para escribirte cuando haya algo nuevo, y no se activan hasta que lo confirmas desde tu
-            correo. Si marcas la casilla opcional, {dato(TITULAR.razonSocial)} también puede escribirte para ayudarte a
-            encontrar casa.
+            casas). Sirven para escribirte cuando haya algo nuevo y para saber, sin tu correo, qué se busca
+            más en el portal. No se activan hasta que lo confirmas desde tu
+            correo. Si al confirmarlo marcas la casilla opcional, {dato(TITULAR.razonSocial)} también puede escribirte
+            para ayudarte a encontrar casa; puedes retirarlo cuando quieras en la página de tus avisos.
           </li>
           <li>
             <strong>Portal del propietario («Mi venta»)</strong>: no está en esta web. Lo abre la agencia desde su CRM
@@ -51,6 +52,10 @@ export default function PrivacidadPage() {
           <li>
             <strong>Estadísticas de los anuncios</strong>: se cuenta cuántas veces se ve cada anuncio, sin identificar a
             quien lo ve.
+          </li>
+          <li>
+            <strong>Vídeos y visitas virtuales</strong>: si abres uno de otra empresa (YouTube, Vimeo, Matterport o
+            Kuula), esa empresa recibe tu dirección IP y trata tus datos según su propia política.
           </li>
         </ul>
       </Section>

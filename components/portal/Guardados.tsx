@@ -75,10 +75,10 @@ export default function Guardados({ todos, compartidos, avisos = false }: { todo
           <div className="pt-8">
             <Avisame
               key={mios.map((t) => t.id).join()}
-              que={{ tipo: "precio", casas: mios.map((t) => t.id) }}
+              que={{ tipo: "precio", casas: mios.slice(0, 60).map((t) => t.id) }}
               boton={mios.length === 1 ? "Avísame si baja de precio" : "Avísame si alguna baja de precio"}
               titulo="Te avisamos si baja de precio"
-              detalle={mios.length === 1 ? "Te escribiremos si la agencia baja el precio de esta casa." : `Te escribiremos si baja alguna de las ${mios.length} casas que tienes ahora. Las que guardes después no entran en este aviso.`}
+              detalle={mios.length === 1 ? "Te escribiremos si la agencia baja el precio de esta casa." : `Te escribiremos si baja alguna de las ${mios.length > 60 ? "60 primeras" : mios.length} casas que tienes ahora. Las que guardes después no entran en este aviso.`}
             />
           </div>
         ) : null}

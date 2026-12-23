@@ -75,7 +75,7 @@ export async function enviaNovedades({ email, token, bloques }: { email: string;
   const bajadas = todas.filter((n) => n.antes).length;
   const nuevas = todas.length - bajadas;
   const asunto = [
-    nuevas ? `${nuevas} ${nuevas === 1 ? "casa nueva" : "casas nuevas"} para ti` : "",
+    nuevas ? `${nuevas} ${nuevas === 1 ? "casa que encaja" : "casas que encajan"} con lo que buscas` : "",
     bajadas ? (nuevas ? `${bajadas} ${bajadas === 1 ? "bajada" : "bajadas"} de precio` : bajadas === 1 ? "Ha bajado una casa que sigues" : `Han bajado ${bajadas} casas que sigues`) : "",
   ].filter(Boolean).join(" y ");
   const gestion = enlaceDeAvisos(token);
@@ -92,7 +92,7 @@ export async function enviaNovedades({ email, token, bloques }: { email: string;
       "List-Unsubscribe": `<${web()}/api/avisos/baja?${new URLSearchParams({ t: token })}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
-    text: `${bloques.map((b) => `${b.titulo}\n\n${b.novedades.slice(0, MAX).map((n) => [`${n.t.precioLabel} · ${detalle(n)}`, n.t.lugar, bajada(n), ficha(n)].filter(Boolean).join("\n")).join("\n\n")}`).join("\n\n\n")}\n\n\nVer o quitar tus avisos: ${gestion}\n${TITULAR.razonSocial} · ${web()}/privacidad`,
+    text: `${bloques.map((b) => `${b.titulo}\n\n${b.novedades.slice(0, MAX).map((n) => [`${n.t.precioLabel} · ${detalle(n)}`, n.t.lugar, bajada(n), ficha(n)].filter(Boolean).join("\n")).join("\n\n")}${b.novedades.length > MAX ? `\n\nY ${b.novedades.length - MAX} más en ${web()}/inmuebles` : ""}`).join("\n\n\n")}\n\n\nVer o quitar tus avisos: ${gestion}\n${TITULAR.razonSocial} · ${web()}/privacidad`,
     html: pagina(
       bloques.map((b, i) => `<h1 style="font-size:20px;margin:${i ? "28px" : "0"} 0 16px">${html(b.titulo)}</h1>${b.novedades.slice(0, MAX).map((n) => {
         const foto = fotoParaCorreo(n.t);

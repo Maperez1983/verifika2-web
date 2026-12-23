@@ -1181,7 +1181,11 @@ app.post("/v1/alerts/discard", avisos(async (_req, res, body) => {
 }));
 app.post("/v1/alerts/confirm", avisos(async (_req, res, body) => {
   const id = idDeAviso(body.id);
-  const ok = id ? await alerts.confirm(body.token, id) : false;
+  const ok = id ? await alerts.confirm(body.token, id, body.agency_contact === true) : false;
+  res.status(ok ? 200 : 404).json({ ok });
+}));
+app.post("/v1/alerts/withdraw-contact", avisos(async (_req, res, body) => {
+  const ok = await alerts.withdrawContact(body.token);
   res.status(ok ? 200 : 404).json({ ok });
 }));
 app.post("/v1/alerts/list", avisos(async (_req, res, body) => {
@@ -1195,7 +1199,6 @@ app.post("/v1/alerts/remove", avisos(async (_req, res, body) => {
   res.status(ok ? 200 : 404).json({ ok });
 }));
 app.post("/v1/alerts/due", avisos(async (_req, res, body) => {
-  await alerts.purge();
   res.json({ ok: true, people: await alerts.due(parseBoundedNumber(body.wait_hours, 20, { min: 0, max: 720 })) });
 }));
 app.post("/v1/alerts/claim", avisos(async (_req, res, body) => {
@@ -1851,6 +1854,10 @@ ensureSchema()
       // eslint-disable-next-line no-console
       console.log(`[lead-hub] listening on :${PORT}`);
     });
+    // El plazo de borrado se cumple aunque el portal tenga los avisos apagados.
+    const borraAvisosViejos = () => alerts.purge().catch((error) => console.warn("[lead-hub] alerts purge failed", error?.code || error?.name || "error"));
+    borraAvisosViejos();
+    setInterval(borraAvisosViejos, 6 * 60 * 60_000).unref();
     if (CRM_OUTBOX_WORKER_INTERVAL_MS > 0) {
       let running = false;
       const timer = setInterval(async () => {

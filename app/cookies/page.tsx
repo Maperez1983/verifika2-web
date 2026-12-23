@@ -55,8 +55,8 @@ export default function CookiesPage() {
       <Section title="Vídeos y visitas virtuales">
         <p>
           Algunas fichas tienen un vídeo o una visita virtual de otra empresa (YouTube, Vimeo, Matterport o Kuula). No
-          se carga nada suyo hasta que pulsas para verlo. A partir de ahí, esa empresa puede usar sus propias cookies
-          según su política.
+          se carga nada suyo hasta que pulsas para verlo. A partir de ahí, esa empresa recibe tu dirección IP y puede
+          usar sus propias cookies, según su política.
         </p>
       </Section>
       <Section title="Cómo borrarlas">

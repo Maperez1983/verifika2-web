@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { hayCorreo } from "@/lib/avisos/correo";
 import { leadHubFetch } from "@/lib/leadHub";
+import { TITULAR } from "@/lib/legal";
 
 export const metadata: Metadata = { title: "Avisos · Admin", robots: { index: false, follow: false } };
 export const dynamic = "force-dynamic";
@@ -32,7 +33,7 @@ export default async function AdminAvisosPage() {
           </section>
           <section className={caja}>
             <h2 className="text-lg font-semibold">Puedes escribirles</h2>
-            <p className="pt-1 text-sm text-slate-600">Solo aparecen quienes marcaron la casilla opcional. Al resto únicamente se le envía su aviso.</p>
+            <p className="pt-1 text-sm text-slate-600">Solo aparecen quienes han aceptado que {TITULAR.razonSocial} les escriba para ayudarles a encontrar casa. No uses su correo para otra cosa ni lo pases a otra agencia.</p>
             {r.contactos.length ? (
               <ul className="pt-3 text-sm">{r.contactos.map((c, i) => <li key={i} className="border-b border-[#eef2f6] py-2"><span className="block break-all font-medium">{c.email}</span><span className="text-slate-600">{c.label} · desde el {new Date(c.confirmed_at).toLocaleDateString("es-ES", { timeZone: "Europe/Madrid" })}</span></li>)}</ul>
             ) : <p className="pt-3 text-sm">Nadie por ahora.</p>}

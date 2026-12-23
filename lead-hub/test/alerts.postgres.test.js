@@ -20,7 +20,6 @@ test("un aviso mal formado no se guarda", () => {
     assert.equal(normalizeAlert({ ...base, ...cambio }), null, JSON.stringify(cambio));
   }
   assert.equal(normalizeSeen({ "../x": 1 }), null);
-  assert.equal(normalizeAlert({ ...base, agency_contact: "1" }).agencyContact, false, "sin un sí explícito, no se acepta el contacto");
 });
 
 test("ciclo de vida de los avisos en PostgreSQL", async (t) => {
@@ -85,10 +84,16 @@ test("ciclo de vida de los avisos en PostgreSQL", async (t) => {
     await t.test("el resumen solo enseña el correo de quien lo aceptó", async () => {
       const eva = await crea({ email: "eva@example.test", agency_contact: true });
       await avisos.confirm(eva.token, eva.id);
+      assert.deepEqual((await avisos.summary()).contactos, [], "quien pide el aviso no puede aceptar por quien recibe el correo");
+      await avisos.confirm(eva.token, eva.id, true);
       const r = await avisos.summary();
       assert.equal(r.personas, 2);
       assert.deepEqual(r.contactos.map((c) => c.email), ["eva@example.test"]);
       assert.equal(JSON.stringify(r).includes("ana@example.test"), false);
+      assert.equal(await avisos.withdrawContact("x".repeat(32)), false);
+      assert.equal(await avisos.withdrawContact(eva.token), true);
+      assert.deepEqual((await avisos.summary()).contactos, [], "el permiso se retira sin perder el aviso");
+      assert.equal((await avisos.list(eva.token)).alerts.length, 1);
     });
 
     await t.test("la baja borra a la persona, y lo viejo caduca", async () => {

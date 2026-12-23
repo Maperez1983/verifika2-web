@@ -3,15 +3,17 @@ import Link from "next/link";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 import { alHub } from "@/lib/avisos/envio";
+import { TITULAR } from "@/lib/legal";
 
 // La dirección lleva la llave de la persona: ni se indexa ni viaja a otras webs.
 export const metadata: Metadata = { title: "Tus avisos", robots: { index: false, follow: false }, referrer: "no-referrer" };
 
-type Datos = { email: string; alerts: Array<{ id: string; kind: string; criteria: string; label: string; status: string }> };
+type Datos = { email: string; alerts: Array<{ id: string; kind: string; criteria: string; label: string; status: string; agency_contact?: boolean }> };
 
 const HECHO: Record<string, string> = {
   confirmado: "Aviso activado. Te escribiremos cuando haya algo nuevo, como mucho una vez al día.",
   quitado: "Aviso quitado.",
+  sin_contacto: `Hecho. ${TITULAR.razonSocial} solo te escribirá para enviarte tus avisos.`,
   baja: "Hecho. Hemos borrado tus avisos y tu correo.",
   caducado: "Ese enlace ya no vale. Pide el aviso otra vez desde el portal.",
   error: "Ahora mismo no podemos hacerlo. Vuelve a intentarlo en unos minutos.",
@@ -43,6 +45,10 @@ export default async function AvisosPage({ searchParams }: { searchParams?: Prom
             <input type="hidden" name="id" value={porConfirmar.id} />
             <p className="text-slate-600">Vas a activar este aviso:</p>
             <p className="pt-1 text-lg font-semibold">{porConfirmar.label}</p>
+            <label className="mt-4 flex items-start gap-3 text-sm leading-6">
+              <input type="checkbox" name="agencia" value="1" className="mt-0.5 h-5 w-5 shrink-0" />
+              <span>Opcional: {TITULAR.razonSocial} también puede escribirme para ayudarme a encontrar casa.</span>
+            </label>
             <button type="submit" className={`mt-5 w-full sm:w-auto ${oscuro}`}>Confirmar mi aviso</button>
           </form>
         ) : null}
@@ -66,6 +72,14 @@ export default async function AvisosPage({ searchParams }: { searchParams?: Prom
               ))}
             </ul>
           </section>
+        ) : null}
+
+        {activos.some((a) => a.agency_contact) ? (
+          <form method="post" action="/api/avisos/contacto" className="pt-6">
+            <input type="hidden" name="t" value={t} />
+            <p className="text-sm text-slate-700">Has aceptado que {TITULAR.razonSocial} también te escriba para ayudarte a encontrar casa.</p>
+            <button type="submit" className="min-h-11 text-left text-sm font-semibold underline underline-offset-4">Que solo me lleguen los avisos</button>
+          </form>
         ) : null}
 
         {datos?.alerts.length ? (

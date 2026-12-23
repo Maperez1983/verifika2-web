@@ -6,16 +6,18 @@ export type Tipo = "busqueda" | "precio";
 /** `{ id del anuncio: último precio que conoce la persona }`. */
 export type Visto = Record<string, number>;
 
+const sinTelefonos = (s: string) => (s.replace(/\P{N}/gu, "").length > 5 ? s.replace(/\p{N}/gu, " ") : s);
+
 /**
  * La búsqueda, limpia. El texto acaba en un correo que cualquiera puede pedir para otra
- * dirección: fuera todo lo que pueda parecer un enlace.
+ * dirección: fuera todo lo que pueda parecer un enlace o un teléfono.
  */
 export function limpiaBusqueda(direccion: string, extrasQueHay: string[]): Filtros {
   const f = filtrosDe(new URLSearchParams(direccion.slice(0, 1000)));
   return {
     ...f,
     orden: "recientes",
-    texto: f.texto.replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60),
+    texto: sinTelefonos(f.texto).replace(/[^\p{L}\p{N} ]/gu, " ").replace(/\s+/g, " ").trim().slice(0, 60),
     precioMax: Math.min(Math.round(f.precioMax), 100_000_000),
     habitaciones: Math.min(Math.round(f.habitaciones), 20),
     banos: Math.min(Math.round(f.banos), 20),

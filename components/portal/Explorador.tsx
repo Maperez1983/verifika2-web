@@ -45,9 +45,9 @@ export default function Explorador({ todos, avisos = false }: { todos: Tarjeta[]
     <Avisame
       key={busqueda}
       que={{ tipo: "busqueda", busqueda }}
-      boton={puestos.length ? "Avísame si sale otra así" : "Avísame de las nuevas"}
-      titulo={puestos.length ? "Te avisamos si sale otra así" : "Te avisamos de cada casa nueva"}
-      detalle={puestos.length ? `Buscaremos por ti: ${puestos.map(([texto]) => texto).join(", ")}.` : "Te escribiremos cuando se publique cualquier inmueble. Si buscas algo concreto, pon antes los filtros."}
+      boton={puestos.length ? `Avísame si sale ${vistos.length ? "otra" : "alguna"} así` : "Avísame de las nuevas"}
+      titulo={puestos.length ? `Te avisamos si sale ${vistos.length ? "otra" : "alguna"} así` : "Te avisamos de cada casa nueva"}
+      detalle={puestos.length ? `Buscaremos por ti: ${puestos.map(([texto]) => texto[0].toLowerCase() + texto.slice(1)).join(", ").replace(/\.$/, "")}.` : "Te escribiremos cuando se publique cualquier inmueble. Si buscas algo concreto, pon antes los filtros."}
     />
   ) : null;
 
@@ -128,10 +128,12 @@ export default function Explorador({ todos, avisos = false }: { todos: Tarjeta[]
 
       {vistos.length ? (
         <>
+        {/* Con filtros, arriba: al final de una lista larga no se encuentra. */}
+        {avisame && puestos.length ? <div className="pt-4">{avisame}</div> : null}
         <div className="grid gap-x-5 gap-y-9 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           {vistos.map((t, n) => <FichaCorta key={t.id} t={t} prioridad={n < 2} />)}
         </div>
-        {avisame ? <div className="flex justify-center pt-12">{avisame}</div> : null}
+        {avisame && !puestos.length ? <div className="flex justify-center pt-12">{avisame}</div> : null}
         </>
       ) : (
         <div className="mx-auto max-w-lg py-16 text-center">

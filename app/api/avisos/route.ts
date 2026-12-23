@@ -42,7 +42,9 @@ export async function POST(request: Request) {
   if (b.privacidad !== PRIVACIDAD_VERSION) return falla(409, "Hemos actualizado la política de privacidad. Recarga la página y acéptala de nuevo.");
 
   const conexion = (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "sin-ip";
-  if (demasiadas(`ip:${conexion}`, 10) || demasiadas("todas", 300)) return falla(429, "Has pedido muchos avisos seguidos. Prueba dentro de una hora.");
+  // En IPv6 cada casa tiene un bloque entero (/64): se cuenta el bloque, no la dirección.
+  const origen = conexion.includes("::") ? conexion.split("::")[0].split(":").slice(0, 4).join(":") : conexion.includes(":") ? conexion.split(":").slice(0, 4).join(":") : conexion;
+  if (demasiadas(`ip:${origen}`, 10) || demasiadas("todas", 300)) return falla(429, "Ahora mismo hay demasiadas peticiones de avisos. Prueba dentro de una hora.");
 
   try {
     const todos = (await fetchPortalListings({ limit: 300, galeria: true })).map(aTarjeta);
@@ -64,7 +66,7 @@ export async function POST(request: Request) {
       aviso = { kind: "busqueda", criteria: criterioDe(f), label: resumenDe(f), seen: precios(filtra(todos, f)) };
     }
 
-    const res = await alHub("/v1/alerts", { email, ...aviso, privacy_version: PRIVACIDAD_VERSION, agency_contact: b.agencia === true });
+    const res = await alHub("/v1/alerts", { email, ...aviso, privacy_version: PRIVACIDAD_VERSION });
     if (res.status === 400) return falla(400, "Revisa el correo: parece que falta algo.");
     if (!res.ok) throw new Error(`hub_${res.status}`);
     const r = (await res.json()) as { send?: boolean; id?: string; token?: string };
