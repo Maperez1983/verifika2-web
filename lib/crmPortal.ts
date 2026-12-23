@@ -209,6 +209,11 @@ function mapCrmListing(raw: unknown): Listing | null {
     published: source.publicado_at ? true : source.published !== false,
     photo: photos[0] || null,
     photos,
+    rooms: TIPOS_CON_HABITACIONES.includes(propertyType) ? numberValue(source.habitaciones) : 0,
+    baths: TIPOS_CON_BANOS.includes(propertyType) ? numberValue(source.banos) : 0,
+    m2: numberValue(source.m2),
+    features: parseFeatures(source.caracteristicas),
+    priceDrop: parsePriceDrop(source.bajada_precio, numberValue(price)),
     // La agencia de cada anuncio, la que manda el CRM. Fija a «Grupo Modernia», el
     // piso de otra agencia saldría con la marca de una ajena.
     agencyName: agencyName || "Grupo Modernia",
@@ -224,6 +229,23 @@ function mapCrmListing(raw: unknown): Listing | null {
     // verde para todos los anuncios, hubiera o no papel detrás.
     verificationChecks: parseChecks(source.comprobaciones),
   };
+}
+
+function parseFeatures(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((item) => normalize(item && typeof item === "object" ? (item as Record<string, unknown>).etiqueta : item))
+    .filter(Boolean);
+}
+
+// Solo es una bajada si el precio publicado hoy es de verdad el rebajado: el CRM mira
+// varias columnas de precio y una bajada vieja puede no corresponder al precio actual.
+function parsePriceDrop(raw: unknown, current: number): Listing["priceDrop"] {
+  if (!raw || typeof raw !== "object") return null;
+  const source = raw as Record<string, unknown>;
+  const from = numberValue(source.desde);
+  const to = numberValue(source.hasta);
+  return from > to && to > 0 && Math.abs(to - current) < 1 ? { from, to } : null;
 }
 
 function parseChecks(raw: unknown): NonNullable<Listing["verificationChecks"]> {
@@ -286,6 +308,8 @@ export async function fetchPortalListings(options?: {
   ciudad?: string;
   certificado?: boolean;
   limit?: number;
+  /** Trae todas las fotos de cada anuncio, no solo la portada. */
+  galeria?: boolean;
 }): Promise<Listing[]> {
   const origin = crmOrigin();
   const url = new URL("/api/portal_inmuebles", origin);
@@ -293,8 +317,28 @@ export async function fetchPortalListings(options?: {
   if (options?.operacion) url.searchParams.set("operacion", options.operacion);
   if (options?.ciudad) url.searchParams.set("ciudad", options.ciudad);
   if (options?.certificado) url.searchParams.set("certificado", "1");
+  if (options?.galeria) url.searchParams.set("galeria", "1");
   if (options?.limit) url.searchParams.set("limit", String(options.limit));
 
+  // La galería cuesta al CRM una consulta por anuncio y la piden casi todas las páginas:
+  // se comparte un minuto entre visitas. Los fallos no se guardan.
+  if (options?.galeria) {
+    const clave = url.toString();
+    const previa = galerias.get(clave);
+    if (previa && previa.hasta > Date.now()) return previa.anuncios;
+    const anuncios = leeListado(url);
+    galerias.set(clave, { hasta: Date.now() + 60_000, anuncios });
+    const olvida = () => { if (galerias.get(clave)?.anuncios === anuncios) galerias.delete(clave); };
+    anuncios.then((lista) => { if (!lista.length) olvida(); }, olvida);
+    return anuncios;
+  }
+  return leeListado(url);
+}
+
+// Las páginas piden solo un par de combinaciones fijas: el mapa no crece con las visitas.
+const galerias = new Map<string, { hasta: number; anuncios: Promise<Listing[]> }>();
+
+async function leeListado(url: URL): Promise<Listing[]> {
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return [];
   const data = (await res.json()) as unknown;

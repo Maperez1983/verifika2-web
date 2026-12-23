@@ -57,7 +57,7 @@ export default function OwnerAccessPage() {
           <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
             <p className="text-sm font-semibold">Aún no lo tengo</p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Busca tu inmueble y, en su ficha, pulsa <strong>«Pide tu acceso»</strong>. Tu agencia comprueba
+              Busca tu inmueble y, en su ficha, pulsa <strong>«Soy el propietario: pedir mi acceso»</strong>. Tu agencia comprueba
               que eres el propietario y te envía el enlace al contacto que tiene en tu ficha.
             </p>
             <Link

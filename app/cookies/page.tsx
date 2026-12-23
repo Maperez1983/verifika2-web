@@ -13,12 +13,14 @@ const rows = [
   ["v2_portal_auth", "Cookie", "Mantener abierta la sesión de acceso privado al portal", "7 días"],
   ["v2_admin_auth", "Cookie", "Mantener abierta la sesión del equipo que gestiona el portal", "8 horas"],
   ["Visto de cada anuncio", "Almacenamiento local", "Contar una sola visita por anuncio y navegador", "Hasta que lo borres"],
+  ["Tus guardados", "Almacenamiento local", "Recordar los inmuebles que guardas (título, zona, precio y fecha en que los guardaste), los que descartas y la fecha de tu última visita, para enseñarte los cambios cuando vuelvas. No sale de tu navegador salvo que envíes tu lista: el enlace lleva los identificadores de esos inmuebles", "Hasta que lo borres"],
+  ["Tu mejor resultado", "Almacenamiento local", "Recordar tu mejor puntuación en «¿Cuánto cuesta?». No sale de tu navegador", "Hasta que lo borres"],
   ["Conversación del asistente", "Almacenamiento local", "Conservar la conversación del asistente de la ficha", "Hasta que lo borres"],
 ];
 
 export default function CookiesPage() {
   return (
-    <LegalPage title="Política de cookies">
+    <LegalPage title="Política de cookies" actualizado="23 de diciembre de 2026">
       <Section title="Qué usamos">
         <p>
           Verifika2 sólo usa cookies técnicas y almacenamiento local de tu navegador, necesarios para que el portal

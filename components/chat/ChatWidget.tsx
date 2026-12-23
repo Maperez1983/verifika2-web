@@ -160,7 +160,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     }
     push(
       "bot",
-      `${base} ${listing.verifiedAt ? `Está publicado desde el ${listing.verifiedAt}. ` : ""}Lo que consta comprobado figura en el dossier de la ficha; el resto de la documentación se confirma bajo solicitud comercial.`,
+      `${base} ${listing.verifiedAt ? `Está publicado desde el ${listing.verifiedAt}. ` : ""}Lo que consta comprobado figura en «Qué está comprobado y qué falta», en la ficha; el resto de la documentación se confirma bajo solicitud comercial.`,
     );
   };
 
@@ -391,7 +391,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   };
 
   return (
-    <div className="fixed bottom-5 right-5 z-40">
+    <div className="v2-chat fixed bottom-5 right-5 z-40">
       {open ? (
         <div className="w-[390px] max-w-[calc(100vw-40px)] overflow-hidden rounded-[28px] border border-white/20 bg-[color:var(--surface)] shadow-[0_24px_80px_rgba(11,29,51,0.24)] ring-1 ring-[#F2C14E]/20">
           <div className="flex items-center justify-between gap-4 border-b border-white/10 bg-[#0B1D33] px-5 py-4 text-white">
@@ -615,12 +615,12 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white shadow-[0_18px_54px_rgba(11,29,51,0.38)] ring-2 ring-[#F2C14E]/30 hover:bg-[#0F2742]"
+          className="inline-flex h-12 min-w-12 items-center justify-center gap-2 rounded-full bg-[#0B1D33] px-3 sm:px-5 text-sm font-semibold text-white shadow-[0_18px_54px_rgba(11,29,51,0.38)] ring-2 ring-[#F2C14E]/30 hover:bg-[#0F2742]"
           aria-label="Abrir el asistente"
         >
           <Image src="/brand/verifika2_mark.svg" alt="" width={18} height={18} className="rounded-full bg-white p-0.5" />
           {/* El mismo texto que el asistente del CRM: según la página salía «Chat» o «¿Buscas inmueble?». */}
-          ¿Buscas inmueble?
+          <span className={scope === "listing" ? "hidden" : "hidden sm:inline"}>¿Buscas inmueble?</span>
           <span className="inline-flex h-2 w-2 rounded-full bg-emerald-400" />
         </button>
       )}

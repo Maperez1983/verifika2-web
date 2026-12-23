@@ -1,142 +1,80 @@
+import Image from "next/image";
 import Link from "next/link";
-import BrandMark from "@/components/site/BrandMark";
+import BotonGuardados from "@/components/portal/BotonGuardados";
+import Desplegable from "@/components/site/Desplegable";
+import Volver from "@/components/site/Volver";
 
-const links = {
-  portal: "/inmuebles",
-  verification: "/verificacion",
-  certification: "/certificacion",
-  how: "/como-funciona",
-  owners: "/propietarios",
-  buyer: "/compradores",
-  pros: "/profesionales",
-  publish: "/publicar",
-  buyerAccess: "/comprador/acceso",
-  ownerAccess: "/propietarios/acceso",
-};
+// Quien entra viene a mirar casas: arriba, solo eso, vender y las agencias. Lo demás
+// (verificación, cómo funciona, certificación…) está en el menú del móvil y en el pie.
+const principales = [
+  ["portal", "/inmuebles", "Inmuebles"],
+  ["discover", "/descubrir", "Descubrir"],
+  ["game", "/adivina", "¿Cuánto cuesta?"],
+  ["owners", "/propietarios", "Vender"],
+  ["pros", "/profesionales", "Para agencias"],
+] as const;
+
+const otras = [
+  ["buyer", "/compradores", "Para compradores"],
+  ["verification", "/verificacion", "Qué comprobamos"],
+  ["certification", "/certificacion", "Certificación"],
+  ["how", "/como-funciona", "Cómo funciona"],
+] as const;
+
+const accesos = [
+  ["buyerAccess", "/comprador/acceso", "Soy comprador", "Mis solicitudes y visitas"],
+  ["ownerAccess", "/propietarios/acceso", "Soy propietario", "La actividad de mi inmueble"],
+] as const;
+
+type Current =
+  | "home" | "saved" | "publish"
+  | (typeof principales)[number][0] | (typeof otras)[number][0] | (typeof accesos)[number][0];
 
 export default function PublicHeader({
-  current,
-  showBack,
-  backHref = "/",
-  backLabel = "Volver",
+  current, showBack, backHref = "/", backLabel = "Volver",
 }: {
-  current?: keyof typeof links;
-  showBack?: boolean;
-  backHref?: string;
-  backLabel?: string;
+  current?: Current; showBack?: boolean; backHref?: string; backLabel?: string;
 }) {
   return (
-    <header className="border-b border-[color:var(--border)] bg-[color:var(--surface)]/85 backdrop-blur">
-      <div className="mx-auto w-full max-w-7xl px-6 py-4">
+    <header className="sticky top-0 z-30 has-[details[open]]:z-[61] border-b border-[color:var(--border)] bg-white">
+      <div className="mx-auto flex h-16 w-full max-w-7xl items-center gap-1 px-3 sm:gap-3 sm:px-5">
         {showBack ? (
-          <div className="pb-4">
-            <Link href={backHref} className="text-sm font-medium text-slate-600 hover:text-[color:var(--foreground)]">
-              ← {backLabel}
-            </Link>
-          </div>
+          <Volver href={backHref} etiqueta={backLabel === "Volver" ? backLabel : `Volver a ${backLabel}`} />
         ) : null}
+        <Link href="/" aria-label="Verifika2, inicio" className="flex shrink-0 items-center gap-2">
+          <Image src="/brand/verifika2_mark.svg" alt="" width={34} height={34} preload />
+          <Image src="/brand/verifika2_wordmark_traced.svg" alt="" width={118} height={25} preload className={`h-[25px] w-auto ${showBack ? "max-[359px]:hidden" : ""}`} />
+        </Link>
 
-        <div className="flex items-center justify-between gap-4">
-          <BrandMark />
+        <nav aria-label="Secciones" className="ml-6 hidden flex-1 items-center gap-1 text-sm lg:flex">
+          {principales.map(([clave, href, texto]) => (
+            <Link key={clave} href={href} aria-current={current === clave ? "page" : undefined} className={`whitespace-nowrap rounded-full px-3 py-2.5 ${current === clave ? "bg-[#fdf3d7] font-semibold" : "font-medium text-slate-700 hover:bg-[color:var(--surface-2)]"}`}>
+              {texto}
+            </Link>
+          ))}
+        </nav>
 
-          <nav className="hidden items-center gap-5 text-sm text-zinc-700 md:flex">
-            <Link className={navCls(current === "portal")} href={links.portal}>
-              Inmuebles
-            </Link>
-            <Link className={navCls(current === "verification")} href={links.verification}>
-              Verificación
-            </Link>
-            <Link className={navCls(current === "certification")} href={links.certification}>
-              Premium
-            </Link>
-            <Link className={navCls(current === "how")} href={links.how}>
-              Cómo funciona
-            </Link>
-            <Link className={navCls(current === "owners")} href={links.owners}>
-              Propietarios
-            </Link>
-            <Link className={navCls(current === "buyer")} href={links.buyer}>
-              Comprador
-            </Link>
-            <Link className={navCls(current === "pros")} href={links.pros}>
-              Profesionales
-            </Link>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Link
-              href={links.publish}
-              className="hidden h-10 items-center justify-center whitespace-nowrap rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm font-medium text-[color:var(--foreground)] hover:bg-[color:var(--surface-2)] md:inline-flex"
-            >
-              Portal inmobiliario
-            </Link>
-            {/* «Entrar» llevaba siempre al área de comprador: el propietario no tenía
-                por dónde llegar a la suya. Un desplegable sin JavaScript con las dos. */}
-            <details className="relative">
-              <summary className="inline-flex h-10 cursor-pointer list-none items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-medium text-white shadow-sm hover:bg-[#0F2742] [&::-webkit-details-marker]:hidden">
-                Entrar
-              </summary>
-              <div className="absolute right-0 z-30 mt-2 grid w-56 gap-1 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] p-2 text-sm shadow-lg">
-                <Link className="rounded-xl px-3 py-2 hover:bg-[color:var(--surface-2)]" href={links.buyerAccess}>
-                  Soy comprador
-                  <span className="block text-xs text-slate-500">Mis solicitudes y visitas</span>
-                </Link>
-                <Link className="rounded-xl px-3 py-2 hover:bg-[color:var(--surface-2)]" href={links.ownerAccess}>
-                  Soy propietario
-                  <span className="block text-xs text-slate-500">La actividad de mi inmueble</span>
-                </Link>
+        <div className="ml-auto flex items-center gap-1">
+          <BotonGuardados />
+          <Desplegable className="relative">
+            <summary className="inline-flex h-11 cursor-pointer list-none items-center rounded-full border border-slate-300 px-4 text-sm font-semibold hover:bg-[color:var(--surface-2)] [&::-webkit-details-marker]:hidden">
+              <span className="hidden lg:inline">Entrar</span><span className="lg:hidden">Menú</span>
+            </summary>
+            <div className="absolute right-0 z-30 mt-2 grid max-h-[calc(100svh-90px)] w-64 overflow-y-auto rounded-2xl border border-[color:var(--border)] bg-white p-2 text-sm shadow-xl">
+              <div className="grid border-b border-[color:var(--border)] pb-2 lg:hidden">
+                {[...principales, ...otras].map(([clave, href, texto]) => (
+                  <Link key={clave} href={href} className="rounded-xl px-3 py-3 font-medium hover:bg-[color:var(--surface-2)]">{texto}</Link>
+                ))}
               </div>
-            </details>
-          </div>
+              {accesos.map(([clave, href, texto, ayuda]) => (
+                <Link key={clave} href={href} className="rounded-xl px-3 py-2.5 font-medium hover:bg-[color:var(--surface-2)]">
+                  {texto}<span className="block text-xs font-normal text-slate-600">{ayuda}</span>
+                </Link>
+              ))}
+            </div>
+          </Desplegable>
         </div>
-
-        <details className="group mt-4 rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface)] p-4 md:hidden">
-          <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-semibold [&::-webkit-details-marker]:hidden">
-            <span className="inline-flex items-center gap-2">
-              <span aria-hidden="true" className="text-base leading-none">☰</span>
-              Menú
-            </span>
-            <span aria-hidden="true" className="text-xs text-slate-500 group-open:hidden">Abrir</span>
-            <span aria-hidden="true" className="hidden text-xs text-slate-500 group-open:inline">Cerrar</span>
-          </summary>
-          <div className="pt-4 grid gap-3 text-sm text-slate-700">
-            <Link className="hover:underline" href={links.portal}>
-              Inmuebles
-            </Link>
-            <Link className="hover:underline" href={links.verification}>
-              Verificación
-            </Link>
-            <Link className="hover:underline" href={links.certification}>
-              Premium
-            </Link>
-            <Link className="hover:underline" href={links.how}>
-              Cómo funciona
-            </Link>
-            <Link className="hover:underline" href={links.owners}>
-              Propietarios
-            </Link>
-            <Link className="hover:underline" href={links.buyer}>
-              Comprador
-            </Link>
-            <Link className="hover:underline" href={links.pros}>
-              Profesionales
-            </Link>
-            <Link className="hover:underline" href={links.publish}>
-              Portal inmobiliario
-            </Link>
-            <Link className="hover:underline" href={links.buyerAccess}>
-              Entrar como comprador
-            </Link>
-            <Link className="hover:underline" href={links.ownerAccess}>
-              Entrar como propietario
-            </Link>
-          </div>
-        </details>
       </div>
     </header>
   );
-}
-
-function navCls(active: boolean) {
-  return active ? "text-zinc-950 font-semibold" : "hover:text-zinc-950";
 }
