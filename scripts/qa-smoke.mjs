@@ -36,6 +36,8 @@ const listing = {
   certificado: 1,
   caracteristicas: [{ clave: "terraza", etiqueta: "Terraza" }],
   bajada_precio: { desde: 260000, hasta: 245000, rebaja: 15000 },
+  video_url: "https://www.youtube.com/watch?v=abcDEF12345",
+  tour_virtual_url: "https://tour.example.test/piso",
   lat: 36.7213,
   lon: -4.4214,
 };
@@ -46,6 +48,94 @@ const ficheros = {
   a: await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#aa3322" } }).jpeg().toBuffer(),
   b: await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#2233aa" } }).jpeg().toBuffer(),
 };
+
+// Lead-hub de los avisos, en memoria. Las reglas de verdad (topes, permisos, borrado) se
+// prueban contra PostgreSQL en lead-hub/test/alerts.postgres.test.js.
+const otrosAnuncios = [];
+const avisos = { personas: [], siguiente: 1, altas: [] };
+const rutasDeAvisos = {
+  "/v1/alerts": (b) => {
+    avisos.altas.push(b);
+    let p = avisos.personas.find((x) => x.email === b.email);
+    if (!p) avisos.personas.push(p = { id: String(avisos.siguiente++), email: b.email, token: randomBytes(24).toString("base64url"), version: 0, last_sent_at: null, alerts: [] });
+    const a = { id: String(avisos.siguiente++), kind: b.kind, criteria: b.criteria, label: b.label, seen: b.seen, status: "pending" };
+    p.alerts.push(a);
+    return { ok: true, send: true, id: a.id, token: p.token };
+  },
+  "/v1/alerts/list": (b) => {
+    const p = avisos.personas.find((x) => x.token === b.token);
+    return p ? { ok: true, email: p.email, alerts: p.alerts } : null;
+  },
+  "/v1/alerts/confirm": (b) => {
+    const a = avisos.personas.find((x) => x.token === b.token)?.alerts.find((x) => x.id === b.id);
+    if (!a) return null;
+    a.status = "active";
+    a.agency_contact = b.agency_contact;
+    return { ok: true };
+  },
+  "/v1/alerts/withdraw-contact": (b) => {
+    const p = avisos.personas.find((x) => x.token === b.token);
+    if (!p) return null;
+    for (const a of p.alerts) a.agency_contact = false;
+    return { ok: true };
+  },
+  "/v1/alerts/remove": (b) => {
+    const p = avisos.personas.find((x) => x.token === b.token);
+    if (!p) return null;
+    p.alerts = b.id ? p.alerts.filter((a) => a.id !== b.id) : [];
+    if (!p.alerts.length) avisos.personas = avisos.personas.filter((x) => x !== p);
+    return { ok: true };
+  },
+  "/v1/alerts/discard": () => ({ ok: true }),
+  "/v1/alerts/due": () => ({ ok: true, people: avisos.personas.map((p) => ({ ...p, alerts: p.alerts.filter((a) => a.status === "active") })).filter((p) => p.alerts.length) }),
+  "/v1/alerts/claim": (b) => {
+    const p = avisos.personas.find((x) => x.id === b.person_id);
+    if (!p || p.version !== b.version) return { ok: false };
+    p.version += 1;
+    for (const a of p.alerts) if (b.seen[a.id]) a.seen = b.seen[a.id];
+    return { ok: true };
+  },
+};
+
+// Servidor de correo de mentira: guarda lo que le llega y no lo manda a ningún sitio.
+const buzon = { correos: [], rechaza: false };
+function servidorDeCorreo() {
+  return net.createServer((c) => {
+    let datos = null;
+    let resto = "";
+    c.write("220 qa\r\n");
+    c.on("error", () => {});
+    c.on("data", (trozo) => {
+      resto += trozo.toString("utf8");
+      for (let i; (i = resto.indexOf("\r\n")) >= 0; ) {
+        const linea = resto.slice(0, i);
+        resto = resto.slice(i + 2);
+        if (datos !== null) {
+          if (linea === ".") {
+            buzon.correos.push(datos);
+            datos = null;
+            c.write("250 ok\r\n");
+          } else datos += `${linea}\n`;
+        } else if (/^DATA/i.test(linea)) {
+          datos = "";
+          c.write("354 sigue\r\n");
+        } else if (/^RCPT/i.test(linea) && buzon.rechaza) c.write("451 ahora no\r\n");
+        else if (/^QUIT/i.test(linea)) c.end("221 adios\r\n");
+        else c.write("250 ok\r\n");
+      }
+    });
+  });
+}
+// Deshace el «quoted-printable» de los correos para poder leerlos.
+const legible = (correo) => {
+  const bytes = correo.replace(/=\n/g, "").replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
+  return Buffer.from(bytes, "latin1").toString("utf8");
+};
+async function espera(condicion, mensaje, ms = 12000) {
+  const fin = Date.now() + ms;
+  while (Date.now() < fin && !condicion()) await delay(100);
+  assert(condicion(), mensaje);
+}
 
 const captured = {
   leads: [],
@@ -103,8 +193,16 @@ function createMockServer() {
       return res.end(ficheros[url.pathname.slice(9, 10)]);
     }
 
+    if (rutasDeAvisos[url.pathname] && req.method === "POST") {
+      const r = rutasDeAvisos[url.pathname](await readJson(req));
+      return json(res, r ? 200 : 404, r || { ok: false });
+    }
+    if (url.pathname === "/v1/alerts/summary") {
+      return json(res, 200, { ok: true, avisos: 1, personas: 1, demanda: [{ kind: "busqueda", label: "Piso · hasta 300.000 €", personas: 1 }], contactos: [] });
+    }
+
     if (url.pathname === "/api/portal_inmuebles") {
-      return json(res, 200, { listings: [listing] });
+      return json(res, 200, { listings: [listing, ...otrosAnuncios] });
     }
 
     if (url.pathname === "/api/portal_inmueble") {
@@ -511,6 +609,94 @@ async function recorridoFotos({ baseUrl }) {
   assert((await pide(0, 480, encodeURIComponent("../x"))).status === 400, "un id raro no llega al CRM");
 }
 
+async function recorridoAvisos({ baseUrl }) {
+  recorrido("Avisos: pide uno, lo confirma, recibe lo nuevo y se da de baja");
+  const version = (await (await get(baseUrl, "/publicar")).text()).match(/name="privacy_version" value="([^"]+)"/)?.[1];
+  const pide = (cuerpo, cabeceras = {}) => fetch(`${baseUrl}/api/avisos`, {
+    method: "POST",
+    headers: { "content-type": "application/json", ...cabeceras },
+    body: JSON.stringify({ email: "ana@example.test", acepta: true, privacidad: version, ...cuerpo }),
+  });
+  const formulario = (ruta, campos) => fetch(`${baseUrl}${ruta}`, { method: "POST", redirect: "manual", body: new URLSearchParams(campos) });
+  const busqueda = { tipo: "busqueda", busqueda: "tipo=piso&hasta=300000&texto=Centro https://malo.example/x 600 123 456" };
+
+  assert((await (await get(baseUrl, "/inmuebles")).text()).includes("Avísame de las nuevas"), "la lista debe ofrecer el aviso");
+  assert((await (await get(baseUrl, `/inmuebles/${listingId}`)).text()).includes("Avísame si baja"), "la ficha debe ofrecer el aviso de precio");
+  assert((await pide({ ...busqueda, acepta: false })).status === 400, "sin aceptar la privacidad no se guarda");
+  assert((await pide({ ...busqueda, privacidad: "vieja" })).status === 409, "con un aviso de privacidad viejo no se guarda");
+  assert((await pide({ ...busqueda, email: "ana" })).status === 400, "un correo mal escrito se rechaza");
+  assert((await pide(busqueda, { "content-type": "text/plain" })).status === 415, "otra web no puede pedirlo con un formulario");
+  assert((await pide({ tipo: "precio", casas: ["no-existe"] })).status === 404, "no se vigila una casa que no está");
+  assert(avisos.altas.length === 0 && buzon.correos.length === 0, "nada de lo anterior se guarda ni envía correos");
+
+  buzon.rechaza = true;
+  assert((await pide(busqueda)).status === 502, "si el correo no sale, se dice");
+  buzon.rechaza = false;
+  avisos.personas = [];
+  assert((await pide(busqueda)).status === 200, "el aviso se guarda");
+  const alta = avisos.altas.at(-1);
+  assert(alta.privacy_version === version && !("agency_contact" in alta), "se guarda la versión aceptada, y nadie acepta el contacto por quien recibe el correo");
+  assert(!/[./:]/.test(alta.label.replace("300.000", "")), `el texto no puede llevar enlaces: ${alta.label}`);
+  assert(!alta.label.includes("123"), "ni teléfonos");
+  assert(buzon.correos.length === 1, "llega un correo de confirmación");
+  const enlace = new URL(legible(buzon.correos[0]).match(/http:\/\/\S+confirma=\d+/)[0]);
+  const t = enlace.searchParams.get("t");
+  const pagina = await get(baseUrl, enlace.pathname + enlace.search);
+  assert((await pagina.text()).includes("Confirmar mi aviso"), "el enlace lleva al botón de confirmar");
+  assert(avisos.personas[0].alerts[0].status === "pending", "abrir el enlace no confirma solo");
+  const confirmado = await formulario("/api/avisos/confirmar", { t, id: enlace.searchParams.get("confirma") });
+  assert(confirmado.status === 303 && confirmado.headers.get("location").includes("hecho=confirmado"), "el botón lo activa");
+
+  await delay(1200);
+  assert(buzon.correos.length === 1, "sin novedades no se escribe");
+  otrosAnuncios.push({ ...listing, id: "qa-otro", titulo: "Local QA", tipo_inmueble: "local" }, { ...listing, id: "qa-nuevo", titulo: "Piso QA <b>nuevo</b>", zona: "Centro <b>", precio: 199000, bajada_precio: null });
+  alta.seen[listingId] = 245000;
+  avisos.personas[0].alerts[0].criteria = "tipo=piso&hasta=300000";
+  await espera(() => buzon.correos.length === 2, "al salir un piso que encaja se avisa");
+  const correo = legible(buzon.correos[1]);
+  assert(correo.includes("/inmuebles/qa-nuevo") && !correo.includes("qa-otro") && !correo.includes(`/inmuebles/${listingId}`), "solo cuenta lo nuevo que encaja");
+  assert(!correo.slice(correo.indexOf("<!doctype")).includes("<b>"), "el texto del anuncio no puede meter HTML en el correo");
+  assert(/^List-Unsubscribe-Post: List-Unsubscribe=One-Click$/m.test(correo), "el programa de correo puede dar de baja con un clic");
+  await delay(1200);
+  assert(buzon.correos.length === 2, "lo mismo no se cuenta dos veces");
+
+  // Bajada de precio, con el correo fallando la primera vez: se reintenta y llega una sola.
+  assert((await pide({ tipo: "precio", casas: [listingId] })).status === 200, "se puede vigilar un precio");
+  assert(avisos.personas[0].alerts[0].agency_contact === false, "sin marcar la casilla opcional, no hay contacto");
+  await formulario("/api/avisos/confirmar", { t, id: avisos.personas[0].alerts[1].id, agencia: "1" });
+  assert(avisos.personas[0].alerts[1].agency_contact === true, "quien la marca al confirmar, lo acepta");
+  assert((await (await get(baseUrl, `/avisos?t=${t}`)).text()).includes("Que solo me lleguen los avisos"), "y lo puede retirar");
+  assert((await formulario("/api/avisos/contacto", { t })).headers.get("location").includes("hecho=sin_contacto") && !avisos.personas[0].alerts[1].agency_contact, "se retira sin perder los avisos");
+  buzon.rechaza = true;
+  const antes = listing.precio;
+  listing.precio = 239000;
+  await delay(1500);
+  assert(buzon.correos.length === 3, "con el correo caído no llega nada");
+  buzon.rechaza = false;
+  await espera(() => buzon.correos.length === 4, "al volver el correo, se avisa");
+  assert(legible(buzon.correos[3]).includes("Ha bajado 6.000"), "dice cuánto ha bajado");
+  listing.precio = antes;
+  await delay(1200);
+  assert(buzon.correos.length === 4, "una subida no se avisa");
+
+  const lista = await (await get(baseUrl, `/avisos?t=${t}`)).text();
+  assert(lista.includes("Bajada de precio: Piso QA verificado") && lista.includes("ana@example.test"), "la página enseña los avisos activos");
+  assert((await (await get(baseUrl, "/avisos?t=otro")).text()).includes("No hay ningún aviso con este enlace"), "un enlace inventado no enseña nada");
+  await formulario("/api/avisos/baja", { t, id: avisos.personas[0].alerts[0].id });
+  assert(avisos.personas[0].alerts.length === 1, "se puede quitar uno solo");
+  const baja = await fetch(`${baseUrl}/api/avisos/baja?t=${t}`, { method: "POST", body: new URLSearchParams({ "List-Unsubscribe": "One-Click" }) });
+  assert(baja.status === 200 && avisos.personas.length === 0, "la baja desde el programa de correo lo borra todo");
+  otrosAnuncios.length = 0;
+}
+
+async function recorridoVideo({ baseUrl }) {
+  recorrido("Ficha: vídeo y visita virtual");
+  const html = await (await get(baseUrl, `/inmuebles/${listingId}`)).text();
+  assert(html.includes("Vídeo y visita virtual"), "la ficha debe enseñar el vídeo y la visita");
+  assert(!html.includes("<iframe"), "el reproductor no se carga hasta que se pide");
+  assert(html.includes("https://tour.example.test/piso"), "una visita de otro sitio se enlaza");
+}
+
 async function recorridoComprador(ctx) {
   const { baseUrl } = ctx;
   recorrido("Comprador: busca, pide información, entra a su área y ve su seguimiento");
@@ -834,6 +1020,10 @@ async function main() {
   await once(mockServer, "listening");
   const mockPort = mockServer.address().port;
   const mockOrigin = `http://127.0.0.1:${mockPort}`;
+  const correo = servidorDeCorreo();
+  correo.listen(0, "127.0.0.1");
+  await once(correo, "listening");
+  const puertoDeCorreo = correo.address().port;
   const appPort = await freePort();
   const baseUrl = `http://127.0.0.1:${appPort}`;
 
@@ -849,6 +1039,14 @@ async function main() {
       CRM_ORIGIN: mockOrigin,
       CRM_PORTAL_ORIGIN: mockOrigin,
       FOTOS_CONSULTA_MS: "300",
+      SMTP_HOST: "127.0.0.1",
+      SMTP_PORT: String(puertoDeCorreo),
+      SMTP_USER: "",
+      AVISOS_FROM: "Verifika2 <avisos@example.test>",
+      AVISOS_WEB: baseUrl,
+      AVISOS_CADA_MS: "400",
+      AVISOS_ESPERA_HORAS: "0",
+      AVISOS_HORARIO: "0-24",
       LEAD_HUB_URL: mockOrigin,
       LEAD_HUB_TOKEN: hubToken,
       LEADS_WEBHOOK_URL: mockOrigin,
@@ -876,14 +1074,17 @@ async function main() {
     const ctx = { baseUrl };
     await recorridoPublico(ctx);
     await recorridoFotos(ctx);
+    await recorridoAvisos(ctx);
+    await recorridoVideo(ctx);
     await recorridoComprador(ctx);
     await recorridoPropietario(ctx);
     await recorridoAgencia(ctx);
-    console.log(`QA smoke passed: ${checks} comprobaciones en 4 recorridos contra el CRM y el lead-hub simulados`);
+    console.log(`QA smoke passed: ${checks} comprobaciones contra el CRM y el lead-hub simulados`);
   } finally {
     try {
       process.kill(-child.pid, "SIGTERM");
     } catch {}
+    correo.close();
     mockServer.closeAllConnections();
     mockServer.close();
     await Promise.race([once(child, "exit"), delay(5000)]);

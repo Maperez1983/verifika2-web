@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
+import Avisame from "@/components/portal/Avisame";
 import FichaCorta from "@/components/portal/FichaCorta";
 import { IcoEquis, IcoLupa } from "@/components/portal/Iconos";
 import { PROPERTY_TYPES } from "@/lib/listings";
@@ -13,7 +14,7 @@ import { ultimaBusqueda } from "@/lib/portal/ultima";
 const TOPES_VENTA = [100000, 150000, 200000, 250000, 300000, 400000, 500000, 750000];
 const TOPES_ALQUILER = [600, 800, 1000, 1200, 1500, 2000];
 
-export default function Explorador({ todos }: { todos: Tarjeta[] }) {
+export default function Explorador({ todos, avisos = false }: { todos: Tarjeta[]; avisos?: boolean }) {
   const direccion = useSearchParams();
   const f = useMemo(() => filtrosDe(direccion), [direccion]);
   const [frase, setFrase] = useState("");
@@ -37,6 +38,18 @@ export default function Explorador({ todos }: { todos: Tarjeta[] }) {
   if (f.precioMax) puestos.push([`Hasta ${euros(f.precioMax)}`, { precioMax: 0 }]);
   f.extras.forEach((e) => puestos.push([e, { extras: f.extras.filter((x) => x !== e) }]));
   if (f.texto) puestos.push([`«${f.texto}»`, { texto: "" }]);
+
+  // Con otra búsqueda, el formulario empieza de cero: el aviso sería otro.
+  const busqueda = aDireccion({ ...f, orden: "recientes" }).split("?")[1] || "";
+  const avisame = avisos && todos.length ? (
+    <Avisame
+      key={busqueda}
+      que={{ tipo: "busqueda", busqueda }}
+      boton={puestos.length ? `Avísame si sale ${vistos.length ? "otra" : "alguna"} así` : "Avísame de las nuevas"}
+      titulo={puestos.length ? `Te avisamos si sale ${vistos.length ? "otra" : "alguna"} así` : "Te avisamos de cada casa nueva"}
+      detalle={puestos.length ? `Buscaremos por ti: ${puestos.map(([texto]) => texto[0].toLowerCase() + texto.slice(1)).join(", ").replace(/\.$/, "")}.` : "Te escribiremos cuando se publique cualquier inmueble. Si buscas algo concreto, pon antes los filtros."}
+    />
+  ) : null;
 
   return (
     <main className="mx-auto w-full max-w-7xl flex-1 px-5 pb-14 pt-6">
@@ -114,14 +127,20 @@ export default function Explorador({ todos }: { todos: Tarjeta[] }) {
       </div>
 
       {vistos.length ? (
+        <>
+        {/* Con filtros, arriba: al final de una lista larga no se encuentra. */}
+        {avisame && puestos.length ? <div className="pt-4">{avisame}</div> : null}
         <div className="grid gap-x-5 gap-y-9 pt-4 sm:grid-cols-2 lg:grid-cols-3">
           {vistos.map((t, n) => <FichaCorta key={t.id} t={t} prioridad={n < 2} />)}
         </div>
+        {avisame && !puestos.length ? <div className="flex justify-center pt-12">{avisame}</div> : null}
+        </>
       ) : (
         <div className="mx-auto max-w-lg py-16 text-center">
           <p className="text-xl font-semibold">{todos.length ? "No hay nada con esos filtros" : "No hay inmuebles que enseñar ahora mismo"}</p>
           <p className="pt-2 text-slate-600">{todos.length ? "Quita alguno de los de arriba, o mira las casas una a una." : "Vuelve a intentarlo en unos minutos."}</p>
           {todos.length ? <Link href="/descubrir" className="mt-5 inline-flex h-12 items-center rounded-full bg-[#0B1D33] px-6 font-semibold text-white">Descubrir casas</Link> : null}
+          {avisame ? <div className="flex justify-center pt-5">{avisame}</div> : null}
         </div>
       )}
     </main>

@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Avisame from "@/components/portal/Avisame";
 import Compartir from "@/components/portal/Compartir";
 import Fila from "@/components/portal/Fila";
 import FichaCorta from "@/components/portal/FichaCorta";
@@ -8,7 +9,7 @@ import { paraTi } from "@/lib/portal/buscar";
 import { borraTodo, guarda, olvida, useMemoria } from "@/lib/portal/memoria";
 import { euros, type Tarjeta } from "@/lib/portal/tarjeta";
 
-export default function Guardados({ todos, compartidos }: { todos: Tarjeta[]; compartidos: string[] }) {
+export default function Guardados({ todos, compartidos, avisos = false }: { todos: Tarjeta[]; compartidos: string[]; avisos?: boolean }) {
   const m = useMemoria();
   const ids = Object.keys(m.guardados);
   const mios = ids.map((id) => todos.find((t) => t.id === id)).filter((t): t is Tarjeta => Boolean(t));
@@ -70,6 +71,18 @@ export default function Guardados({ todos, compartidos }: { todos: Tarjeta[]; co
           })}
         </div>
 
+        {avisos && mios.length ? (
+          <div className="pt-8">
+            <Avisame
+              key={mios.map((t) => t.id).join()}
+              que={{ tipo: "precio", casas: mios.slice(0, 60).map((t) => t.id) }}
+              boton={mios.length === 1 ? "Avísame si baja de precio" : "Avísame si alguna baja de precio"}
+              titulo="Te avisamos si baja de precio"
+              detalle={mios.length === 1 ? "Te escribiremos si la agencia baja el precio de esta casa." : `Te escribiremos si baja alguna de las ${mios.length > 60 ? "60 primeras" : mios.length} casas que tienes ahora. Las que guardes después no entran en este aviso.`}
+            />
+          </div>
+        ) : null}
+
         {idos.length ? (
           <section className="pt-10">
             <h2 className="text-lg font-semibold">Ya no aparecen en el portal</h2>
@@ -91,7 +104,7 @@ export default function Guardados({ todos, compartidos }: { todos: Tarjeta[]; co
 
       {ids.length || m.descartados.length ? (
         <div className="mx-auto w-full max-w-7xl px-5 pt-12 text-sm text-slate-600">
-          <p>Tus guardados están solo en este navegador. Solo salen de aquí si envías tu lista: el enlace dice qué casas son, no quién eres.</p>
+          <p>Tus guardados están solo en este navegador. Solo salen de aquí si envías tu lista (el enlace dice qué casas son, no quién eres) o si pides que te avisemos.</p>
           <button type="button" onClick={() => { if (window.confirm("¿Borrar todos tus guardados y descartados de este navegador?")) borraTodo(); }} className="h-11 font-semibold underline underline-offset-4">Borrar todo</button>
         </div>
       ) : null}

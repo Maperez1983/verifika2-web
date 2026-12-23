@@ -8,18 +8,18 @@ export const TITULAR = {
   domicilio: "Ildefonso Marzo, 18, 29003 Málaga",
   email: "info@grupomodernia.es",
   // Para ejercer los derechos de protección de datos (`email_rgpd` de la empresa).
-  emailDerechos: "derechosconsumidor@grupomodernia.es",
+  emailDerechos: "info@grupomodernia.es",
   registro: "Inscrita en el Registro Mercantil de Málaga el 1 de octubre de 2012",
   marca: "Verifika2",
   web: "https://www.verifika2.com",
 };
 
-export const ACTUALIZADO = "19 de diciembre de 2026";
+export const ACTUALIZADO = "23 de diciembre de 2026";
 
 // Versión de la política de privacidad del portal (/privacidad) que acepta quien deja sus
 // datos en un formulario propio del portal, como «Publicar». Se guarda con cada solicitud
 // para saber qué texto aceptó. Cámbiala cuando cambie /privacidad (y ACTUALIZADO).
-export const PRIVACIDAD_VERSION = "privacidad-portal-2026-12-19";
+export const PRIVACIDAD_VERSION = "privacidad-portal-2026-12-23";
 
 export function dato(valor: string) {
   return valor.trim() || "Pendiente de completar por el titular";

@@ -26,6 +26,7 @@ Navegador ──► Portal Next.js 16 (este repo, raíz) ──► CRM de la age
 
 - `app/`: páginas y rutas API (App Router). `proxy.ts` hace de middleware: contraseña beta del portal, acceso admin y apagado del antiguo portal de propietario.
 - `components/portal/` y `lib/portal/`: la parte para mirar casas (portada, buscador por frases, descubrir, guardados, ¿Cuánto cuesta?). Trabajan con `Tarjeta`, el anuncio reducido que viaja al navegador. Los filtros viven en la dirección y los guardados, solo en `localStorage`.
+- `lib/avisos/` y `instrumentation.ts`: avisos por correo (casas nuevas de una búsqueda y bajadas de precio). El portal compara y envía cada hora, de 9 a 21; el lead-hub (`alerts.js`) guarda. Necesita `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS` y `AVISOS_FROM` en Render: sin `SMTP_HOST` y `AVISOS_FROM`, el portal no ofrece avisos.
 - `lib/crmPortal.ts`: lectura de anuncios del CRM. Sin `CRM_PORTAL_ORIGIN` falla a propósito fuera de Render, para no leer producción por error.
 - `lib/leadHub.ts`: llamadas al lead-hub con `Authorization: Bearer <token>`.
 - `lead-hub/server.js`: leads, compradores, consentimientos, servicios por operación y outbox hacia el CRM (`crm-contact-outbox.js`). Ver `lead-hub/README.md`.

@@ -27,6 +27,10 @@ Todas las rutas `/v1/*` pasan por una única comprobación del token (`requireHu
 - `GET /v1/service_audit` – auditoría de activaciones y cambios de estado
 - `POST /v1/slack/test` – envía un mensaje de prueba a Slack (requiere `Authorization: Bearer <HUB_TOKEN>`)
 - `POST /v1/events/view` – incrementa vistas por `listing_id`
+- `POST /v1/alerts` – aviso por correo del portal, pendiente de confirmar
+- `POST /v1/alerts/confirm|list|remove|withdraw-contact` – lo que hace la persona con la llave de su correo
+- `POST /v1/alerts/due|claim|discard` – lo usa el envío del portal
+- `GET /v1/alerts/summary` – qué se busca, y el correo solo de quien aceptó el contacto
 - `GET /v1/metrics?listing_id=...` – vistas + contadores (leads/visitas)
 - `GET /v1/documents?listing_id=...` – checklist documental
 - `POST /v1/documents` – crear solicitud documental
