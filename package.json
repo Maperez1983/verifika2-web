@@ -5,14 +5,15 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build --webpack",
-    "start": "next start",
+    "start": "MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=131072 next start",
     "lint": "eslint",
     "test:qa": "node scripts/qa-smoke.mjs"
   },
   "dependencies": {
     "next": "^16.2.7",
     "react": "19.2.4",
-    "react-dom": "19.2.4"
+    "react-dom": "19.2.4",
+    "sharp": "0.34.5"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",

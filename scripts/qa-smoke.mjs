@@ -6,6 +6,7 @@ import net from "node:net";
 import { randomBytes } from "node:crypto";
 import { existsSync } from "node:fs";
 import path from "node:path";
+import sharp from "sharp";
 
 const listingId = "qa-listing-001";
 // Contraseñas solo para esta prueba: el portal que se levanta aquí habla con un CRM
@@ -37,6 +38,13 @@ const listing = {
   bajada_precio: { desde: 260000, hasta: 245000, rebaja: 15000 },
   lat: 36.7213,
   lon: -4.4214,
+};
+
+// Fotos del CRM simulado: cada posición manda a un fichero con un enlace firmado nuevo.
+const fotos = { orden: ["a", "b"], consultas: 0, descargas: 0 };
+const ficheros = {
+  a: await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#aa3322" } }).jpeg().toBuffer(),
+  b: await sharp({ create: { width: 1200, height: 800, channels: 3, background: "#2233aa" } }).jpeg().toBuffer(),
 };
 
 const captured = {
@@ -80,6 +88,19 @@ function createMockServer() {
 
     if (url.pathname.startsWith("/v1/") && auth !== `Bearer ${hubToken}`) {
       return json(res, 401, { ok: false, error: "unauthorized" });
+    }
+
+    if (url.pathname === "/api/portal_inmueble_foto") {
+      fotos.consultas += 1;
+      const fichero = url.searchParams.get("id") === listingId ? fotos.orden[Number(url.searchParams.get("n"))] : null;
+      if (!fichero) return json(res, 404, { error: "No hay foto" });
+      res.writeHead(302, { location: `/almacen/${fichero}.jpg?firma=${fotos.consultas}` });
+      return res.end();
+    }
+    if (url.pathname.startsWith("/almacen/")) {
+      fotos.descargas += 1;
+      res.writeHead(200, { "content-type": "image/jpeg" });
+      return res.end(ficheros[url.pathname.slice(9, 10)]);
     }
 
     if (url.pathname === "/api/portal_inmuebles") {
@@ -457,6 +478,39 @@ async function recorridoPublico(ctx) {
   ctx.portalCookie = portalCookie;
 }
 
+async function recorridoFotos({ baseUrl }) {
+  recorrido("Fotos: pesan poco, se guardan y desaparecen cuando el CRM las retira");
+  const pide = (n, w = 480, id = listingId, headers) => fetch(`${baseUrl}/api/foto?id=${id}&n=${n}&w=${w}`, { headers });
+  const color = async (res) => (await sharp(Buffer.from(await res.arrayBuffer())).stats()).dominant;
+
+  const varias = await Promise.all([pide(0), pide(0), pide(0)]);
+  assert(varias.every((r) => r.status === 200 && r.headers.get("content-type") === "image/webp"), "la foto debe salir en webp");
+  assert(fotos.descargas === 1, `tres visitas a la vez deben bajar el original una vez, no ${fotos.descargas}`);
+  const medida = await sharp(Buffer.from(await varias[0].arrayBuffer())).metadata();
+  assert(medida.width === 480, `la foto debe medir 480 de ancho, no ${medida.width}`);
+  const etiqueta = varias[0].headers.get("etag");
+  assert((await pide(0, 480, listingId, { "if-none-match": etiqueta })).status === 304, "la misma foto no se vuelve a mandar");
+
+  await delay(400);
+  assert((await pide(0)).status === 200 && fotos.descargas === 1, "pasada la consulta, la copia sigue valiendo aunque cambie la firma");
+
+  // La agencia oculta la primera: la segunda pasa a ser la 0 y la 1 deja de existir.
+  assert((await pide(1)).status === 200, "la segunda foto debe verse");
+  fotos.orden = ["b"];
+  await delay(400);
+  const nueva = await color(await pide(0));
+  assert(nueva.b > nueva.r, "tras ocultar la primera no se puede seguir enseñando");
+  assert((await pide(1)).status === 404, "una posición retirada debe dar 404");
+  fotos.orden = [];
+  await delay(400);
+  assert((await pide(0)).status === 404, "un anuncio sin fotos públicas debe dar 404");
+  fotos.orden = ["a", "b"];
+
+  assert((await pide(0, 481)).status === 400, "solo valen los anchos de la lista");
+  assert((await pide("-1")).status === 400, "la posición debe ser un número");
+  assert((await pide(0, 480, encodeURIComponent("../x"))).status === 400, "un id raro no llega al CRM");
+}
+
 async function recorridoComprador(ctx) {
   const { baseUrl } = ctx;
   recorrido("Comprador: busca, pide información, entra a su área y ve su seguimiento");
@@ -794,6 +848,7 @@ async function main() {
       NEXT_PUBLIC_SITE_URL: baseUrl,
       CRM_ORIGIN: mockOrigin,
       CRM_PORTAL_ORIGIN: mockOrigin,
+      FOTOS_CONSULTA_MS: "300",
       LEAD_HUB_URL: mockOrigin,
       LEAD_HUB_TOKEN: hubToken,
       LEADS_WEBHOOK_URL: mockOrigin,
@@ -820,6 +875,7 @@ async function main() {
     await waitFor(`${baseUrl}/healthz`);
     const ctx = { baseUrl };
     await recorridoPublico(ctx);
+    await recorridoFotos(ctx);
     await recorridoComprador(ctx);
     await recorridoPropietario(ctx);
     await recorridoAgencia(ctx);

@@ -287,7 +287,7 @@ export function houseChatSiteKey() {
 // Sin CRM_PORTAL_ORIGIN sólo se cae en el CRM de producción cuando esto corre en Render
 // (que pone RENDER=true). Fuera de allí, un arranque en local o de pruebas mal configurado
 // leía producción y, a través de lead-hub, podía escribir en ella.
-function crmOrigin() {
+export function crmOrigin() {
   const raw = normalize(process.env.CRM_PORTAL_ORIGIN || process.env.CRM_ORIGIN);
   const enRender = normalize(process.env.RENDER).toLowerCase() === "true";
   if (!raw) {
