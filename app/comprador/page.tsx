@@ -549,7 +549,7 @@ function matchReasons(listing: Listing, preferences: BuyerPreferences) {
   const reasons: string[] = [];
   if (preferences.operation && listing.operation === preferences.operation) reasons.push("misma operación");
   if (preferences.city && listing.city.toLowerCase().includes(preferences.city.toLowerCase())) reasons.push("zona compatible");
-  if (listing.certified) reasons.push("documentación revisada por la agencia");
+  if (listing.certified) reasons.push("documentación certificada");
   if (listing.propertyType) reasons.push(listing.propertyType);
   return reasons.slice(0, 3);
 }

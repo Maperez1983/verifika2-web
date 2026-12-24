@@ -22,7 +22,7 @@ const faqs = [
   {
     group: "Compradores",
     items: [
-      ["¿Qué se comprueba en cada anuncio?", "Siete cosas: agencia, disponibilidad, encargo firmado, nota simple, cargas, certificado energético y documentación revisada por la agencia. El anuncio dice cuáles constan y cuáles están pendientes."],
+      ["¿Qué se comprueba en cada anuncio?", "Siete cosas: agencia, disponibilidad, encargo firmado, nota simple, cargas, certificado energético y documentación revisada. Si alguien la revisa y firma el informe, el anuncio pone «Documentación certificada». El anuncio dice cuáles constan y cuáles están pendientes."],
       ["¿Puedo pedir documentación?", "Sí. Desde cada ficha puedes solicitar documentación, visita, oferta o resolver dudas."],
     ],
   },

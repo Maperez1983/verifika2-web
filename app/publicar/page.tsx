@@ -92,7 +92,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
               </Link>
               </div>
               <p className="pt-3 text-xs leading-5 text-white/56">
-                Nada se publica sin encargo firmado. Cada contacto queda registrado desde el primer momento.
+                Publicamos con el encargo firmado por la propiedad; si en algún caso falta, el anuncio lo dice. Cada contacto queda registrado desde el primer momento.
               </p>
             </div>
             <div className="rounded-[28px] border border-white/15 bg-white/10 p-4 shadow-[0_28px_90px_rgba(0,0,0,0.28)]">
@@ -181,8 +181,8 @@ export default async function PublishPage({ searchParams }: PageProps) {
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <p className="text-sm font-semibold tracking-tight">Lo que consta y lo que falta</p>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Sin encargo firmado y sin disponibilidad confirmada, el inmueble no sale. Lo demás puede estar pendiente, pero
-                el anuncio lo dice.
+                Sin disponibilidad confirmada, el inmueble no sale. El encargo firmado también se exige, salvo excepciones
+                autorizadas una a una y por un tiempo. Todo lo que esté pendiente, también el encargo, lo dice el anuncio.
               </p>
             </div>
           </div>
