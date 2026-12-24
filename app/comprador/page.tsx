@@ -152,7 +152,7 @@ function buyerPurchaseSteps(lead: BuyerLead): ItineraryStep[] {
     {
       key: "verification",
       title: "Verificación documental",
-      desc: "Revisión de titularidad, cargas y documentación disponible.",
+      desc: "Consulta de titularidad, cargas y documentación disponible, si la pides.",
       status: hasDocs ? "active" : hasVisit || contacted ? "pending" : "pending",
       detail: hasDocs ? "Documentación solicitada o en revisión" : "Pendiente de solicitar",
     },
@@ -688,7 +688,7 @@ function LeadCard({
           ) : null}
           <div className="mt-4 grid gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] p-4 sm:grid-cols-3">
             <BuyerSignal label="Tu fase" value={stage} />
-            <BuyerSignal label="Seguridad" value="Verificación documental" />
+            <BuyerSignal label="Documentación" value="Bajo solicitud" />
             <BuyerSignal label="Tu próximo paso" value={nextAction} />
           </div>
           {purchaseTrackingEnabled ? (

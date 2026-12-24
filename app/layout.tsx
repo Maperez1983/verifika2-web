@@ -7,20 +7,20 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.verifika2.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Verifika2 — Portal inmobiliario verificado",
+    default: "Verifika2 — Casas con sus comprobaciones a la vista",
     template: "%s — Verifika2",
   },
   description:
-    "Portal inmobiliario con anuncios verificados documentalmente, CRM inmobiliario, áreas privadas para comprador y propietario, y trazabilidad comercial.",
+    "Casas en venta y alquiler. Cada anuncio enseña qué está comprobado y qué falta: encargo, nota simple, cargas y certificado energético.",
   applicationName: "Verifika2",
   icons: [{ rel: "icon", url: "/favicon.ico" }],
   openGraph: {
     type: "website",
     url: siteUrl,
     siteName: "Verifika2",
-    title: "Verifika2 — Portal inmobiliario verificado",
+    title: "Verifika2 — Casas con sus comprobaciones a la vista",
     description:
-      "Anuncios verificados documentalmente, gestión desde CRM y seguimiento privado para compradores, propietarios e inmobiliarias.",
+      "Cada anuncio enseña qué está comprobado y qué falta, antes de que llames.",
   },
   robots: {
     index: true,

@@ -72,7 +72,7 @@ export type Listing = {
 // El distintivo del anuncio. Decía «Verificado» en todos, hubiera o no papel
 // detrás; ahora cuenta lo que consta en la ficha de la agencia.
 export function sealLabel(listing: Pick<Listing, "certified" | "verificationChecks">) {
-  if (listing.certified) return "Certificado";
+  if (listing.certified) return "Documentación revisada";
   const checks = listing.verificationChecks || [];
   if (!checks.length) return "Publicado";
   const ok = checks.filter((check) => check.status === "ok").length;

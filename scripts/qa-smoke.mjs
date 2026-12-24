@@ -877,7 +877,7 @@ async function recorridoPropietario(ctx) {
   const publishAnon = await get(baseUrl, "/publicar");
   const publishHtml = await publishAnon.text();
   assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
-  assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
+  assert(publishHtml.includes("Comprobaciones a la vista"), "/publicar should render product landing");
 
   const publishPrivacy = publishHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
   assert(publishPrivacy, "/publicar should send the privacy notice version with the form");

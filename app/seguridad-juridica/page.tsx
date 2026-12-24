@@ -6,14 +6,14 @@ import PublicHeader from "@/components/site/PublicHeader";
 export const metadata: Metadata = {
   title: "Seguridad jurídica inmobiliaria",
   description:
-    "Seguridad jurídica para comprar, vender o publicar inmuebles: titularidad, situación registral, cargas, documentación y trazabilidad comercial.",
+    "Qué documentación conviene mirar antes de comprar, vender o publicar un inmueble, y qué enseña cada anuncio de Verifika2.",
 };
 
 const checks = [
-  ["Titularidad", "Quién figura como titular y qué documentación lo respalda."],
-  ["Situación registral", "Información registral disponible antes de avanzar."],
-  ["Cargas", "Señales sobre cargas, limitaciones o aspectos a revisar."],
-  ["Documentación comercial", "Datos del anuncio contrastados con la información disponible."],
+  ["Titularidad", "Quién figura como titular en el Registro. Se mira en la nota simple: pídela antes de reservar."],
+  ["Situación registral", "El anuncio dice si la nota simple consta en la ficha de la agencia."],
+  ["Cargas", "Lo que la agencia ha apuntado según la nota simple, con su fecha. Si falta, sale pendiente."],
+  ["Documentación comercial", "El encargo firmado y el certificado energético, si constan en la ficha."],
   ["Trazabilidad", "Registro de solicitudes, visitas, ofertas y próximos pasos."],
 ];
 
@@ -51,21 +51,21 @@ export default function LegalSecurityPage() {
                 Menos incertidumbre documental antes de comprar, vender o publicar.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
-                Verifika2 convierte la revisión documental y la trazabilidad comercial en parte visible de la experiencia:
-                titularidad, situación registral, cargas, documentación y seguimiento desde CRM.
+                Cada anuncio enseña qué papeles constan en la ficha de la agencia y cuáles faltan. No sustituye el consejo
+                de un abogado o de una notaría: te ayuda a saber qué pedir antes de reservar o firmar.
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
                 <Link href="/inmuebles" className="inline-flex h-12 items-center justify-center rounded-full bg-[#F2C14E] px-6 text-sm font-semibold text-[#0B1D33] hover:bg-[#ffd56f]">
                   Ver inmuebles
                 </Link>
                 <Link href="/publicar" className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 bg-white/10 px-6 text-sm font-semibold text-white hover:bg-white/16">
-                  Publicar con verificación
+                  Publicar un inmueble
                 </Link>
               </div>
             </div>
             <div className="rounded-[28px] border border-white/15 bg-white/10 p-4 shadow-[0_28px_90px_rgba(0,0,0,0.28)]">
               <div className="rounded-[22px] bg-white p-5 text-[#0B1D33]">
-                <p className="text-sm font-semibold">Dossier documental</p>
+                <p className="text-sm font-semibold">Qué mirar en la documentación</p>
                 <div className="mt-4 grid gap-3">
                   {checks.slice(0, 4).map(([title, desc]) => (
                     <div key={title} className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-3">

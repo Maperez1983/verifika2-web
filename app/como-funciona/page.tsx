@@ -11,8 +11,8 @@ export const metadata: Metadata = {
 
 const flow = [
   ["01", "CRM", "La inmobiliaria crea el inmueble, propietario, documentación, agenda y estado comercial."],
-  ["02", "Verificación", "La información se revisa antes de publicarse y se muestran señales de confianza."],
-  ["03", "Portal", "El comprador ve inmuebles verificados y solicita visita, documentación u oferta."],
+  ["02", "Comprobaciones", "El anuncio enseña qué consta en la ficha de la agencia y qué está pendiente."],
+  ["03", "Portal", "El comprador ve cada inmueble con sus comprobaciones y solicita visita, documentación u oferta."],
   ["04", "Solicitud", "Cada solicitud entra con contexto y queda vinculada al inmueble y al comprador."],
   ["05", "Área comprador", "El comprador puede seguir solicitudes, visitas, ofertas y documentación."],
   ["06", "Portal propietario", "El propietario ve clientes, citas, anuncio, documentación e hitos de gestión."],
@@ -22,7 +22,7 @@ const faqs = [
   {
     group: "Compradores",
     items: [
-      ["¿Qué significa verificado?", "Que la información del anuncio se ha revisado antes de publicarse y queda trazabilidad de la solicitud."],
+      ["¿Qué se comprueba en cada anuncio?", "Siete cosas: agencia, disponibilidad, encargo firmado, nota simple, cargas, certificado energético y documentación revisada por la agencia. El anuncio dice cuáles constan y cuáles están pendientes."],
       ["¿Puedo pedir documentación?", "Sí. Desde cada ficha puedes solicitar documentación, visita, oferta o resolver dudas."],
     ],
   },
@@ -58,7 +58,7 @@ export default function HowItWorksPage() {
                 Del CRM a la venta: una operación inmobiliaria trazable.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
-                Verifika2 conecta la publicación del inmueble con la verificación documental, la captación de interesados y las áreas privadas de comprador y propietario.
+                Verifika2 conecta la publicación del inmueble con sus comprobaciones documentales, la captación de interesados y las áreas privadas de comprador y propietario.
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
                 <Link href="/inmuebles" className="inline-flex h-12 items-center justify-center rounded-full bg-[#F2C14E] px-6 text-sm font-semibold text-[#0B1D33] hover:bg-[#ffd56f]">
@@ -110,12 +110,12 @@ export default function HowItWorksPage() {
                 La agencia publica. Verifika2 estructura confianza y trazabilidad.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600">
-                La experiencia separa roles: el publicador gestiona el inmueble y el contacto comercial; Verifika2 aporta revisión, portal, áreas privadas y flujo de seguimiento.
+                La experiencia separa roles: el publicador gestiona el inmueble y el contacto comercial; Verifika2 aporta las comprobaciones a la vista, el portal, áreas privadas y flujo de seguimiento.
               </p>
             </div>
             <div className="grid gap-4 md:grid-cols-2">
               <RoleCard title="La agencia" desc="Publica cada inmueble y gestiona el contacto comercial." />
-              <RoleCard title="Verifika2" desc="Portal, verificación, trazabilidad, CRM y experiencia privada por perfil." />
+              <RoleCard title="Verifika2" desc="Portal, comprobaciones a la vista, trazabilidad, CRM y experiencia privada por perfil." />
             </div>
           </div>
         </section>

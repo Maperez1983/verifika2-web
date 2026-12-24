@@ -7,7 +7,7 @@ import PublicFooter from "@/components/site/PublicFooter";
 export const metadata: Metadata = {
   title: "Portal inmobiliario",
   description:
-    "Publica inmuebles en Verifika2 con verificación documental obligatoria. Para particulares e inmobiliarias.",
+    "Publica tu inmueble en Verifika2: el anuncio enseña qué está comprobado y qué falta. Para particulares e inmobiliarias.",
 };
 
 type PageProps = {
@@ -28,9 +28,9 @@ const links = {
 
 const productOptions = [
   {
-    title: "Publicación verificada",
-    desc: "Para propietarios que quieren presentar el inmueble con control documental y seguimiento.",
-    points: ["Formulario de entrada", "Revisión previa", "Anuncio en portal", "Portal propietario"],
+    title: "Publicación con comprobaciones",
+    desc: "Para propietarios que quieren presentar el inmueble con sus papeles a la vista y seguimiento.",
+    points: ["Formulario de entrada", "Encargo firmado", "Anuncio en portal", "Portal propietario"],
   },
   {
     title: "CRM inmobiliario",
@@ -38,7 +38,7 @@ const productOptions = [
     points: ["Cartera", "Solicitudes", "Agenda", "Compradores"],
   },
   {
-    title: "Certificación premium",
+    title: "Revisión documental ampliada",
     desc: "Para inmuebles donde el dossier documental es una ventaja comercial clave.",
     points: ["Titularidad", "Registro", "Cargas", "Evidencias"],
   },
@@ -68,7 +68,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
           <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-12 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
-                Portal inmobiliario verificado
+                Comprobaciones a la vista
               </p>
               <h1 className="pt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
                 Publicar no es subir un anuncio. Es presentar un inmueble con confianza.
@@ -92,15 +92,15 @@ export default async function PublishPage({ searchParams }: PageProps) {
               </Link>
               </div>
               <p className="pt-3 text-xs leading-5 text-white/56">
-                Nada se publica sin revisar. Cada contacto queda registrado desde el primer momento.
+                Nada se publica sin encargo firmado. Cada contacto queda registrado desde el primer momento.
               </p>
             </div>
             <div className="rounded-[28px] border border-white/15 bg-white/10 p-4 shadow-[0_28px_90px_rgba(0,0,0,0.28)]">
               <div className="rounded-[22px] bg-white p-5 text-[#0B1D33]">
-                <p className="text-sm font-semibold">Flujo de publicación premium</p>
+                <p className="text-sm font-semibold">Flujo de publicación</p>
                 <div className="mt-4 grid gap-3">
                   <ProofStep index="01" title="Captación en CRM" desc="Datos, fotos, propietario y operación." />
-                  <ProofStep index="02" title="Revisión documental" desc="Nota simple y cargas que apunta la agencia." />
+                  <ProofStep index="02" title="Documentación" desc="Nota simple y cargas que apunta la agencia." />
                   <ProofStep index="03" title="Publicación trazable" desc="Solicitudes de compradores, visitas e informes, todo enlazado." />
                 </div>
               </div>
@@ -123,19 +123,19 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 necesaria (según tipología/operación).
               </li>
               <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                <span className="font-semibold">3.</span> Verifika2 revisa y
-                marca el anuncio como <span className="font-medium">Verificado</span>.
+                <span className="font-semibold">3.</span> Firma el encargo con la
+                propiedad y confirma que el inmueble está disponible.
               </li>
               <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
                 <span className="font-semibold">4.</span> Publicación en el
-                portal con evidencias visibles y trazabilidad.
+                portal: el anuncio enseña qué consta y qué está pendiente.
               </li>
             </ol>
 
             <div className="pt-8 grid gap-4 md:grid-cols-2">
               <Card
                 title="Particulares"
-                desc="Puedes publicar, pero con verificación obligatoria. Te guiamos en la documentación."
+                desc="Déjanos tus datos y te guiamos con el encargo y la documentación."
                 ctaLabel="Solicitar publicación"
                 ctaHref={links.certification}
                 variant="secondary"
@@ -152,25 +152,25 @@ export default async function PublishPage({ searchParams }: PageProps) {
 
           <aside className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
             <p className="text-sm font-semibold tracking-tight">
-              Servicio premium
+              ¿Necesitas más?
             </p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Además de las comprobaciones de cada anuncio, ofrecemos un servicio premium de{" "}
-              <span className="font-medium">certificación de idoneidad</span>{" "}
-              emitida por Verifika2 tras analizar la documentación.
+              Además de las comprobaciones de cada anuncio, puedes pedir un servicio adicional de{" "}
+              <span className="font-medium">revisión documental ampliada</span>.
+              Antes de empezar te decimos el alcance y el precio.
             </p>
             <div className="pt-4 flex flex-col gap-2">
               <Link
                 href={links.certification}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
               >
-                Ver certificación
+                Ver la revisión ampliada
               </Link>
               <Link
                 href={links.verification}
                 className="inline-flex h-11 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
               >
-                Qué significa “verificado”
+                Qué comprobamos
               </Link>
             </div>
           </aside>
@@ -179,10 +179,10 @@ export default async function PublishPage({ searchParams }: PageProps) {
         <section className="border-y border-[color:var(--border)] bg-[color:var(--surface-2)]">
           <div className="mx-auto w-full max-w-6xl px-6 py-12">
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
-              <p className="text-sm font-semibold tracking-tight">Publicación revisada</p>
+              <p className="text-sm font-semibold tracking-tight">Lo que consta y lo que falta</p>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Verifika2 prioriza inmuebles con información clara, documentación controlada y trazabilidad comercial
-                desde la entrada del encargo hasta la gestión de interesados.
+                Un dato pendiente no impide anunciar el inmueble, pero se ve. Cuanta más documentación haya en la ficha,
+                menos preguntas quedan para el comprador.
               </p>
             </div>
           </div>
@@ -212,14 +212,14 @@ export default async function PublishPage({ searchParams }: PageProps) {
               Solicitar publicación (particular / propietario)
             </p>
             <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-              Deja tus datos y te contactamos para iniciar la verificación documental del anuncio.
+              Deja tus datos y te contactamos para ver qué documentación hace falta para el anuncio.
             </p>
 
             {sent ? (
               <div className="mt-4 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-900">
                 <p className="font-semibold">Solicitud enviada</p>
                 <p className="pt-2 leading-6">
-                  Hemos registrado tu solicitud. Te pediremos la documentación necesaria para verificar el anuncio.
+                  Hemos registrado tu solicitud. Te pediremos la documentación necesaria para el anuncio.
                 </p>
               </div>
             ) : null}

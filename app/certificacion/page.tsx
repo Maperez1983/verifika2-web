@@ -4,9 +4,9 @@ import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
 
 export const metadata: Metadata = {
-  title: "Certificación",
+  title: "Revisión documental ampliada",
   description:
-    "Servicio premium de Verifika2: certificación de idoneidad tras análisis documental para elevar la seguridad jurídica de la operación.",
+    "Servicio adicional de Verifika2: una revisión de la documentación del inmueble, con alcance y precio acordados antes de empezar.",
 };
 
 const links = {
@@ -26,9 +26,9 @@ export default function CertificationPage() {
         <div className="mb-6 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Certificación de idoneidad (premium)</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Revisión documental ampliada</h1>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Un nivel superior a “verificado”: Verifika2 emite la certificación tras analizar documentación, alcance y consistencia.
+                Un servicio adicional a las comprobaciones de cada anuncio. Se pide aparte y te decimos el alcance y el precio antes de empezar.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -55,44 +55,43 @@ export default function CertificationPage() {
             </p>
             <div className="pt-5 grid gap-3 md:grid-cols-3">
               <Card
-                title="Más confianza"
-                desc="Reduce incertidumbre y acelera decisiones con un marco objetivo."
+                title="Más información"
+                desc="Un resumen de lo que dicen los papeles disponibles y de lo que falta."
               />
               <Card
                 title="Menos fricción"
-                desc="Documentación ordenada y revisada: menos idas y venidas."
+                desc="La documentación reunida en un sitio: menos idas y venidas."
               />
               <Card
-                title="Trazabilidad"
-                desc="Fecha, alcance y límites claros de la certificación."
+                title="Límites claros"
+                desc="Fecha y alcance de la revisión, por escrito."
               />
             </div>
 
             <div className="pt-8">
               <p className="text-sm font-semibold tracking-tight">
-                Proceso (borrador de producto)
+                Cómo funciona
               </p>
               <ol className="pt-4 space-y-3 text-sm leading-6 text-slate-700">
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">1.</span> Recolección de
-                  documentación (según tipo de inmueble y operación).
+                  <span className="font-semibold">1.</span> Nos lo pides y
+                  confirmamos el alcance y el precio.
                 </li>
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">2.</span> Revisión documental
-                  y consistencia del anuncio.
+                  <span className="font-semibold">2.</span> Reunimos la
+                  documentación, según el inmueble y la operación.
                 </li>
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">3.</span> Emisión del
-                  certificado (con alcance y limitaciones).
+                  <span className="font-semibold">3.</span> La revisamos con
+                  el alcance acordado.
                 </li>
                 <li className="rounded-2xl bg-[color:var(--surface-2)] px-4 py-3">
-                  <span className="font-semibold">4.</span> Publicación en la
-                  ficha del inmueble como “Certificado”.
+                  <span className="font-semibold">4.</span> Recibes un resumen
+                  con lo que consta, lo que falta y sus límites.
                 </li>
               </ol>
               <p className="pt-4 text-xs leading-5 text-slate-600">
-                Importante: definiremos el alcance exacto (legal/documental/técnico)
-                y los disclaimers para evitar interpretaciones erróneas.
+                No es una garantía ni sustituye el consejo de un abogado, un técnico o una notaría.
               </p>
             </div>
 
@@ -100,21 +99,21 @@ export default function CertificationPage() {
               <p className="text-sm font-semibold tracking-tight">Comparativa</p>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
                 <BadgeCard
-                  title="Verificado"
-                  subtitle="Incluido en el portal"
+                  title="Comprobaciones del anuncio"
+                  subtitle="Incluidas en el portal"
                   bullets={[
-                    "Evidencias visibles",
-                    "Estado documental claro",
-                    "Trazabilidad",
+                    "Qué consta en la ficha de la agencia",
+                    "Qué está pendiente",
+                    "Cargas según la nota simple, con su fecha",
                   ]}
                 />
                 <BadgeCard
-                  title="Certificado"
-                  subtitle="Servicio premium Verifika2"
+                  title="Revisión ampliada"
+                  subtitle="Servicio adicional, bajo solicitud"
                   bullets={[
-                    "Análisis ampliado",
-                    "Informe/alcance definido",
-                    "Señal “premium” en ficha",
+                    "Más documentación",
+                    "Alcance acordado antes de empezar",
+                    "Resumen por escrito",
                   ]}
                   highlight
                 />
@@ -127,15 +126,14 @@ export default function CertificationPage() {
               Próximo paso
             </p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Podemos habilitar la certificación como opción por inmueble desde
-              el CRM, y mostrarla en el portal.
+              Mira primero qué comprobamos en cada anuncio. Si necesitas más, pídelo desde la ficha del inmueble.
             </p>
             <div className="pt-4 flex flex-col gap-2">
               <Link
                 href={links.verification}
                 className="inline-flex h-11 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
               >
-                Leer verificación
+                Qué comprobamos
               </Link>
               <Link
                 href={links.buyerAccess}

@@ -71,7 +71,7 @@ const audiences = [
     desc: "Disponen de un portal virtual para gestionar los inmuebles que han consultado o visitado y solicitar información documental.",
     href: links.buyer,
     cta: "Ver portal comprador",
-    bullets: ["Inmuebles visitados", "Seguimiento", "Solicitar documentación", "Verificación documental"],
+    bullets: ["Inmuebles visitados", "Seguimiento", "Solicitar documentación", "Comprobaciones a la vista"],
   },
 ];
 
@@ -79,11 +79,11 @@ const crmRows = [
   ["Solicitud de comprador", "Perfil creado", "CRM"],
   ["Cita visita", "Agenda", "Propietario visible"],
   ["Oferta", "Seguimiento", "Comprador privado"],
-  ["Documento", "Validación", "Anuncio verificado"],
+  ["Documento", "En la ficha", "Consta en el anuncio"],
 ];
 
 const aiExamples = [
-  "¿Este inmueble está verificado?",
+  "¿Qué está comprobado en este inmueble?",
   "Quiero visitar esta semana",
   "Tengo un inmueble para publicar",
   "Prepara un resumen comercial",
@@ -109,11 +109,11 @@ const productStories = [
 
 const commercialPlans = [
   {
-    name: "Portal verificado",
+    name: "Publicar en el portal",
     audience: "Propietarios particulares",
-    price: "Desde verificación",
-    desc: "Publicación controlada del inmueble, revisión documental inicial y entrada al circuito comercial.",
-    features: ["Anuncio verificado", "Solicitud de documentación", "Solicitudes registradas", "Portal propietario"],
+    price: "Consúltanos",
+    desc: "Tu inmueble en el portal, con lo que consta comprobado y lo que falta a la vista.",
+    features: ["Comprobaciones a la vista", "Solicitud de documentación", "Solicitudes registradas", "Portal propietario"],
     href: links.publish,
     cta: "Solicitar publicación",
   },
@@ -127,13 +127,13 @@ const commercialPlans = [
     cta: "Ver solución profesional",
   },
   {
-    name: "Certificación premium",
+    name: "Revisión documental ampliada",
     audience: "Operaciones con más exigencia",
     price: "Por inmueble",
-    desc: "Dossier reforzado para operaciones donde la confianza documental es parte central de la decisión.",
-    features: ["Titularidad", "Registro y cargas", "Evidencias", "Sello premium"],
+    desc: "Un informe con la documentación disponible, para operaciones que piden mirar más a fondo.",
+    features: ["Titularidad", "Registro y cargas", "Documentos disponibles", "Resumen"],
     href: "/certificacion",
-    cta: "Ver certificación",
+    cta: "Ver la revisión ampliada",
   },
 ];
 
@@ -210,7 +210,7 @@ export default function Home() {
                 Casos de uso
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                Ejemplos reales de cómo la web genera confianza.
+                Tres ejemplos de cómo se usa.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
                 La experiencia no se queda en ver anuncios: ordena información, crea perfiles, registra actividad y muestra el avance a quien corresponde.
@@ -247,7 +247,7 @@ export default function Home() {
                 <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
                   La web debe vender una ventaja evidente: cada usuario ve lo
                   que necesita. La inmobiliaria opera, el vendedor ve el avance
-                  cuando su acceso está habilitado y el comprador decide con más seguridad.
+                  cuando su acceso está habilitado y el comprador decide con más información.
                 </p>
               </div>
 
@@ -289,17 +289,17 @@ export default function Home() {
                 Seguridad jurídica
               </p>
               <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                El anuncio deja de ser una promesa y pasa a estar respaldado por revisión documental.
+                El anuncio dice qué papeles constan y cuáles faltan.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
                 Un comprador no solo pregunta precio y metros. Quiere saber quién
                 es titular, cuál es la situación registral, si existen cargas y
-                qué documentación respalda el anuncio. Verifika2 convierte esa
-                tranquilidad en una parte visible del producto.
+                qué documentación respalda el anuncio. Verifika2 le
+                enseña qué consta en la ficha de la agencia y qué tiene que pedir.
               </p>
               <div className="mt-6 grid gap-3">
-                <ProofLine title="Antes de visitar" desc="El comprador ve estado documental y señales de fiabilidad." />
-                <ProofLine title="Antes de reservar" desc="La agencia puede explicar titularidad, cargas y situación registral con base documental." />
+                <ProofLine title="Antes de visitar" desc="El comprador ve qué está comprobado y qué está pendiente." />
+                <ProofLine title="Antes de reservar" desc="Con la nota simple en la ficha, la agencia puede explicar titularidad y cargas." />
                 <ProofLine title="Durante la venta" desc="Propietario y equipo comparten hitos y documentación." />
               </div>
             </div>
@@ -373,12 +373,12 @@ export default function Home() {
                   citas, agenda, clientes interesados y tareas del intermediario.
                   Si compras, tienes un portal virtual para gestionar los
                   inmuebles que has consultado o visitado, hacer seguimiento y
-                  solicitar documentación o verificación de su situación documental.
+                  solicitar documentación.
                 </p>
               </div>
               <div className="grid gap-4 md:grid-cols-2">
                 <PrivateDashboard title="Portal vendedor" href={links.owners} metrics={["Citas", "Agenda", "Intermediario", "Clientes"]} />
-                <PrivateDashboard title="Portal comprador" href={links.buyerAccess} metrics={["Visitados", "Seguimiento", "Documentación", "Verificación"]} />
+                <PrivateDashboard title="Portal comprador" href={links.buyerAccess} metrics={["Visitados", "Seguimiento", "Documentación", "Ofertas"]} />
               </div>
             </div>
           </div>
@@ -445,7 +445,7 @@ export default function Home() {
                   <p className="mt-3 max-w-3xl text-sm leading-6 text-white/72 md:text-base">
                     Para una inmobiliaria es captación y CRM. Para un vendedor,
                     seguimiento de su propiedad cuando la operación lo habilita.
-                    Para un comprador, seguridad. Para todos, menos incertidumbre
+                    Para un comprador, información clara. Para todos, menos incertidumbre
                     y una experiencia más profesional.
                   </p>
                 </div>
@@ -556,7 +556,7 @@ function HeroShowcase() {
             </div>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-            Verificado
+            Ejemplo
           </span>
         </div>
 
@@ -566,7 +566,7 @@ function HeroShowcase() {
               <div className="h-full rounded-xl border border-white/70 bg-white/38" />
             </div>
             <div className="grid gap-3">
-              <MiniStatus title="Seguridad jurídica" value="Titularidad y cargas" tone="emerald" />
+              <MiniStatus title="Nota simple" value="Consta en la ficha" tone="emerald" />
               <MiniStatus title="Solicitud de comprador" value="Perfil creado" tone="blue" />
               <MiniStatus title="Propietario" value="Reporte visible" tone="amber" />
             </div>
@@ -608,8 +608,8 @@ function JourneySelector() {
   const paths = [
     {
       role: "Comprador",
-      title: "Quiero comprar o alquilar con seguridad",
-      desc: "Explora inmuebles verificados, solicita visita y pide documentación desde tu espacio privado.",
+      title: "Quiero comprar o alquilar",
+      desc: "Mira qué está comprobado en cada inmueble, solicita visita y pide documentación desde tu espacio privado.",
       href: links.buyer,
       action: "Ver experiencia comprador",
     },
@@ -723,25 +723,25 @@ function LegalPreview() {
       <div className="rounded-[22px] border border-[color:var(--border)] bg-[color:var(--surface)] p-5">
         <div className="flex items-start justify-between gap-4">
           <div>
-            <p className="text-sm font-semibold">Dossier del inmueble</p>
-            <p className="mt-1 text-xs text-slate-500">Ejemplo de dossier premium</p>
+            <p className="text-sm font-semibold">Comprobaciones del anuncio</p>
+            <p className="mt-1 text-xs text-slate-500">Ejemplo</p>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-            Apto
+            3 de 4
           </span>
         </div>
         <div className="mt-5 grid gap-3">
-          <DocumentRow title="Titularidad" status="Validada" />
-          <DocumentRow title="Situación registral" status="Analizada" />
-          <DocumentRow title="Cargas" status="Revisadas" />
-          <DocumentRow title="Datos del anuncio" status="Contrastados" />
+          <DocumentRow title="Encargo firmado por la propiedad" status="Consta" />
+          <DocumentRow title="Nota simple en la ficha" status="Consta" />
+          <DocumentRow title="Cargas según la nota simple" status="Sin cargas" />
+          <DocumentRow title="Certificado energético" status="Pendiente" />
         </div>
         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">
-            Ejemplo de mensaje al comprador
+            Qué quiere decir
           </p>
           <p className="mt-2 text-sm leading-6 text-amber-950">
-            Este inmueble ha sido analizado documentalmente antes de su publicación en el portal.
+            «Pendiente» no es un defecto del inmueble: es un papel que falta por aportar o actualizar.
           </p>
         </div>
       </div>

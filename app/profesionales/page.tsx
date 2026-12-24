@@ -6,7 +6,7 @@ import PublicFooter from "@/components/site/PublicFooter";
 export const metadata: Metadata = {
   title: "Profesionales",
   description:
-    "Solución profesional de Verifika2: CRM modular, portal, verificación y seguimiento de operaciones inmobiliarias.",
+    "Solución profesional de Verifika2: CRM modular, portal, comprobaciones a la vista y seguimiento de operaciones inmobiliarias.",
 };
 
 const links = {
@@ -42,7 +42,7 @@ const professionalBundles = [
 const onboardingSteps = [
   ["01", "Workspace", "Creamos el espacio de la inmobiliaria con permisos y módulos activos."],
   ["02", "Cartera inicial", "Cargamos inmuebles reales, fotos, propietarios y documentación disponible."],
-  ["03", "Publicación", "Se activan anuncios verificados y se conecta la entrada de solicitudes."],
+  ["03", "Publicación", "Se publican los anuncios con sus comprobaciones y se conecta la entrada de solicitudes."],
   ["04", "Piloto comercial", "La agencia prueba solicitudes, visitas, propietarios y seguimiento con casos reales."],
 ];
 
@@ -59,7 +59,7 @@ export default function ProfessionalsPage() {
                 Para inmobiliarias
               </p>
               <h1 className="pt-4 max-w-3xl text-4xl font-semibold leading-tight tracking-tight md:text-5xl">
-                Publica inmuebles verificados y opera cada lead desde CRM.
+                Publica con las comprobaciones a la vista y opera cada lead desde el CRM.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
                 Verifika2 une portal, CRM inmobiliario, documentación, agenda, comprador y propietario en una experiencia
@@ -86,13 +86,13 @@ export default function ProfessionalsPage() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <HeroTile label="Solicitudes" value="CRM" />
                   <HeroTile label="Agenda" value="Citas" />
-                  <HeroTile label="Documentos" value="Validación" />
+                  <HeroTile label="Documentos" value="En la ficha" />
                   <HeroTile label="Propietario" value="Reporte" />
                 </div>
                 <div className="mt-5 rounded-2xl bg-slate-50 p-4">
                   <p className="text-xs font-semibold uppercase tracking-[0.14em] text-slate-500">Flujo premium</p>
                   <p className="pt-2 text-sm leading-6 text-slate-700">
-                    Captación → verificación → publicación → lead comprador → seguimiento propietario.
+                    Captación → documentación → publicación → lead comprador → seguimiento propietario.
                   </p>
                 </div>
               </div>

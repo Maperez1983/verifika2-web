@@ -33,7 +33,7 @@ export default async function BuyerAccessPage({ searchParams }: PageProps) {
             Área comprador
           </p>
           <h1 className="pt-3 max-w-2xl text-3xl font-semibold tracking-tight">
-            Tu espacio privado para decidir con seguridad
+            Tu espacio privado para decidir con más información
           </h1>
           <p className="pt-3 max-w-2xl text-sm leading-6 text-white/72">
             Consulta inmuebles visitados, solicitudes, documentación, visitas y estado de cada contacto.

@@ -113,18 +113,17 @@ export default function VerificationPage() {
           </section>
 
           <aside className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
-            <p className="text-sm font-semibold tracking-tight">Nivel premium</p>
+            <p className="text-sm font-semibold tracking-tight">¿Necesitas más?</p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Para operaciones donde se requiere un nivel extra de seguridad,
-              existe el servicio de <span className="font-medium">certificación</span>{" "}
-              emitida por Verifika2.
+              Si quieres mirar más a fondo, puedes pedir una{" "}
+              <span className="font-medium">revisión documental ampliada</span>, con alcance y precio cerrados antes de empezar.
             </p>
             <div className="pt-4 flex flex-col gap-2">
               <Link
                 href={links.certification}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
               >
-                Ver certificación
+                Ver la revisión ampliada
               </Link>
               <Link
                 href={links.buyerAccess}

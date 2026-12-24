@@ -153,7 +153,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
 
   const answerVerification = () => {
     const base =
-      "Verificado significa que la información del anuncio se revisa antes de publicarse y que el interés queda trazado.";
+      "Cada anuncio enseña qué consta comprobado en la ficha de la agencia y qué está pendiente.";
     if (!listing) {
       push("bot", `${base} En cada ficha verás el estado concreto del inmueble.`);
       return;
@@ -168,13 +168,13 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (listing?.certified) {
       push(
         "bot",
-        "Este inmueble tiene certificación premium. Si quieres, puedo registrar una solicitud para ampliar alcance y documentación disponible.",
+        "La agencia ha marcado como revisada la documentación de este inmueble. Si quieres, puedo registrar una solicitud para que te digan qué se ha revisado.",
       );
       return;
     }
     push(
       "bot",
-      "La certificación premium es una revisión reforzada. Si el inmueble solo está verificado, se puede solicitar más documentación antes de avanzar.",
+      "La revisión documental ampliada es un servicio aparte, con alcance y precio acordados antes de empezar. También puedes pedir documentación de un inmueble antes de avanzar.",
     );
   };
 
@@ -227,7 +227,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     setPersona("propietario");
     push(
       "bot",
-      "La documentación se puede centralizar en el área privada: queda registrada, revisada y asociada al inmueble.",
+      "La agencia comparte contigo los documentos de tu inmueble en tu área privada.",
     );
   };
 
@@ -499,7 +499,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                   Verificación
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/certificacion">
-                  Premium
+                  Revisión ampliada
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/propietarios">
                   Propietarios

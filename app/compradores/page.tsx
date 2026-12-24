@@ -9,7 +9,7 @@ import PublicHeader from "@/components/site/PublicHeader";
 export const metadata: Metadata = {
   title: "Compradores",
   description:
-    "Compra o alquila con más seguridad: inmuebles verificados, seguimiento privado, visitas, documentación y trazabilidad.",
+    "Compra o alquila sabiendo qué está comprobado y qué falta en cada anuncio, con tus visitas y solicitudes en un área privada.",
 };
 
 const links = {
@@ -40,7 +40,7 @@ const benefits = [
 ];
 
 const steps = [
-  ["01", "Explora inmuebles verificados", "Filtra oportunidades y revisa señales de seguridad documental."],
+  ["01", "Explora los inmuebles", "Mira en cada anuncio qué está comprobado y qué falta."],
   ["02", "Solicita información o visita", "El sistema crea tu perfil comprador y vincula el interés al inmueble."],
   ["03", "Accede a tu área privada", "Consulta estado, visitas, documentación y próximos pasos."],
 ];
@@ -76,7 +76,7 @@ export default function BuyersLandingPage() {
                 Compra o alquila con información, trazabilidad y menos riesgo.
               </h1>
               <p className="pt-5 max-w-2xl text-sm leading-7 text-white/72 md:text-base">
-                Verifika2 no es solo un escaparate. Es un portal donde el comprador puede revisar inmuebles verificados,
+                Verifika2 no es solo un escaparate. Es un portal donde el comprador puede ver qué está comprobado en cada inmueble,
                 solicitar documentación, pedir visitas y mantener el seguimiento de cada operación en su área privada.
               </p>
               <div className="pt-7 flex flex-col gap-3 sm:flex-row">
@@ -103,7 +103,7 @@ export default function BuyersLandingPage() {
                     <p className="pt-1 text-xs text-slate-500">Seguimiento privado de búsqueda</p>
                   </div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-                    Verificado
+                    Ejemplo
                   </span>
                 </div>
                 <div className="pt-5 grid gap-3">
@@ -189,7 +189,7 @@ export default function BuyersLandingPage() {
                 <div>
                   <p className="text-sm font-semibold text-[#F2C14E]">Decide con más información antes de reservar.</p>
                   <p className="pt-3 max-w-3xl text-sm leading-6 text-white/72">
-                    Empieza viendo inmuebles verificados o entra en tu área privada si ya tienes un código de acceso.
+                    Empieza viendo los inmuebles o entra en tu área privada si ya tienes un código de acceso.
                   </p>
                 </div>
                 <div className="flex flex-col gap-3 sm:flex-row">
