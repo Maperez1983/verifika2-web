@@ -697,6 +697,32 @@ async function recorridoVideo({ baseUrl }) {
   assert(html.includes("https://tour.example.test/piso"), "una visita de otro sitio se enlaza");
 }
 
+async function recorridoCargas({ baseUrl }) {
+  recorrido("Ficha: cargas según la nota simple");
+  const ficha = async (cargas) => {
+    listing.comprobaciones = [
+      { clave: "registro", label: "Nota simple del Registro en la ficha", status: "ok" },
+      { clave: "cargas", label: "Cargas según la nota simple", ...cargas },
+    ];
+    const html = await (await get(baseUrl, `/inmuebles/${listingId}`)).text();
+    const visible = html.replace(/<script[\s\S]*?<\/script>/g, "").replace(/<!-- -->/g, "");
+    return visible.slice(visible.indexOf('id="documentacion"'), visible.indexOf("Qué significa cada una"));
+  };
+  const insignia = (html, texto, color) => new RegExp(`bg-${color}-50[^>]*>${texto}<`).test(html.slice(html.indexOf("Cargas según")));
+
+  const sin = await ficha({ status: "ok", detalle: "Sin cargas en la nota simple del 01/12/2026." });
+  assert(insignia(sin, "Sin cargas", "emerald") && sin.includes("nota simple del 01/12/2026"), "sin cargas: visto bueno con la fecha de la nota");
+  assert(sin.includes("pide una reciente antes de firmar"), "sin cargas: se avisa de que pueden cambiar");
+
+  const con = await ficha({ status: "aviso", detalle: "Constan cargas en la nota simple del 01/12/2026. Pide el detalle a la agencia antes de reservar." });
+  assert(insignia(con, "Con cargas", "red") && con.includes("Pide el detalle a la agencia"), "con cargas: se ve como aviso");
+  assert(!insignia(con, "(Sin cargas|Consta)", "emerald"), "con cargas: nunca como visto bueno");
+
+  const nada = await ficha({ status: "pending", detalle: "" });
+  assert(insignia(nada, "Pendiente", "amber") && !nada.includes("ha leído en la nota simple"), "sin nota simple: queda pendiente");
+  delete listing.comprobaciones;
+}
+
 async function recorridoComprador(ctx) {
   const { baseUrl } = ctx;
   recorrido("Comprador: busca, pide información, entra a su área y ve su seguimiento");
@@ -1076,6 +1102,7 @@ async function main() {
     await recorridoFotos(ctx);
     await recorridoAvisos(ctx);
     await recorridoVideo(ctx);
+    await recorridoCargas(ctx);
     await recorridoComprador(ctx);
     await recorridoPropietario(ctx);
     await recorridoAgencia(ctx);

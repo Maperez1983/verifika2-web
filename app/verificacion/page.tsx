@@ -85,21 +85,28 @@ export default function VerificationPage() {
                     </p>
                   </div>
                   <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-800">
-                    4 de 6 comprobados
+                    5 de 7 comprobados
                   </span>
                 </div>
                 <div className="mt-5 grid gap-3 text-sm text-slate-700">
-                  {/* Las mismas seis que manda el CRM de cada anuncio (comprobaciones_del_anuncio). */}
+                  {/* Las mismas siete que manda el CRM de cada anuncio (comprobaciones_del_anuncio). */}
                   <Row label="Agencia anunciante identificada" status="Consta" tone="ok" />
                   <Row label="Disponibilidad confirmada por la agencia" status="Consta" tone="ok" />
                   <Row label="Encargo firmado por la propiedad" status="Consta" tone="ok" />
                   <Row label="Nota simple del Registro en la ficha" status="Consta" tone="ok" />
+                  <Row label="Cargas según la nota simple" status="Sin cargas" tone="ok" />
                   <Row label="Certificado energético" status="Pendiente" tone="warn" />
                   <Row label="Documentación revisada por la agencia" status="Pendiente" tone="warn" />
                 </div>
                 <p className="pt-4 text-xs leading-5 text-slate-600">
                   «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia.
                   «Pendiente» no es un defecto del inmueble: es algo que aún no está aportado.
+                </p>
+                <p className="pt-3 text-xs leading-5 text-slate-600">
+                  Las cargas son deudas o límites inscritos en el Registro, como una hipoteca o un embargo. La agencia apunta lo que dice
+                  la nota simple y el anuncio lo enseña con la fecha de esa nota: «Sin cargas» solo aparece si la nota está en la ficha y
+                  tiene menos de tres meses. Si las hay, verás «Con cargas» y la agencia te cuenta cuáles. Pueden cambiar después de esa
+                  fecha: pide una nota reciente antes de firmar.
                 </p>
               </div>
             </div>

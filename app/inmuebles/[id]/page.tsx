@@ -3,7 +3,7 @@ import GaleriaDelAnuncio from "@/components/listings/GaleriaDelAnuncio";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { crmPublicOrigin, fetchPortalListing, fetchPortalListings, houseChatSiteKey } from "@/lib/crmPortal";
-import { propertyTypeLabel, type Listing } from "@/lib/listings";
+import { checkStatusLabel, propertyTypeLabel, type Listing } from "@/lib/listings";
 import { parecido } from "@/lib/portal/buscar";
 import { aTarjeta, euros } from "@/lib/portal/tarjeta";
 import Compartir from "@/components/portal/Compartir";
@@ -144,9 +144,12 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 <ul className="mt-3 divide-y divide-[color:var(--border)] rounded-2xl border border-[color:var(--border)] bg-white px-4">
                   {comprobaciones.map((c) => (
                     <li key={c.label} className="flex items-center justify-between gap-4 py-3 text-sm">
-                      <span>{c.label}</span>
-                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${c.status === "ok" ? "bg-emerald-50 text-emerald-800" : "bg-amber-50 text-amber-900"}`}>
-                        {c.status === "ok" ? "Consta" : "Pendiente"}
+                      <span>
+                        {c.label}
+                        {c.detail ? <span className="block pt-1 text-slate-600">{c.detail}</span> : null}
+                      </span>
+                      <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${c.status === "ok" ? "bg-emerald-50 text-emerald-800" : c.status === "warning" ? "bg-red-50 text-red-800" : "bg-amber-50 text-amber-900"}`}>
+                        {checkStatusLabel(c)}
                       </span>
                     </li>
                   ))}
@@ -154,6 +157,7 @@ export default async function ListingDetailPage({ params }: PageProps) {
               ) : <p className="pt-2 text-sm text-slate-600">La agencia aún no ha registrado comprobaciones de este anuncio.</p>}
               <p className="pt-3 text-sm leading-6 text-slate-600">
                 «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia. «Pendiente» no es un defecto del inmueble: es algo que aún no se ha aportado.
+                {comprobaciones.some((c) => c.key === "cargas" && c.status !== "review") ? " Las cargas son las que la agencia ha leído en la nota simple y pueden cambiar después: pide una reciente antes de firmar." : ""}
                 {listing.verifiedAt ? ` Publicado el ${listing.verifiedAt}.` : ""}{" "}
                 <Link href="/verificacion" className="font-medium underline underline-offset-4">Qué significa cada una</Link>
               </p>

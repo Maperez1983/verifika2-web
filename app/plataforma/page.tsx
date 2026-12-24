@@ -29,7 +29,7 @@ const advantages = [
   {
     title: "Seguridad jurídica",
     desc: "Cada anuncio enseña qué consta comprobado y qué está pendiente: encargo, nota simple, certificado energético y documentación.",
-    proof: "Nota simple, titularidad y cargas cuando constan en la ficha; si no, el anuncio lo dice.",
+    proof: "Las cargas según la nota simple, con su fecha; si falta la nota, el anuncio lo dice.",
   },
   {
     title: "CRM inmobiliario",
