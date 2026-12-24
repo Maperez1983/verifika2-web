@@ -168,7 +168,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (listing?.certified) {
       push(
         "bot",
-        "La agencia ha marcado como revisada la documentación de este inmueble. Si quieres, puedo registrar una solicitud para que te digan qué se ha revisado.",
+        "Este inmueble tiene la documentación certificada: se ha revisado y hay un informe firmado, con su fecha. Si quieres, puedo registrar una solicitud para que te expliquen qué se ha revisado.",
       );
       return;
     }
