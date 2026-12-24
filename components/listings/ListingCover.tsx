@@ -71,7 +71,7 @@ export default function ListingCover({
               {typeLabel} · Verifika2
             </p>
             <p className={`pt-2 text-lg font-semibold tracking-tight ${tone === "dark" ? "text-white" : "text-slate-900"}`}>
-              {title || "Inmueble verificado"}
+              {title || "Inmueble"}
             </p>
             {location ? (
               <p className={`pt-1 text-sm ${tone === "dark" ? "text-white/72" : "text-slate-600"}`}>

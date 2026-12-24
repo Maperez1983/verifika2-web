@@ -118,7 +118,7 @@ function buildCommercialDescription(source: Record<string, unknown>, fallback: s
   const details = buildDetails(source, propertyType);
   const op = operation === "alquiler" ? "alquiler" : "venta";
   if (propertyType === "local") {
-    return `Local comercial en ${location}, disponible en ${op}. Publicación revisada con información clara para valorar ubicación, superficie y condiciones antes de concertar visita.`;
+    return `Local comercial en ${location}, disponible en ${op}. Consulta ubicación, superficie y condiciones antes de concertar visita.`;
   }
   if (!["piso", "casa", "ático"].includes(propertyType)) {
     return `${propertyTypeLabel(propertyType)} en ${location}, disponible en ${op}. Revisa sus características y solicita visita para confirmar condiciones, disponibilidad y documentación.`;
@@ -126,7 +126,7 @@ function buildCommercialDescription(source: Record<string, unknown>, fallback: s
   if (operation === "alquiler") {
     return `Vivienda en ${location}, disponible en alquiler. Revisa sus características principales y solicita visita para confirmar condiciones, disponibilidad y documentación.`;
   }
-  return `Inmueble en ${location}, disponible en venta. Ficha revisada para consultar precio, características y estado antes de avanzar con la operación. ${details.length ? `Destaca por: ${details.slice(0, 3).join(", ")}.` : ""}`;
+  return `Inmueble en ${location}, disponible en venta. Consulta precio, características y estado antes de avanzar con la operación. ${details.length ? `Destaca por: ${details.slice(0, 3).join(", ")}.` : ""}`;
 }
 
 function parsePhotos(source: Record<string, unknown>) {

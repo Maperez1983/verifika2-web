@@ -68,7 +68,7 @@ export default function VerificationPage() {
 
             <div className="pt-6 grid gap-3 md:grid-cols-3">
               <Pill title="Evidencias" desc="Qué respalda el anuncio." />
-              <Pill title="Estado" desc="Qué está ok y qué falta." />
+              <Pill title="Estado" desc="Qué consta y qué falta." />
               <Pill title="Fecha" desc="Desde cuándo está publicado." />
             </div>
 
@@ -79,7 +79,7 @@ export default function VerificationPage() {
               <div className="mt-4 rounded-3xl border border-[color:var(--border)] bg-[color:var(--surface-2)] p-6">
                 <div className="flex items-start justify-between gap-4">
                   <div>
-                    <p className="text-sm font-semibold">Sello Verifika2</p>
+                    <p className="text-sm font-semibold">Comprobaciones del anuncio</p>
                     <p className="pt-1 text-sm text-slate-600">
                       Ejemplo: así se ve en la ficha de un anuncio.
                     </p>
@@ -113,18 +113,17 @@ export default function VerificationPage() {
           </section>
 
           <aside className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
-            <p className="text-sm font-semibold tracking-tight">Nivel premium</p>
+            <p className="text-sm font-semibold tracking-tight">¿Necesitas más?</p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Para operaciones donde se requiere un nivel extra de seguridad,
-              existe el servicio de <span className="font-medium">certificación</span>{" "}
-              emitida por Verifika2.
+              Si quieres mirar más a fondo, puedes pedir el{" "}
+              <span className="font-medium">Dossier Verifika2</span>, con alcance y precio acordados antes de empezar.
             </p>
             <div className="pt-4 flex flex-col gap-2">
               <Link
                 href={links.certification}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
               >
-                Ver certificación
+                Ver el dossier
               </Link>
               <Link
                 href={links.buyerAccess}

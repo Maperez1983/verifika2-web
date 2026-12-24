@@ -10,7 +10,7 @@ import PublicHeader from "@/components/site/PublicHeader";
 export const metadata: Metadata = {
   title: "Solicitar información o visita",
   description:
-    "Solicita información o visita sobre un inmueble verificado. La solicitud se registra con trazabilidad.",
+    "Solicita información o visita sobre un inmueble. Tu solicitud queda registrada.",
 };
 
 type PageProps = {
@@ -75,7 +75,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
         <div className="mx-auto grid w-full max-w-6xl gap-8 px-6 py-10 lg:grid-cols-[0.9fr_1.1fr] lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-white/60">
-              Portal verificado
+              Verifika2
             </p>
             <h1 className="pt-3 max-w-2xl text-3xl font-semibold tracking-tight md:text-4xl">
               {sent ? (isOwnerAccess ? "Petición enviada a tu agencia" : "Solicitud registrada con trazabilidad") : title}

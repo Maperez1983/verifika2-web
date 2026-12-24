@@ -17,7 +17,7 @@ const principales = [
 const otras = [
   ["buyer", "/compradores", "Para compradores"],
   ["verification", "/verificacion", "Qué comprobamos"],
-  ["certification", "/certificacion", "Certificación"],
+  ["certification", "/certificacion", "Dossier"],
   ["how", "/como-funciona", "Cómo funciona"],
 ] as const;
 

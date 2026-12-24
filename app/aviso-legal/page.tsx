@@ -36,7 +36,7 @@ export default function AvisoLegalPage() {
         <p>
           Cada anuncio lo publica y lo mantiene la agencia que figura en él, que es responsable de su contenido, de su
           precio y de su disponibilidad. Las comprobaciones que muestra la ficha indican qué documentos o
-          verificaciones constan en el expediente de la agencia en la fecha indicada; lo que figura como pendiente no
+          verificaciones constan en la ficha de la agencia cuando consultas el anuncio; lo que figura como pendiente no
           está comprobado. La información de los anuncios no constituye una oferta vinculante ni sustituye a la nota
           simple del Registro de la Propiedad, que puede solicitarse antes de cualquier compromiso.
         </p>

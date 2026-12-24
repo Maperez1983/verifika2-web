@@ -64,7 +64,7 @@ export default function OwnersPage() {
                 <div className="mt-4 grid gap-3 sm:grid-cols-2">
                   <OwnerMetric label="Clientes interesados" value="12" />
                   <OwnerMetric label="Visitas agendadas" value="3" />
-                  <OwnerMetric label="Documentos revisados" value="8" />
+                  <OwnerMetric label="Documentos" value="8" />
                   <OwnerMetric label="Ofertas en curso" value="1" />
                 </div>
                 <div className="mt-5 rounded-2xl bg-slate-50 p-4">
@@ -94,7 +94,7 @@ export default function OwnersPage() {
               />
               <Card
                 title="Documentación"
-                desc="Subida, revisada, pendiente: todo en un solo sitio."
+                desc="Los documentos que la agencia comparte contigo, en un solo sitio."
               />
               <Card
                 title="Comunicación"

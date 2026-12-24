@@ -33,7 +33,7 @@ export default function PublicFooter() {
                 Cómo funciona
               </Link>
               <Link className="hover:underline" href="/certificacion">
-                Certificación
+                Dossier Verifika2
               </Link>
               <Link className="hover:underline" href="/publicar">
                 Portal inmobiliario
@@ -66,7 +66,7 @@ export default function PublicFooter() {
             <Link className="hover:underline" href="/privacidad">Privacidad</Link>
             <Link className="hover:underline" href="/cookies">Cookies</Link>
           </div>
-          <p>Información documental revisada según disponibilidad y alcance de cada operación.</p>
+          <p>Cada anuncio enseña lo que consta en la ficha de la agencia. No sustituye el consejo legal.</p>
         </div>
       </div>
     </footer>

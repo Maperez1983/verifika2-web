@@ -152,7 +152,7 @@ function buyerPurchaseSteps(lead: BuyerLead): ItineraryStep[] {
     {
       key: "verification",
       title: "Verificación documental",
-      desc: "Revisión de titularidad, cargas y documentación disponible.",
+      desc: "Consulta de titularidad, cargas y documentación disponible, si la pides.",
       status: hasDocs ? "active" : hasVisit || contacted ? "pending" : "pending",
       detail: hasDocs ? "Documentación solicitada o en revisión" : "Pendiente de solicitar",
     },
@@ -549,7 +549,7 @@ function matchReasons(listing: Listing, preferences: BuyerPreferences) {
   const reasons: string[] = [];
   if (preferences.operation && listing.operation === preferences.operation) reasons.push("misma operación");
   if (preferences.city && listing.city.toLowerCase().includes(preferences.city.toLowerCase())) reasons.push("zona compatible");
-  if (listing.certified) reasons.push("verificación reforzada");
+  if (listing.certified) reasons.push("documentación certificada");
   if (listing.propertyType) reasons.push(listing.propertyType);
   return reasons.slice(0, 3);
 }
@@ -688,7 +688,7 @@ function LeadCard({
           ) : null}
           <div className="mt-4 grid gap-3 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface-2)] p-4 sm:grid-cols-3">
             <BuyerSignal label="Tu fase" value={stage} />
-            <BuyerSignal label="Seguridad" value="Verificación documental" />
+            <BuyerSignal label="Documentación" value="Bajo solicitud" />
             <BuyerSignal label="Tu próximo paso" value={nextAction} />
           </div>
           {purchaseTrackingEnabled ? (

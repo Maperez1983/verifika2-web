@@ -547,12 +547,19 @@ async function recorridoPublico(ctx) {
     ["/propietarios", "Control 360"],
     ["/profesionales", "Para inmobiliarias"],
     ["/verificacion", "Qué comprobamos de cada anuncio"],
+    ["/certificacion", "Dossier Verifika2"],
+    ["/publicar", "Comprobaciones a la vista"],
+    ["/dossier-verifika2", "Dossier Verifika2"],
   ];
+  // Verifika2 no verifica ni certifica inmuebles: enseña qué consta y qué falta.
+  const promesasDeMas = /(inmuebles?|anuncios?|portal|portal inmobiliario) verificados?\b|certificación (de idoneidad|premium)|sello premium/i;
   for (const [path, expected] of publicRoutes) {
     const res = await get(baseUrl, path);
     const html = await res.text();
     assert(res.status === 200, `${path} should return 200, got ${res.status}`);
     assert(html.includes(expected), `${path} should include "${expected}"`);
+    const promesa = html.match(promesasDeMas)?.[0];
+    assert(!promesa, `${path} promete más de lo que se comprueba: «${promesa}»`);
   }
   for (const path of ["/privacidad", "/aviso-legal", "/cookies"]) {
     const res = await get(baseUrl, path);
@@ -877,7 +884,7 @@ async function recorridoPropietario(ctx) {
   const publishAnon = await get(baseUrl, "/publicar");
   const publishHtml = await publishAnon.text();
   assert(publishAnon.status === 200, "/publicar must be public (no portal password)");
-  assert(publishHtml.includes("Portal inmobiliario verificado"), "/publicar should render product landing");
+  assert(publishHtml.includes("Comprobaciones a la vista"), "/publicar should render product landing");
 
   const publishPrivacy = publishHtml.match(/name="privacy_version" value="([^"]+)"/)?.[1] || "";
   assert(publishPrivacy, "/publicar should send the privacy notice version with the form");

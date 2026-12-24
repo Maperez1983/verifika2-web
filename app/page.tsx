@@ -10,7 +10,7 @@ import { hoy, retoDelDia } from "@/lib/portal/reto";
 import { aTarjeta } from "@/lib/portal/tarjeta";
 
 export const metadata: Metadata = {
-  title: { absolute: "Verifika2 — Casas en venta y alquiler" },
+  title: { absolute: "Portal inmobiliario y seguridad jurídica — Verifika2" },
   description: "Mira casas en venta y alquiler, guarda las que te gusten y consulta qué está comprobado en cada anuncio y qué falta.",
   alternates: { canonical: "/" },
 };

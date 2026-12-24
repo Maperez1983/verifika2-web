@@ -153,7 +153,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
 
   const answerVerification = () => {
     const base =
-      "Verificado significa que la información del anuncio se revisa antes de publicarse y que el interés queda trazado.";
+      "Cada anuncio enseña qué consta comprobado en la ficha de la agencia y qué está pendiente.";
     if (!listing) {
       push("bot", `${base} En cada ficha verás el estado concreto del inmueble.`);
       return;
@@ -168,13 +168,13 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (listing?.certified) {
       push(
         "bot",
-        "Este inmueble tiene certificación premium. Si quieres, puedo registrar una solicitud para ampliar alcance y documentación disponible.",
+        "Este inmueble tiene la documentación certificada: se ha revisado y hay un informe firmado, con su fecha. Si quieres, puedo registrar una solicitud para que te expliquen qué se ha revisado.",
       );
       return;
     }
     push(
       "bot",
-      "La certificación premium es una revisión reforzada. Si el inmueble solo está verificado, se puede solicitar más documentación antes de avanzar.",
+      "El Dossier Verifika2 es un informe documental aparte, con alcance y precio acordados antes de empezar. También puedes pedir documentación de un inmueble antes de avanzar.",
     );
   };
 
@@ -227,7 +227,14 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     setPersona("propietario");
     push(
       "bot",
-      "La documentación se puede centralizar en el área privada: queda registrada, revisada y asociada al inmueble.",
+      "La agencia comparte contigo los documentos de tu inmueble en tu área privada.",
+    );
+  };
+
+  const buyerDocs = () => {
+    push(
+      "bot",
+      "En la ficha de cada inmueble, «Qué está comprobado y qué falta» dice qué documentos constan. Si quieres alguno, pídelo desde la ficha o déjame tus datos en «Info».",
     );
   };
 
@@ -267,6 +274,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (key === "propietario") return ownerHelp();
     if (key === "estado") return ownerStatus();
     if (key === "docs") return ownerDocs();
+    if (key === "documentacion") return buyerDocs();
   };
 
   const clearLeadFields = () => {
@@ -385,7 +393,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (t.includes("certific") || t.includes("premium")) return answerCertification();
     if (t.includes("propiet")) return ownerHelp();
     if (t.includes("arras") || t.includes("notar") || t.includes("estado")) return ownerStatus();
-    if (t.includes("document") || t.includes("nota simple")) return ownerDocs();
+    if (t.includes("document") || t.includes("nota simple")) return persona === "propietario" ? ownerDocs() : buyerDocs();
     if (t.includes("resumen") || t.includes("caracteristica")) return describeListing();
     startLead("info");
   };
@@ -499,7 +507,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                   Verificación
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/certificacion">
-                  Premium
+                  Dossier
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/propietarios">
                   Propietarios
