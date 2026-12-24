@@ -94,19 +94,19 @@ export default function VerificationPage() {
                   <Row label="Disponibilidad confirmada por la agencia" status="Consta" tone="ok" />
                   <Row label="Encargo firmado por la propiedad" status="Consta" tone="ok" />
                   <Row label="Nota simple del Registro en la ficha" status="Consta" tone="ok" />
-                  <Row label="Cargas según la nota simple" status="Sin cargas" tone="ok" />
+                  <Row label="Cargas según la nota simple" detail="Sin cargas en la nota simple del 01/12/2026." status="Sin cargas" tone="ok" />
                   <Row label="Certificado energético" status="Pendiente" tone="warn" />
                   <Row label="Documentación revisada por la agencia" status="Pendiente" tone="warn" />
                 </div>
                 <p className="pt-4 text-xs leading-5 text-slate-600">
                   «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia.
-                  «Pendiente» no es un defecto del inmueble: es algo que aún no está aportado.
+                  «Pendiente» no es un defecto del inmueble: es algo que falta por aportar, revisar o actualizar.
                 </p>
                 <p className="pt-3 text-xs leading-5 text-slate-600">
-                  Las cargas son deudas o límites inscritos en el Registro, como una hipoteca o un embargo. La agencia apunta lo que dice
-                  la nota simple y el anuncio lo enseña con la fecha de esa nota: «Sin cargas» solo aparece si la nota está en la ficha y
-                  tiene menos de tres meses. Si las hay, verás «Con cargas» y la agencia te cuenta cuáles. Pueden cambiar después de esa
-                  fecha: pide una nota reciente antes de firmar.
+                  Las cargas son deudas o límites inscritos en el Registro, como una hipoteca o un embargo. Las apunta la agencia; Verifika2
+                  no consulta el Registro. «Sin cargas» solo aparece si hay una nota simple en la ficha, con su fecha y de no más de tres
+                  meses. «Con cargas» aparece siempre que la agencia las haya apuntado, aunque falte la nota: pídele el detalle. Pueden
+                  cambiar después: pide una nota reciente antes de reservar o firmar.
                 </p>
               </div>
             </div>
@@ -152,10 +152,12 @@ function Pill({ title, desc }: { title: string; desc: string }) {
 
 function Row({
   label,
+  detail,
   status,
   tone,
 }: {
   label: string;
+  detail?: string;
   status: string;
   tone: "ok" | "warn";
 }) {
@@ -165,8 +167,11 @@ function Row({
       : "bg-amber-50 text-amber-800";
   return (
     <div className="flex items-center justify-between gap-4 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3">
-      <span className="text-sm">{label}</span>
-      <span className={`rounded-full px-2 py-1 text-xs font-medium ${pill}`}>
+      <span className="text-sm">
+        {label}
+        {detail ? <span className="block pt-1 text-slate-600">{detail}</span> : null}
+      </span>
+      <span className={`shrink-0 rounded-full px-2 py-1 text-xs font-medium ${pill}`}>
         {status}
       </span>
     </div>

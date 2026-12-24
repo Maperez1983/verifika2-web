@@ -14,7 +14,7 @@ Para quién:
 - **Propietario**: quiere vender (`/publicar`, `/propietarios`). Su portal privado ya **no** está aquí: es el del CRM («Mi venta»), con un enlace que envía la agencia.
 - **Agencia / equipo comercial**: administra compradores, leads, inmuebles y servicios desde `/admin`.
 
-Los anuncios y las siete comprobaciones de cada uno vienen del CRM de la agencia (`comprobaciones_del_anuncio`): agencia identificada, disponibilidad confirmada, encargo firmado, nota simple, cargas según la nota simple, certificado energético y documentación revisada. «Consta» significa que figura en la ficha de la agencia; «Pendiente» no es un defecto del inmueble. Las cargas llevan su propio texto («Sin cargas» / «Con cargas», con la fecha de la nota): el CRM solo da el visto bueno con la nota en la ficha y de menos de tres meses, y no manda cuáles son.
+Los anuncios y las siete comprobaciones de cada uno vienen del CRM de la agencia (`comprobaciones_del_anuncio`): agencia identificada, disponibilidad confirmada, encargo firmado, nota simple, cargas según la nota simple, certificado energético y documentación revisada. «Consta» significa que figura en la ficha de la agencia; «Pendiente» no es un defecto del inmueble. Las cargas llevan su propio texto («Sin cargas» / «Con cargas», con la fecha de la nota): el CRM solo da el visto bueno con la nota en la ficha y de no más de tres meses, y no manda cuáles son.
 
 ## Arquitectura
 

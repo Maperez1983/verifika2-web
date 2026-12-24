@@ -712,14 +712,14 @@ async function recorridoCargas({ baseUrl }) {
 
   const sin = await ficha({ status: "ok", detalle: "Sin cargas en la nota simple del 01/12/2026." });
   assert(insignia(sin, "Sin cargas", "emerald") && sin.includes("nota simple del 01/12/2026"), "sin cargas: visto bueno con la fecha de la nota");
-  assert(sin.includes("pide una reciente antes de firmar"), "sin cargas: se avisa de que pueden cambiar");
+  assert(sin.includes("pide una nota simple reciente"), "sin cargas: se avisa de que pueden cambiar");
 
-  const con = await ficha({ status: "aviso", detalle: "Constan cargas en la nota simple del 01/12/2026. Pide el detalle a la agencia antes de reservar." });
+  const con = await ficha({ status: "aviso", detalle: "Constan cargas en la nota simple del 01/12/2026. Pide el detalle a la agencia antes de reservar o firmar." });
   assert(insignia(con, "Con cargas", "red") && con.includes("Pide el detalle a la agencia"), "con cargas: se ve como aviso");
   assert(!insignia(con, "(Sin cargas|Consta)", "emerald"), "con cargas: nunca como visto bueno");
 
   const nada = await ficha({ status: "pending", detalle: "" });
-  assert(insignia(nada, "Pendiente", "amber") && !nada.includes("ha leído en la nota simple"), "sin nota simple: queda pendiente");
+  assert(insignia(nada, "Pendiente", "amber") && !nada.includes("lo apunta la agencia"), "sin nota simple: queda pendiente");
   delete listing.comprobaciones;
 }
 

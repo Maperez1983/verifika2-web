@@ -156,8 +156,8 @@ export default async function ListingDetailPage({ params }: PageProps) {
                 </ul>
               ) : <p className="pt-2 text-sm text-slate-600">La agencia aún no ha registrado comprobaciones de este anuncio.</p>}
               <p className="pt-3 text-sm leading-6 text-slate-600">
-                «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia. «Pendiente» no es un defecto del inmueble: es algo que aún no se ha aportado.
-                {comprobaciones.some((c) => c.key === "cargas" && c.status !== "review") ? " Las cargas son las que la agencia ha leído en la nota simple y pueden cambiar después: pide una reciente antes de firmar." : ""}
+                «Consta» quiere decir que el documento o la comprobación figura en la ficha de la agencia. «Pendiente» no es un defecto del inmueble: es algo que falta por aportar, revisar o actualizar.
+                {comprobaciones.some((c) => c.key === "cargas" && c.status !== "review") ? " Lo que se dice de las cargas lo apunta la agencia y puede cambiar: pide una nota simple reciente antes de reservar o firmar." : ""}
                 {listing.verifiedAt ? ` Publicado el ${listing.verifiedAt}.` : ""}{" "}
                 <Link href="/verificacion" className="font-medium underline underline-offset-4">Qué significa cada una</Link>
               </p>
