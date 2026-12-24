@@ -12,7 +12,7 @@ export const metadata: Metadata = {
 const checks = [
   ["Titularidad", "Quién figura como titular en el Registro. Se mira en la nota simple: pídela antes de reservar."],
   ["Situación registral", "El anuncio dice si la nota simple consta en la ficha de la agencia."],
-  ["Cargas", "Lo que la agencia ha apuntado según la nota simple, con su fecha. Si falta, sale pendiente."],
+  ["Cargas", "Lo que apunta la agencia. «Sin cargas» exige una nota simple de no más de tres meses; «Con cargas» sale aunque falte la nota."],
   ["Documentación comercial", "El encargo firmado y el certificado energético, si constan en la ficha."],
   ["Trazabilidad", "Registro de solicitudes, visitas, ofertas y próximos pasos."],
 ];

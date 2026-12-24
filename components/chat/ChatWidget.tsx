@@ -174,7 +174,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     }
     push(
       "bot",
-      "La revisión documental ampliada es un servicio aparte, con alcance y precio acordados antes de empezar. También puedes pedir documentación de un inmueble antes de avanzar.",
+      "El Dossier Verifika2 es un informe documental aparte, con alcance y precio acordados antes de empezar. También puedes pedir documentación de un inmueble antes de avanzar.",
     );
   };
 
@@ -231,6 +231,13 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     );
   };
 
+  const buyerDocs = () => {
+    push(
+      "bot",
+      "En la ficha de cada inmueble, «Qué está comprobado y qué falta» dice qué documentos constan. Si quieres alguno, pídelo desde la ficha o déjame tus datos en «Info».",
+    );
+  };
+
   const startLead = (intent: LeadIntent) => {
     setLeadIntent(intent);
     push("user", intentLabel(intent));
@@ -267,6 +274,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (key === "propietario") return ownerHelp();
     if (key === "estado") return ownerStatus();
     if (key === "docs") return ownerDocs();
+    if (key === "documentacion") return buyerDocs();
   };
 
   const clearLeadFields = () => {
@@ -385,7 +393,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     if (t.includes("certific") || t.includes("premium")) return answerCertification();
     if (t.includes("propiet")) return ownerHelp();
     if (t.includes("arras") || t.includes("notar") || t.includes("estado")) return ownerStatus();
-    if (t.includes("document") || t.includes("nota simple")) return ownerDocs();
+    if (t.includes("document") || t.includes("nota simple")) return persona === "propietario" ? ownerDocs() : buyerDocs();
     if (t.includes("resumen") || t.includes("caracteristica")) return describeListing();
     startLead("info");
   };
@@ -499,7 +507,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                   Verificación
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/certificacion">
-                  Revisión ampliada
+                  Dossier
                 </Link>
                 <Link className="hover:text-[color:var(--foreground)]" href="/propietarios">
                   Propietarios

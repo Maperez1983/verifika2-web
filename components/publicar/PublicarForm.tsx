@@ -90,7 +90,7 @@ export function PublicarForm() {
         Enviar solicitud
       </button>
       <p className="text-xs leading-5 text-slate-500">
-        Te contactaremos para revisar documentación, alcance de verificación y forma de publicación.
+        Te contactaremos para decirte qué documentación hace falta y cómo se publica.
       </p>
     </form>
   );

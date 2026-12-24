@@ -4,7 +4,7 @@ import PublicHeader from "@/components/site/PublicHeader";
 import PublicFooter from "@/components/site/PublicFooter";
 
 export const metadata: Metadata = {
-  title: "Revisión documental ampliada",
+  title: "Dossier Verifika2",
   description:
     "Servicio adicional de Verifika2: una revisión de la documentación del inmueble, con alcance y precio acordados antes de empezar.",
 };
@@ -14,7 +14,6 @@ const links = {
   portal: "/inmuebles",
   verification: "/verificacion",
   publish: "/publicar",
-  buyerAccess: "/comprador/acceso",
 };
 
 export default function CertificationPage() {
@@ -26,7 +25,7 @@ export default function CertificationPage() {
         <div className="mb-6 rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight">Revisión documental ampliada</h1>
+              <h1 className="text-2xl font-semibold tracking-tight">Dossier Verifika2</h1>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
                 Un servicio adicional a las comprobaciones de cada anuncio. Se pide aparte y te decimos el alcance y el precio antes de empezar.
               </p>
@@ -104,11 +103,11 @@ export default function CertificationPage() {
                   bullets={[
                     "Qué consta en la ficha de la agencia",
                     "Qué está pendiente",
-                    "Cargas según la nota simple, con su fecha",
+                    "Cargas que apunta la agencia, con la fecha de la nota si consta",
                   ]}
                 />
                 <BadgeCard
-                  title="Revisión ampliada"
+                  title="Dossier Verifika2"
                   subtitle="Servicio adicional, bajo solicitud"
                   bullets={[
                     "Más documentación",
@@ -126,7 +125,7 @@ export default function CertificationPage() {
               Próximo paso
             </p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Mira primero qué comprobamos en cada anuncio. Si necesitas más, pídelo desde la ficha del inmueble.
+              Mira primero qué comprobamos en cada anuncio. Si necesitas más, mira qué incluye el dossier y sus precios orientativos.
             </p>
             <div className="pt-4 flex flex-col gap-2">
               <Link
@@ -136,10 +135,10 @@ export default function CertificationPage() {
                 Qué comprobamos
               </Link>
               <Link
-                href={links.buyerAccess}
+                href="/dossier-verifika2"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
               >
-                Área comprador
+                Qué incluye y precios
               </Link>
             </div>
           </aside>

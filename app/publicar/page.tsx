@@ -29,7 +29,7 @@ const links = {
 const productOptions = [
   {
     title: "Publicación con comprobaciones",
-    desc: "Para propietarios que quieren presentar el inmueble con sus papeles a la vista y seguimiento.",
+    desc: "Para propietarios que quieren anunciar enseñando qué papeles constan y cuáles faltan, y seguir la venta.",
     points: ["Formulario de entrada", "Encargo firmado", "Anuncio en portal", "Portal propietario"],
   },
   {
@@ -38,9 +38,9 @@ const productOptions = [
     points: ["Cartera", "Solicitudes", "Agenda", "Compradores"],
   },
   {
-    title: "Revisión documental ampliada",
+    title: "Dossier Verifika2",
     desc: "Para inmuebles donde el dossier documental es una ventaja comercial clave.",
-    points: ["Titularidad", "Registro", "Cargas", "Evidencias"],
+    points: ["Titularidad", "Registro", "Cargas", "Documentos disponibles"],
   },
 ];
 
@@ -137,7 +137,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 title="Particulares"
                 desc="Déjanos tus datos y te guiamos con el encargo y la documentación."
                 ctaLabel="Solicitar publicación"
-                ctaHref={links.certification}
+                ctaHref="#solicitud"
                 variant="secondary"
               />
               <Card
@@ -155,8 +155,8 @@ export default async function PublishPage({ searchParams }: PageProps) {
               ¿Necesitas más?
             </p>
             <p className="pt-2 text-sm leading-6 text-slate-600">
-              Además de las comprobaciones de cada anuncio, puedes pedir un servicio adicional de{" "}
-              <span className="font-medium">revisión documental ampliada</span>.
+              Además de las comprobaciones de cada anuncio, puedes pedir el{" "}
+              <span className="font-medium">Dossier Verifika2</span>, un informe documental aparte.
               Antes de empezar te decimos el alcance y el precio.
             </p>
             <div className="pt-4 flex flex-col gap-2">
@@ -164,7 +164,7 @@ export default async function PublishPage({ searchParams }: PageProps) {
                 href={links.certification}
                 className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
               >
-                Ver la revisión ampliada
+                Ver el dossier
               </Link>
               <Link
                 href={links.verification}
@@ -181,8 +181,8 @@ export default async function PublishPage({ searchParams }: PageProps) {
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <p className="text-sm font-semibold tracking-tight">Lo que consta y lo que falta</p>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Un dato pendiente no impide anunciar el inmueble, pero se ve. Cuanta más documentación haya en la ficha,
-                menos preguntas quedan para el comprador.
+                Sin encargo firmado y sin disponibilidad confirmada, el inmueble no sale. Lo demás puede estar pendiente, pero
+                el anuncio lo dice.
               </p>
             </div>
           </div>

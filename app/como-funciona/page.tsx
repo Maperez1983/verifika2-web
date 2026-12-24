@@ -6,7 +6,7 @@ import PublicHeader from "@/components/site/PublicHeader";
 export const metadata: Metadata = {
   title: "Cómo funciona",
   description:
-    "Cómo funciona Verifika2: CRM inmobiliario, verificación documental, publicación, solicitudes, área comprador y portal propietario.",
+    "Cómo funciona Verifika2: CRM inmobiliario, comprobaciones a la vista, publicación, solicitudes, área comprador y portal propietario.",
 };
 
 const flow = [
@@ -30,7 +30,7 @@ const faqs = [
     group: "Propietarios",
     items: [
       ["¿Qué veo en mi portal?", "Actividad del anuncio, clientes interesados, citas, documentación, ofertas e hitos de gestión."],
-      ["¿Quién me da acceso?", "La inmobiliaria o Verifika2 genera un código privado vinculado a tus inmuebles."],
+      ["¿Quién me da acceso?", "Tu agencia te envía un enlace personal a tu portal."],
     ],
   },
   {

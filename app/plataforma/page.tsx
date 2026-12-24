@@ -127,13 +127,13 @@ const commercialPlans = [
     cta: "Ver solución profesional",
   },
   {
-    name: "Revisión documental ampliada",
+    name: "Dossier Verifika2",
     audience: "Operaciones con más exigencia",
     price: "Por inmueble",
     desc: "Un informe con la documentación disponible, para operaciones que piden mirar más a fondo.",
     features: ["Titularidad", "Registro y cargas", "Documentos disponibles", "Resumen"],
     href: "/certificacion",
-    cta: "Ver la revisión ampliada",
+    cta: "Ver el dossier",
   },
 ];
 
@@ -245,8 +245,7 @@ export default function Home() {
                   Una misma operación, roles conectados con información útil.
                 </h2>
                 <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
-                  La web debe vender una ventaja evidente: cada usuario ve lo
-                  que necesita. La inmobiliaria opera, el vendedor ve el avance
+                  Cada usuario ve lo que necesita. La inmobiliaria opera, el vendedor ve el avance
                   cuando su acceso está habilitado y el comprador decide con más información.
                 </p>
               </div>
@@ -316,9 +315,8 @@ export default function Home() {
                 Cada interacción de la web termina en una ficha accionable.
               </h2>
               <p className="mt-4 text-sm leading-6 text-white/70 md:text-base">
-                El portal no puede ser un escaparate aislado. Cuando entra un
-                interesado, el CRM debe crear comprador, vincularlo al inmueble,
-                registrar intención y activar seguimiento comercial.
+                Cuando entra un interesado, el CRM crea el comprador, lo vincula
+                al inmueble y registra qué ha pedido, para que la agencia lo siga.
               </p>
               <div className="mt-6 flex flex-wrap gap-2">
                 <Link className="inline-flex h-11 items-center justify-center rounded-full bg-[#F2C14E] px-5 text-sm font-semibold text-[#1A1A1A] hover:bg-[#F6CD68]" href={links.pros}>
@@ -344,9 +342,8 @@ export default function Home() {
                 IA práctica, no decorativa: ayuda a captar, responder y operar.
               </h2>
               <p className="mt-4 text-sm leading-6 text-slate-600 md:text-base">
-                El chat y los asistentes deben resolver tareas reales: explicar
-                verificación, recoger datos, diferenciar comprador y propietario,
-                generar próximos pasos y alimentar el CRM.
+                El chat explica qué está comprobado en cada anuncio, recoge los
+                datos de quien pregunta y pasa la solicitud a la agencia.
               </p>
               <div className="mt-6 grid gap-3 sm:grid-cols-2">
                 <SmallBenefit title="Comprador" desc="Resuelve dudas y solicita visita." />
@@ -416,10 +413,10 @@ export default function Home() {
             <div className="mb-8 flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-slate-500">
-                  Monetización
+                  Servicios
                 </p>
                 <h2 className="mt-3 text-3xl font-semibold tracking-tight md:text-4xl">
-                  Tres líneas comerciales claras desde el primer día.
+                  Tres formas de trabajar con Verifika2.
                 </h2>
               </div>
               <Link href={links.publish} className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-semibold text-white hover:bg-[#0F2742]">
@@ -727,14 +724,17 @@ function LegalPreview() {
             <p className="mt-1 text-xs text-slate-500">Ejemplo</p>
           </div>
           <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-800">
-            3 de 4
+            5 de 7 comprobados
           </span>
         </div>
         <div className="mt-5 grid gap-3">
+          <DocumentRow title="Agencia anunciante identificada" status="Consta" />
+          <DocumentRow title="Disponibilidad confirmada por la agencia" status="Consta" />
           <DocumentRow title="Encargo firmado por la propiedad" status="Consta" />
-          <DocumentRow title="Nota simple en la ficha" status="Consta" />
+          <DocumentRow title="Nota simple del Registro en la ficha" status="Consta" />
           <DocumentRow title="Cargas según la nota simple" status="Sin cargas" />
           <DocumentRow title="Certificado energético" status="Pendiente" />
+          <DocumentRow title="Documentación revisada por la agencia" status="Pendiente" />
         </div>
         <div className="mt-5 rounded-2xl border border-amber-200 bg-amber-50 p-4">
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-amber-800">

@@ -33,7 +33,7 @@ export default function PublicFooter() {
                 Cómo funciona
               </Link>
               <Link className="hover:underline" href="/certificacion">
-                Revisión ampliada
+                Dossier Verifika2
               </Link>
               <Link className="hover:underline" href="/publicar">
                 Portal inmobiliario
