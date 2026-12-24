@@ -7,7 +7,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.verifika2.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "Verifika2 — Casas con sus comprobaciones a la vista",
+    default: "Portal inmobiliario y seguridad jurídica — Verifika2",
     template: "%s — Verifika2",
   },
   description:
@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     type: "website",
     url: siteUrl,
     siteName: "Verifika2",
-    title: "Verifika2 — Casas con sus comprobaciones a la vista",
+    title: "Portal inmobiliario y seguridad jurídica — Verifika2",
     description:
       "Cada anuncio enseña qué está comprobado y qué falta, antes de que llames.",
   },
