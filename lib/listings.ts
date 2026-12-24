@@ -59,8 +59,13 @@ export type Listing = {
   lon?: number | null;
   seoSlug?: string;
   verificationChecks?: Array<{
+    /** Con qué nombre la conoce el CRM («encargo», «cargas»…). */
+    key: string;
     label: string;
-    status: "ok" | "review";
+    /** «warning»: se ha mirado y el comprador debe saberlo. No cuenta como comprobación favorable. */
+    status: "ok" | "review" | "warning";
+    /** Lo que añade el CRM, como la fecha de la nota simple. */
+    detail: string;
   }>;
 };
 
@@ -72,4 +77,11 @@ export function sealLabel(listing: Pick<Listing, "certified" | "verificationChec
   if (!checks.length) return "Publicado";
   const ok = checks.filter((check) => check.status === "ok").length;
   return `${ok} de ${checks.length} comprobados`;
+}
+
+// En las cargas, «Consta» se leería al revés («constan cargas»): se dice con todas las letras.
+export function checkStatusLabel(check: NonNullable<Listing["verificationChecks"]>[number]) {
+  if (check.status === "review") return "Pendiente";
+  if (check.key === "cargas") return check.status === "ok" ? "Sin cargas" : "Con cargas";
+  return check.status === "ok" ? "Consta" : "A revisar";
 }

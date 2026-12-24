@@ -257,9 +257,15 @@ function parseChecks(raw: unknown): NonNullable<Listing["verificationChecks"]> {
       const row = (item || {}) as Record<string, unknown>;
       const label = normalize(row.label);
       if (!label) return null;
-      return { label, status: normalize(row.status) === "ok" ? ("ok" as const) : ("review" as const) };
+      const status = normalize(row.status);
+      return {
+        key: normalize(row.clave),
+        label,
+        status: status === "ok" ? ("ok" as const) : status === "aviso" ? ("warning" as const) : ("review" as const),
+        detail: normalize(row.detalle),
+      };
     })
-    .filter((item): item is { label: string; status: "ok" | "review" } => Boolean(item));
+    .filter((item): item is NonNullable<typeof item> => Boolean(item));
 }
 
 function formatPublishedAt(raw: string) {

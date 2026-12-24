@@ -23,7 +23,7 @@ const links = {
 const benefits = [
   {
     title: "Menos incertidumbre jurídica",
-    desc: "Antes de avanzar, el anuncio muestra señales de revisión documental: titularidad, situación registral y cargas cuando estén disponibles.",
+    desc: "Antes de avanzar, el anuncio enseña si consta la nota simple, qué ha apuntado la agencia sobre las cargas y qué falta.",
   },
   {
     title: "Seguimiento de inmuebles",
