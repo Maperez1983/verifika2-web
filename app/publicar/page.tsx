@@ -181,8 +181,8 @@ export default async function PublishPage({ searchParams }: PageProps) {
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <p className="text-sm font-semibold tracking-tight">Lo que consta y lo que falta</p>
               <p className="pt-2 max-w-3xl text-sm leading-6 text-slate-600">
-                Sin disponibilidad confirmada, el inmueble no sale. El encargo firmado también se exige, salvo excepciones
-                autorizadas una a una y por un tiempo. Todo lo que esté pendiente, también el encargo, lo dice el anuncio.
+                Para publicar pedimos la disponibilidad confirmada y el encargo firmado y en vigor. Solo hay excepciones
+                autorizadas una a una y, si falta el encargo, por un tiempo. Todo lo que esté pendiente lo dice el anuncio.
               </p>
             </div>
           </div>
