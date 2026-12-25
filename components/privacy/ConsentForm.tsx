@@ -125,7 +125,7 @@ export default function ConsentForm({
                 <ConsentCheck
                   name="accepted_marketing"
                   optional
-                  text="Acepto recibir comunicaciones comerciales o informativas no imprescindibles sobre servicios inmobiliarios y de verificación."
+                  text={`Acepto que ${TITULAR.razonSocial} me envíe comunicaciones comerciales sobre los servicios de Verifika2.`}
                 />
               </div>
 
@@ -148,10 +148,10 @@ export default function ConsentForm({
                 ? "Gestionar el acceso privado, identificación, seguimiento comercial del inmueble, solicitudes de interesados, citas, documentación, comunicaciones operativas y trazabilidad de la gestión."
                 : "Gestionar el acceso privado, identificación, solicitudes sobre inmuebles, visitas, documentación, ofertas, comunicaciones operativas y trazabilidad de la búsqueda."}
               />
-              <InfoRow label="Legitimación" value="Ejecución de la relación solicitada, interés legítimo en la trazabilidad operativa y consentimiento para tratamientos que lo requieran." />
-              <InfoRow label="Destinatarios" value="Equipo operativo de Verifika2, intermediarios o colaboradores necesarios para gestionar la operación, proveedores tecnológicos y administraciones cuando exista obligación legal." />
+              <InfoRow label="Legitimación" value="Medidas precontractuales que nos pides o ejecución del contrato, y tu consentimiento, que puedes retirar." />
+              <InfoRow label="Destinatarios" value="La agencia que publica el inmueble por el que preguntas, los proveedores técnicos del portal y las administraciones cuando lo exija la ley." />
               <InfoRow label="Conservación" value="Durante la relación y los plazos necesarios para atender responsabilidades legales, contractuales y de trazabilidad." />
-              <InfoRow label="Derechos" value="Puedes ejercer acceso, rectificación, supresión, oposición, limitación y portabilidad mediante el canal de contacto habilitado por Verifika2." />
+              <InfoRow label="Derechos" value={`Puedes ejercer acceso, rectificación, supresión, oposición, limitación y portabilidad escribiendo a ${TITULAR.emailDerechos}.`} />
             </div>
             <div className="mt-5 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-xs leading-5 text-slate-600">
               {contact ? <p>Contacto vinculado: {contact}</p> : null}

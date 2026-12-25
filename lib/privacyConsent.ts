@@ -1,7 +1,9 @@
 import { leadHubFetch } from "@/lib/leadHub";
 import type { BuyerSession } from "@/lib/buyerAuth";
 
-export const PRIVACY_CONSENT_VERSION = "rgpd-verifika2-v1-2026-06";
+// Cambia cuando cambia el texto que se firma o el responsable: quien entró con la versión
+// anterior vuelve a aceptar. v2: el responsable pasa a ser Inmovere Proyect.
+export const PRIVACY_CONSENT_VERSION = "rgpd-verifika2-v2-2026-12";
 
 export type ConsentPersona = "comprador" | "propietario";
 

@@ -4,6 +4,7 @@ import { randomUUID } from "node:crypto";
 import Link from "next/link";
 import { cookies } from "next/headers";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
+import { TITULAR } from "@/lib/legal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 
@@ -300,6 +301,13 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   </span>
                 </label>
 
+                {privacyNotice ? (
+                  <p className="text-xs leading-5 text-slate-600">
+                    Verifika2 ({TITULAR.razonSocial}) también guarda tu solicitud para gestionarla y darte acceso a tu área de
+                    comprador. Más información en la{" "}
+                    <Link href="/privacidad" target="_blank" className="underline underline-offset-2">política de privacidad</Link>.
+                  </p>
+                ) : null}
                 {privacyNotice ? (
                   <details className="rounded-2xl border border-[color:var(--border)] px-4 py-3 text-xs leading-5 text-slate-600">
                     <summary className="cursor-pointer font-semibold text-slate-800">Información sobre privacidad</summary>

@@ -390,7 +390,7 @@ async function notifySlack(leadRow) {
     : "Sin inmueble";
   const text = [
     `Nuevo lead (${leadRow.intent}) · ${leadRow.persona}`,
-    `Contacto: ${leadRow.contact}${leadRow.name ? ` · ${leadRow.name}` : ""}`,
+    // Sin nombre ni teléfono: los datos personales se ven en el panel, no en Slack.
     `Inmueble: ${title}`,
     leadRow.source_href ? `Origen: ${leadRow.source_href}` : null,
   ]
@@ -1719,7 +1719,7 @@ app.post("/v1/leads", async (req, res) => {
 
   // eslint-disable-next-line no-console
   console.log(
-    `[lead-hub] lead received intent=${intent} persona=${persona} contact=${contact}`,
+    `[lead-hub] lead received intent=${intent} persona=${persona}`,
   );
 
   const listing = isRecord(payload.listing) ? payload.listing : null;

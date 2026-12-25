@@ -17,7 +17,7 @@ export default function AvisoLegalPage() {
           comercio electrónico (LSSI-CE), se informa de los datos del titular de {TITULAR.web}:
         </p>
         <ul className="grid gap-1 pl-5 list-disc">
-          <li>Titular: {dato(TITULAR.razonSocial)}</li>
+          <li>Titular: {dato(TITULAR.razonSocial)} ({TITULAR.forma.toLowerCase()})</li>
           <li>NIF: {dato(TITULAR.nif)}</li>
           <li>Domicilio: {dato(TITULAR.domicilio)}</li>
           <li>Correo electrónico: {dato(TITULAR.email)}</li>
