@@ -7,7 +7,7 @@ export const TITULAR = {
   // Tiene un solo socio, y sus estatutos obligan a decirlo en los documentos.
   forma: "Sociedad unipersonal",
   nif: "B26798199",
-  domicilio: "Calle Antonio Chacón, 5, 29003 Málaga",
+  domicilio: "Calle Antonio Chacón, 5, 29004 Málaga",
   email: "info@grupomodernia.es",
   // Para ejercer los derechos de protección de datos (`email_rgpd` de la empresa).
   emailDerechos: "info@grupomodernia.es",
