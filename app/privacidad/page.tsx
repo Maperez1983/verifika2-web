@@ -13,7 +13,7 @@ export default function PrivacidadPage() {
     <LegalPage title="Política de privacidad">
       <Section title="Responsable del tratamiento">
         <ul className="grid gap-1 pl-5 list-disc">
-          <li>Responsable: {dato(TITULAR.razonSocial)}</li>
+          <li>Responsable: {dato(TITULAR.razonSocial)} ({TITULAR.forma.toLowerCase()})</li>
           <li>NIF: {dato(TITULAR.nif)}</li>
           <li>Domicilio: {dato(TITULAR.domicilio)}</li>
           <li>Contacto para protección de datos: {dato(TITULAR.emailDerechos)}</li>

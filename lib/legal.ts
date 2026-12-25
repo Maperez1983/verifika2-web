@@ -4,12 +4,14 @@
 // pendiente, nunca se rellena con un dato inventado.
 export const TITULAR = {
   razonSocial: "Inmovere Proyect, S.L.",
+  // Tiene un solo socio, y sus estatutos obligan a decirlo en los documentos.
+  forma: "Sociedad unipersonal",
   nif: "B26798199",
   domicilio: "Calle Antonio Chacón, 5, 29003 Málaga",
   email: "info@grupomodernia.es",
   // Para ejercer los derechos de protección de datos (`email_rgpd` de la empresa).
   emailDerechos: "info@grupomodernia.es",
-  registro: "Inscrita en el Registro Mercantil de Málaga, hoja MA-197044",
+  registro: "Registro Mercantil de Málaga, hoja MA-197044, inscripción 1.ª. EUID ES29023.000689079",
   marca: "Verifika2",
   web: "https://www.verifika2.com",
 };

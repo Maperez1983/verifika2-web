@@ -566,7 +566,7 @@ async function recorridoPublico(ctx) {
     assert(res.status === 200, `${path} (página legal) should return 200, got ${res.status}`);
     // El titular es Inmovere Proyect; la inmobiliaria solo sale en /privacidad, como destinataria.
     const html = await res.text();
-    if (path !== "/cookies") assert(html.includes("Inmovere Proyect, S.L.") && html.includes("B26798199"), `${path} nombra al titular`);
+    if (path !== "/cookies") assert(html.includes("Inmovere Proyect, S.L.") && html.includes("B26798199") && html.includes("sociedad unipersonal"), `${path} nombra al titular`);
     assert(!html.includes("B93227643"), `${path} no conserva el NIF del titular anterior`);
   }
   const publicListingsRes = await get(baseUrl, "/inmuebles");

@@ -43,7 +43,7 @@ function pagina(cuerpo: string, pie: string) {
 <body style="margin:0;background:#f5f6f9;color:#0B1D33;font-family:Arial,Helvetica,sans-serif;font-size:16px;line-height:1.5">
 <div style="max-width:560px;margin:0 auto;padding:24px 16px"><p style="font-size:20px;font-weight:700;margin:0 0 16px">Verifika2</p>
 <div style="background:#ffffff;border-radius:16px;padding:24px">${cuerpo}</div>
-<p style="font-size:13px;color:#475569;margin:20px 4px 0">${pie}<br>${html(TITULAR.razonSocial)} · ${html(TITULAR.domicilio)} · <a href="${web()}/privacidad" style="color:#475569">Privacidad</a></p></div></body></html>`;
+<p style="font-size:13px;color:#475569;margin:20px 4px 0">${pie}<br>${html(TITULAR.razonSocial)}, ${html(TITULAR.forma.toLowerCase())} · ${html(TITULAR.domicilio)} · <a href="${web()}/privacidad" style="color:#475569">Privacidad</a></p></div></body></html>`;
 }
 
 export async function enviaConfirmacion({ email, token, id, resumen }: { email: string; token: string; id: string; resumen: string }) {
@@ -52,7 +52,7 @@ export async function enviaConfirmacion({ email, token, id, resumen }: { email: 
     from: process.env.AVISOS_FROM,
     to: { name: "", address: email },
     subject: "Confirma tu aviso de Verifika2",
-    text: `Nos has pedido este aviso: ${resumen}.\n\nPara activarlo, confírmalo aquí:\n${enlace}\n\nSi no lo has pedido tú, no hagas nada: sin confirmar no te escribiremos y borraremos tu correo en 7 días.\n\n${TITULAR.razonSocial} · ${web()}/privacidad`,
+    text: `Nos has pedido este aviso: ${resumen}.\n\nPara activarlo, confírmalo aquí:\n${enlace}\n\nSi no lo has pedido tú, no hagas nada: sin confirmar no te escribiremos y borraremos tu correo en 7 días.\n\n${TITULAR.razonSocial}, ${TITULAR.forma.toLowerCase()} · ${web()}/privacidad`,
     html: pagina(
       `<h1 style="font-size:22px;margin:0 0 12px">Confirma tu aviso</h1><p style="margin:0 0 8px">Nos has pedido este aviso:</p><p style="margin:0 0 20px;font-weight:600">${html(resumen)}</p><p style="margin:0">${boton(enlace, "Confirmar mi aviso")}</p>`,
       "Si no lo has pedido tú, no hagas nada: sin confirmar no te escribiremos y borraremos tu correo en 7 días.",
@@ -92,7 +92,7 @@ export async function enviaNovedades({ email, token, bloques }: { email: string;
       "List-Unsubscribe": `<${web()}/api/avisos/baja?${new URLSearchParams({ t: token })}>`,
       "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
     },
-    text: `${bloques.map((b) => `${b.titulo}\n\n${b.novedades.slice(0, MAX).map((n) => [`${n.t.precioLabel} · ${detalle(n)}`, n.t.lugar, bajada(n), ficha(n)].filter(Boolean).join("\n")).join("\n\n")}${b.novedades.length > MAX ? `\n\nY ${b.novedades.length - MAX} más en ${web()}/inmuebles` : ""}`).join("\n\n\n")}\n\n\nVer o quitar tus avisos: ${gestion}\n${TITULAR.razonSocial} · ${web()}/privacidad`,
+    text: `${bloques.map((b) => `${b.titulo}\n\n${b.novedades.slice(0, MAX).map((n) => [`${n.t.precioLabel} · ${detalle(n)}`, n.t.lugar, bajada(n), ficha(n)].filter(Boolean).join("\n")).join("\n\n")}${b.novedades.length > MAX ? `\n\nY ${b.novedades.length - MAX} más en ${web()}/inmuebles` : ""}`).join("\n\n\n")}\n\n\nVer o quitar tus avisos: ${gestion}\n${TITULAR.razonSocial}, ${TITULAR.forma.toLowerCase()} · ${web()}/privacidad`,
     html: pagina(
       bloques.map((b, i) => `<h1 style="font-size:20px;margin:${i ? "28px" : "0"} 0 16px">${html(b.titulo)}</h1>${b.novedades.slice(0, MAX).map((n) => {
         const foto = fotoParaCorreo(n.t);
