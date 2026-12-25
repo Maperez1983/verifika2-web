@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import LegalPage, { Section } from "@/components/legal/LegalPage";
-import { TITULAR, dato } from "@/lib/legal";
+import { INMOBILIARIA, TITULAR, dato } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Política de privacidad",
@@ -42,8 +42,8 @@ export default function PrivacidadPage() {
             <strong>Avisos por correo</strong>: tu correo y lo que nos pides vigilar (una búsqueda o el precio de unas
             casas). Sirven para escribirte cuando haya algo nuevo y para saber, sin tu correo, qué se busca
             más en el portal. No se activan hasta que lo confirmas desde tu
-            correo. Si al confirmarlo marcas la casilla opcional, {dato(TITULAR.razonSocial)} también puede escribirte
-            para ayudarte a encontrar casa; puedes retirarlo cuando quieras en la página de tus avisos.
+            correo. Si al confirmarlo marcas la casilla opcional, le damos tu correo y lo que buscas a la inmobiliaria
+            {" "}{INMOBILIARIA}, que también puede escribirte para ayudarte a encontrar casa; puedes retirarlo cuando quieras en la página de tus avisos.
           </li>
           <li>
             <strong>Portal del propietario («Mi venta»)</strong>: no está en esta web. Lo abre la agencia desde su CRM
@@ -65,7 +65,8 @@ export default function PrivacidadPage() {
           precontractuales o en la ejecución del contrato (artículo 6.1.b del RGPD). El acceso a las áreas privadas se
           basa además en el consentimiento que se recoge al entrar por primera vez (artículo 6.1.a), que puedes
           retirar en cualquier momento. Los avisos por correo se basan también en tu consentimiento, y los quitas desde
-          cualquiera de los correos. No usamos tus datos para enviarte publicidad sin tu consentimiento.
+          cualquiera de los correos. Dar tu correo a la inmobiliaria necesita otro consentimiento, opcional, que puedes
+          retirar sin perder tus avisos. No usamos tus datos para enviarte publicidad sin tu consentimiento.
         </p>
       </Section>
       <Section title="Destinatarios">
@@ -74,7 +75,9 @@ export default function PrivacidadPage() {
           publicar un inmueble, a la agencia que gestionará el encargo. Además, los proveedores
           técnicos que alojan el portal y el CRM y el que envía los correos los tratan por cuenta del responsable y sólo para prestar ese
           servicio. Si alguno estuviera fuera del Espacio Económico Europeo, la transferencia se haría con las
-          garantías que exige el RGPD. No se ceden datos a terceros salvo obligación legal.
+          garantías que exige el RGPD. Si marcas la casilla opcional de tus avisos, comunicamos tu correo y lo que nos has
+          pedido vigilar a la inmobiliaria {INMOBILIARIA}, que los trata como responsable para ayudarte a encontrar
+          casa. Fuera de estos casos no cedemos datos a terceros, salvo obligación legal.
         </p>
       </Section>
       <Section title="Cuánto tiempo los conservamos">

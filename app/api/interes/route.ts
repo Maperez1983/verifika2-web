@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
 import { publicOrigin, sanitizeRelativePath } from "@/lib/http";
+import { PRIVACIDAD_VERSION } from "@/lib/legal";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
 
 function normalize(value: unknown) {
@@ -101,6 +102,7 @@ export async function POST(request: Request) {
   }
   const note = buildNote([
     `Privacidad: aceptada (${privacyNotice.version})`,
+    `Privacidad de Verifika2: informada (${PRIVACIDAD_VERSION})`,
     paidServiceLabel(motivo),
     motivo ? `Motivo: ${motivo === "acceso_propietario" ? "el propietario pide acceso a su portal" : motivo}` : null,
     urgencia ? `Prioridad: ${urgencia}` : null,

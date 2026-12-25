@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
+import { PRIVACIDAD_VERSION, TITULAR } from "@/lib/legal";
 
 type ChatRole = "bot" | "user";
 type Persona = "comprador" | "propietario";
@@ -106,6 +107,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   const [leadBudget, setLeadBudget] = useState("");
   const [leadNote, setLeadNote] = useState("");
   const [sendingLead, setSendingLead] = useState(false);
+  const [acepta, setAcepta] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
 
@@ -308,6 +310,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
       return;
     }
 
+    if (!acepta) {
+      push("bot", "Para enviarla, marca antes la casilla de privacidad.");
+      return;
+    }
+
     setSendingLead(true);
     const source =
       typeof window === "undefined"
@@ -339,6 +346,8 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
           note,
           listing,
           source,
+          consent: acepta,
+          privacy_version: PRIVACIDAD_VERSION,
         }),
       });
       if (!res.ok) {
@@ -578,6 +587,13 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                       placeholder="Mensaje o condiciones"
                       className="w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                     />
+                    <label className="flex items-start gap-3 text-xs leading-5 text-slate-700">
+                      <input type="checkbox" checked={acepta} onChange={(e) => setAcepta(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+                      <span>
+                        He leído la <Link href="/privacidad" target="_blank" className="underline underline-offset-2">política de privacidad</Link> y
+                        acepto que {TITULAR.razonSocial} trate mis datos para gestionar esta solicitud.
+                      </span>
+                    </label>
                     <button
                       type="button"
                       onClick={submitLead}

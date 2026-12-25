@@ -564,6 +564,10 @@ async function recorridoPublico(ctx) {
   for (const path of ["/privacidad", "/aviso-legal", "/cookies"]) {
     const res = await get(baseUrl, path);
     assert(res.status === 200, `${path} (página legal) should return 200, got ${res.status}`);
+    // El titular es Inmovere Proyect; la inmobiliaria solo sale en /privacidad, como destinataria.
+    const html = await res.text();
+    if (path !== "/cookies") assert(html.includes("Inmovere Proyect, S.L.") && html.includes("B26798199"), `${path} nombra al titular`);
+    assert(!html.includes("B93227643"), `${path} no conserva el NIF del titular anterior`);
   }
   const publicListingsRes = await get(baseUrl, "/inmuebles");
   assert(publicListingsRes.status === 200, "/inmuebles should be public even when the beta portal password is configured");
@@ -649,7 +653,9 @@ async function recorridoAvisos({ baseUrl }) {
   const enlace = new URL(legible(buzon.correos[0]).match(/http:\/\/\S+confirma=\d+/)[0]);
   const t = enlace.searchParams.get("t");
   const pagina = await get(baseUrl, enlace.pathname + enlace.search);
-  assert((await pagina.text()).includes("Confirmar mi aviso"), "el enlace lleva al botón de confirmar");
+  const htmlDePagina = await pagina.text();
+  assert(htmlDePagina.includes("Confirmar mi aviso"), "el enlace lleva al botón de confirmar");
+  assert(/a la inmobiliaria (<!-- -->)?Estudio Velazquez/.test(htmlDePagina), "la casilla opcional dice qué inmobiliaria escribirá");
   assert(avisos.personas[0].alerts[0].status === "pending", "abrir el enlace no confirma solo");
   const confirmado = await formulario("/api/avisos/confirmar", { t, id: enlace.searchParams.get("confirma") });
   assert(confirmado.status === 303 && confirmado.headers.get("location").includes("hecho=confirmado"), "el botón lo activa");
@@ -797,6 +803,9 @@ async function recorridoComprador(ctx) {
     next: `/inmuebles/${listingId}`,
   };
 
+  assert(interestHtml.includes("también guarda tu solicitud") && interestHtml.includes('href="/privacidad"'), "/interes dice que el portal también guarda la solicitud");
+  const chatSinPermiso = await fetch(`${baseUrl}/api/leads`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ contact: "600000000", persona: "comprador" }) });
+  assert(chatSinPermiso.status === 400 && (await chatSinPermiso.json()).error === "missing_consent", "el chat no envía datos sin aceptar la privacidad");
   // Sin aceptar la privacidad no se envía nada: ni al lead-hub ni al CRM.
   const leadsBefore = captured.leads.length;
   const contactsBefore = captured.crmContacts.length;

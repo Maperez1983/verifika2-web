@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
+import { PRIVACIDAD_VERSION } from "@/lib/legal";
 
 type LeadIntent = "info" | "visita" | "oferta" | "contacto";
 type Persona = "comprador" | "propietario";
@@ -65,6 +66,10 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "missing_contact" }, { status: 400 });
   }
 
+  if (payload.consent !== true || normalize(payload.privacy_version) !== PRIVACIDAD_VERSION) {
+    return NextResponse.json({ ok: false, error: "missing_consent" }, { status: 400 });
+  }
+
   const lead: LeadPayload = {
     persona: pickPersona(payload.persona),
     intent: pickIntent(payload.intent),
@@ -72,7 +77,7 @@ export async function POST(request: Request) {
     contact,
     phone: normalize(payload.phone) || undefined,
     email: normalize(payload.email) || undefined,
-    note: normalize(payload.note) || undefined,
+    note: [`Privacidad: aceptada (${PRIVACIDAD_VERSION})`, normalize(payload.note)].filter(Boolean).join("\n"),
   };
 
   if (isRecord(payload.listing)) {
