@@ -2,24 +2,11 @@ import { NextResponse } from "next/server";
 import { enviaConfirmacion, hayCorreo } from "@/lib/avisos/correo";
 import { criterioDe, limpiaBusqueda, precios, resumenDe } from "@/lib/avisos/criterio";
 import { alHub } from "@/lib/avisos/envio";
+import { demasiadas, origenDe } from "@/lib/avisos/freno";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import { PRIVACIDAD_VERSION } from "@/lib/legal";
 import { filtra } from "@/lib/portal/buscar";
 import { aTarjeta } from "@/lib/portal/tarjeta";
-
-// Freno en memoria por conexión y total: el formulario envía correos a quien se le diga.
-const HORA = 60 * 60_000;
-const peticiones = new Map<string, number[]>();
-function demasiadas(clave: string, maximo: number) {
-  const ahora = Date.now();
-  if (peticiones.size > 5000) {
-    for (const [k, v] of peticiones) if (v[v.length - 1] < ahora - HORA) peticiones.delete(k);
-  }
-  const recientes = (peticiones.get(clave) || []).filter((t) => t > ahora - HORA);
-  if (recientes.length >= maximo) return true;
-  peticiones.set(clave, [...recientes, ahora]);
-  return false;
-}
 
 const falla = (status: number, error: string) => NextResponse.json({ ok: false, error }, { status });
 
@@ -41,9 +28,7 @@ export async function POST(request: Request) {
   if (b.acepta !== true) return falla(400, "Marca la casilla de privacidad para que podamos guardar tu aviso.");
   if (b.privacidad !== PRIVACIDAD_VERSION) return falla(409, "Hemos actualizado la política de privacidad. Recarga la página y acéptala de nuevo.");
 
-  const conexion = (request.headers.get("cf-connecting-ip") || request.headers.get("x-forwarded-for") || "").split(",")[0].trim() || "sin-ip";
-  // En IPv6 cada casa tiene un bloque entero (/64): se cuenta el bloque, no la dirección.
-  const origen = conexion.includes("::") ? conexion.split("::")[0].split(":").slice(0, 4).join(":") : conexion.includes(":") ? conexion.split(":").slice(0, 4).join(":") : conexion;
+  const origen = origenDe(request);
   if (demasiadas(`ip:${origen}`, 10) || demasiadas("todas", 300)) return falla(429, "Ahora mismo hay demasiadas peticiones de avisos. Prueba dentro de una hora.");
 
   try {

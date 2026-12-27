@@ -14,6 +14,7 @@ type ChatMessage = {
   id: string;
   role: ChatRole;
   text: string;
+  enlace?: { href: string; texto: string };
 };
 
 export type ChatListingContext = {
@@ -132,8 +133,8 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     });
   }, [open, messages.length, leadIntent]);
 
-  const push = (role: ChatRole, text: string) => {
-    setMessages((prev) => [...prev, { id: uid(), role, text }]);
+  const push = (role: ChatRole, text: string, enlace?: ChatMessage["enlace"]) => {
+    setMessages((prev) => [...prev, { id: uid(), role, text, enlace }]);
   };
 
   const resetConversation = () => {
@@ -342,6 +343,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
       .filter(Boolean)
       .join("\n");
 
+    let codigoPorCorreo = false;
     try {
       const res = await fetch("/api/leads", {
         method: "POST",
@@ -369,13 +371,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
         return;
       }
       const data = await res.json().catch(() => null);
-      const buyerCode = typeof data?.buyerCode === "string" ? data.buyerCode.trim() : "";
-      if (buyerCode) {
-        push(
-          "bot",
-          `Código de área comprador: ${buyerCode}. Puedes entrar en /comprador con tu teléfono/email y este código.`,
-        );
-      }
+      codigoPorCorreo = data?.acceso === "correo";
     } catch {
       setLeadError("Ahora mismo no he podido registrar la solicitud. Inténtalo de nuevo en unos minutos.");
       return;
@@ -391,6 +387,15 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
       "bot",
       "Listo. Hemos registrado tu solicitud. Te contactaremos con los datos que nos has dejado.",
     );
+    if (persona === "comprador") {
+      push(
+        "bot",
+        codigoPorCorreo
+          ? `Puedes seguirla en tu área de comprador. Si aún no tienes acceso con este correo, te enviaremos a él un código para entrar. Si ya tenías uno, sigue siendo válido. ¿No te llega o lo has perdido? Pídelo en ${TITULAR.email}.`
+          : `Puedes seguirla en tu área de comprador con un código de acceso. Si aún no lo tienes, pídelo en ${TITULAR.email}.`,
+        { href: "/comprador", texto: "Ir a mi área" },
+      );
+    }
     setLeadIntent(null);
     clearLeadFields();
   };
@@ -491,6 +496,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                     }`}
                   >
                     {message.text}
+                    {message.enlace?.href === "/comprador" ? (
+                      <Link href="/comprador" className="mt-3 flex h-11 w-fit items-center rounded-full bg-[#0B1D33] px-5 font-semibold text-white hover:bg-[#0F2742]">
+                        {message.enlace.texto}
+                      </Link>
+                    ) : null}
                   </div>
                 </div>
               ))}
@@ -641,7 +651,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                     <p className="text-xs leading-5 text-slate-600">
                       Guardamos también la página desde la que escribes{listing ? " y el inmueble" : ""}.
                       {persona === "comprador"
-                        ? " Con tu primera solicitud se crea tu área de comprador y te damos aquí el código para entrar."
+                        ? " Para seguirla en tu área de comprador necesitas un código: al enviarla te decimos cómo conseguirlo."
                         : ""}
                     </p>
                   </form>

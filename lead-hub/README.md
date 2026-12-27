@@ -16,6 +16,8 @@ Todas las rutas `/v1/*` pasan por una única comprobación del token (`requireHu
 - `POST /v1/leads/:id/status` – actualizar estado/resultado (visitas y seguimiento)
 - `GET /v1/buyers` – compradores con acceso privado
 - `POST /v1/buyers/create_code` – generar/actualizar acceso de comprador y servicios globales
+- `POST /v1/buyers/access` – crear el acceso de un correo; devuelve el código solo al crearlo, para que el portal lo envíe a ese correo
+- `POST /v1/buyers/access/discard` – deshacer ese acceso si el correo no ha salido
 - `POST /v1/buyers/verify` – validar acceso de comprador
 - `GET /v1/buyers/leads?contact=...` – intereses y solicitudes del comprador
 - `GET /v1/owners` – propietarios con acceso privado

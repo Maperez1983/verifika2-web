@@ -45,9 +45,16 @@ export async function POST(request: Request) {
 
     const url = new URL("/admin/buyers", origin);
     url.searchParams.set("created", "1");
-    url.searchParams.set("code", String(data.code));
-    url.searchParams.set("contact", contact);
-    return NextResponse.redirect(url, 303);
+    const response = NextResponse.redirect(url, 303);
+    // En una cookie que solo lee el servidor, no en la URL: allí quedaba en el historial y en los registros.
+    response.cookies.set("v2_admin_buyer_code", JSON.stringify({ code: String(data.code), contact }), {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: url.protocol === "https:",
+      path: "/admin/buyers",
+      maxAge: 300,
+    });
+    return response;
   } catch (error) {
     return NextResponse.redirect(
       new URL(`/admin/buyers?error=${encodeURIComponent(String(error).slice(0, 120))}`, origin),

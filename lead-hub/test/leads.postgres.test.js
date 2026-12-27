@@ -42,7 +42,7 @@ test("si no se puede guardar una solicitud, el hub responde, sigue en pie y no e
   const token = "secreto-de-prueba";
   let salida = "";
   const hub = spawn(process.execPath, [servidorHub], {
-    env: { PATH: process.env.PATH, PORT: String(port), DATABASE_URL: url, DATABASE_SSL_MODE: "disable", HUB_TOKEN: token, CRM_OUTBOX_WORKER_INTERVAL_MS: "0" },
+    env: { PATH: process.env.PATH, PORT: String(port), DATABASE_URL: url, DATABASE_SSL_MODE: "disable", HUB_TOKEN: token, CRM_OUTBOX_WORKER_INTERVAL_MS: "0", BUYER_CODE_SALT: "sal-de-prueba" },
   });
   hub.stdout.on("data", (d) => { salida += d; });
   hub.stderr.on("data", (d) => { salida += d; });
@@ -70,6 +70,46 @@ test("si no se puede guardar una solicitud, el hub responde, sigue en pie y no e
     assert.equal((await envia()).status, 200, "el hub sigue atendiendo");
     assert.match(salida, /lead save failed 23514/);
     assert.doesNotMatch(salida, /600000000|Nombre Inventado/);
+
+    // Una solicitud no da acceso a nadie: el código es de quien tenga el correo.
+    const pide = async (ruta, cuerpo) => {
+      const res = await fetch(`http://127.0.0.1:${port}${ruta}`, {
+        method: "POST",
+        headers: { "content-type": "application/json", authorization: `Bearer ${token}` },
+        body: JSON.stringify(cuerpo),
+        signal: AbortSignal.timeout(5000),
+      });
+      return { status: res.status, body: await res.json() };
+    };
+    const compradores = async () => (await pool.query("select contact from public.buyers order by contact")).rows.map((r) => r.contact);
+    const solicitud = await pide("/v1/leads", { persona: "comprador", contact: "ana@example.com", email: "ana@example.com", phone: "600111222" });
+    assert.deepEqual(Object.keys(solicitud.body).sort(), ["id", "ok"]);
+    assert.deepEqual(await compradores(), []);
+
+    // El acceso es solo del correo, y el código sale una vez.
+    const acceso = await pide("/v1/buyers/access", { email: " Ana@Example.com " });
+    assert.match(acceso.body.code, /^CB-[A-Z]{4}-[2-9]{4}$/);
+    assert.deepEqual(await compradores(), ["ana@example.com"]);
+    assert.deepEqual((await pide("/v1/buyers/access", { email: "ana@example.com" })).body, { ok: true });
+    await pide("/v1/leads", { persona: "comprador", contact: "600333444", email: "ana@example.com", phone: "600333444" });
+    assert.deepEqual(await compradores(), ["ana@example.com"], "otro contacto no hereda el acceso");
+    const entra = (contact) => pide("/v1/buyers/verify", { contact, code: acceso.body.code });
+    assert.equal((await entra("ana@example.com")).status, 200);
+    assert.equal((await entra("600111222")).status, 401);
+    assert.equal((await pide("/v1/buyers/access", { email: "600111222" })).status, 400);
+
+    // El teléfono se guarda como se escribió, pero el comprador entra con él normalizado.
+    await pide("/v1/leads", { persona: "comprador", contact: "+34 600 555-666" });
+    await pide("/v1/leads", { persona: "comprador", contact: "luis@example.com", email: "luis@example.com", phone: "600 555 666" });
+    const suyas = await fetch(`http://127.0.0.1:${port}/v1/buyers/leads?contact=600555666`, { headers: { authorization: `Bearer ${token}` } });
+    assert.equal((await suyas.json()).leads.length, 2);
+
+    // Solo se deshace con su código, y entonces se puede volver a crear.
+    assert.equal((await pide("/v1/buyers/access/discard", { email: "ana@example.com", code: "CB-AAAA-2222" })).body.ok, false);
+    assert.equal((await entra("ana@example.com")).status, 200);
+    assert.equal((await pide("/v1/buyers/access/discard", { email: "ana@example.com", code: acceso.body.code })).body.ok, true);
+    assert.ok((await pide("/v1/buyers/access", { email: "ana@example.com" })).body.code);
+    assert.doesNotMatch(salida, /ana@example\.com|CB-[A-Z]{4}/i);
   } finally {
     hub.kill();
     await pool.end();

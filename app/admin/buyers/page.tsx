@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { explicaElError } from "@/lib/mensajesDeError";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { fetchPortalListings } from "@/lib/crmPortal";
 import { leadHubFetch } from "@/lib/leadHub";
 
@@ -27,6 +28,15 @@ function normalize(value: unknown) {
   return String(Array.isArray(value) ? value[0] : value ?? "").trim();
 }
 
+function codigoRecienCreado(valor = "") {
+  try {
+    const datos = Object(JSON.parse(valor));
+    return { code: normalize(datos.code), contact: normalize(datos.contact) };
+  } catch {
+    return { code: "", contact: "" };
+  }
+}
+
 async function getBuyers(q: string): Promise<AdminBuyer[]> {
   try {
     const path = `/v1/buyers?limit=80${q ? `&q=${encodeURIComponent(q)}` : ""}`;
@@ -42,8 +52,7 @@ async function getBuyers(q: string): Promise<AdminBuyer[]> {
 export default async function BuyersAdminPage({ searchParams }: PageProps) {
   const params = (await searchParams) || {};
   const created = normalize(params.created) === "1";
-  const code = normalize(params.code);
-  const contact = normalize(params.contact);
+  const { code, contact } = created ? codigoRecienCreado((await cookies()).get("v2_admin_buyer_code")?.value) : { code: "", contact: "" };
   const error = normalize(params.error);
   const q = normalize(params.q);
   const [buyers, listings] = await Promise.all([
@@ -89,6 +98,7 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
               Contacto: <span className="font-medium">{contact || "Sin contacto"}</span> · Código:{" "}
               <span className="font-semibold">{code}</span>
             </p>
+            <p className="pt-2 leading-6">Envíalo solo a este mismo teléfono o email, nunca a otro contacto que te lo pida.</p>
           </div>
         ) : null}
 
@@ -104,7 +114,7 @@ export default async function BuyersAdminPage({ searchParams }: PageProps) {
             <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
               <p className="text-sm font-semibold tracking-tight">Alta o actualización</p>
               <p className="pt-2 text-sm leading-6 text-slate-600">
-                Si el contacto ya existe, se actualiza su código y los servicios habilitados.
+                Si el contacto ya existe, su código anterior deja de valer y sus servicios pasan a ser los que marques aquí: vuelve a marcar los que ya tenía.
               </p>
               <form method="post" action="/api/admin/buyers/create" className="pt-6 grid gap-3">
                 <input

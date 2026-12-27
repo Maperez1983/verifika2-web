@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { daAccesoDeComprador } from "@/lib/accesoComprador";
 import { leadHubFetch } from "@/lib/leadHub";
 import { publicOrigin, sanitizeRelativePath } from "@/lib/http";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
@@ -159,8 +160,7 @@ export async function POST(request: Request) {
     intent,
     name,
     contact,
-    // El área comprador se abre con el teléfono o con el email, como dice la pantalla:
-    // el hub da de alta los dos solo si le llegan los dos, no solo `contact`.
+    // En el área de comprador salen las solicitudes de cualquiera de los dos contactos.
     email,
     phone,
     note,
@@ -183,45 +183,20 @@ export async function POST(request: Request) {
     external_event_id: eventId,
   };
 
-  let buyerCode = "";
+  const okUrl = okUrlForCrm(origin, listingId, tipo, motivo, next);
   try {
     const res = await leadHubFetch("/v1/leads", {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify(payload),
     });
-    if (!res.ok) {
-      return NextResponse.redirect(okUrlForCrm(origin, listingId, tipo, motivo, next), 302);
-    }
-    const data = await res.json().catch(() => null);
-    buyerCode = normalize(data?.buyer_code);
+    // En la URL va solo cómo conseguir el código: ni cuál es ni para quién.
+    if (res.ok) okUrl.searchParams.set("acceso", daAccesoDeComprador(request, { email, name }) ? "correo" : "agencia");
   } catch {
-    return NextResponse.redirect(okUrlForCrm(origin, listingId, tipo, motivo, next), 302);
+    // El contacto ya está en la cola del CRM: la solicitud no se pierde.
   }
-
-  const okUrl = new URL("/interes", origin);
-  if (listingId) okUrl.searchParams.set("listing", listingId);
-  okUrl.searchParams.set("tipo", tipo);
-  okUrl.searchParams.set("motivo", motivo);
-  okUrl.searchParams.set("sent", "1");
-  okUrl.searchParams.set("next", next);
-  const response = NextResponse.redirect(okUrl, 302);
-  // El código de acceso del comprador iba en la URL: quedaba en el historial, en los
-  // registros del servidor y en cualquier enlace que se reenviara. Va en una cookie
-  // que sólo lee el servidor, para esta página y durante cinco minutos.
-  if (buyerCode) {
-    response.cookies.set(BUYER_CODE_FLASH_COOKIE, buyerCode, {
-      httpOnly: true,
-      sameSite: "lax",
-      secure: okUrl.protocol === "https:",
-      path: "/interes",
-      maxAge: 300,
-    });
-  }
-  return response;
+  return NextResponse.redirect(okUrl, 302);
 }
-
-const BUYER_CODE_FLASH_COOKIE = "v2_buyer_code_flash";
 
 function clientIp(request: Request) {
   const forwarded = request.headers.get("x-forwarded-for") || "";

@@ -4,7 +4,7 @@ import type { Tarjeta } from "@/lib/portal/tarjeta";
 import { datos, euros } from "@/lib/portal/tarjeta";
 import { RUTA_DE_FOTO_DEL_CRM } from "@/lib/portal/foto";
 
-/** Sin servidor de correo configurado, el portal no ofrece los avisos. */
+/** Sin servidor de correo configurado, el portal no ofrece los avisos ni envía códigos de acceso. */
 export function hayCorreo() {
   return Boolean(process.env.SMTP_HOST && process.env.AVISOS_FROM);
 }
@@ -56,6 +56,21 @@ export async function enviaConfirmacion({ email, token, id, resumen }: { email: 
     html: pagina(
       `<h1 style="font-size:22px;margin:0 0 12px">Confirma tu aviso</h1><p style="margin:0 0 8px">Nos has pedido este aviso:</p><p style="margin:0 0 20px;font-weight:600">${html(resumen)}</p><p style="margin:0">${boton(enlace, "Confirmar mi aviso")}</p>`,
       "Si no lo has pedido tú, no hagas nada: sin confirmar no te escribiremos y borraremos tu correo en 7 días.",
+    ),
+  });
+}
+
+export async function enviaCodigoDeComprador({ email, code }: { email: string; code: string }) {
+  const enlace = `${web()}/comprador/acceso`;
+  const aviso = "No compartas este código con nadie. Si no has pedido información en Verifika2, puedes ignorar este correo.";
+  await transporte().sendMail({
+    from: process.env.AVISOS_FROM,
+    to: { name: "", address: email },
+    subject: "Tu código para entrar en Verifika2",
+    text: `Con este código entras en tu área de comprador, donde ves las solicitudes que has hecho con este correo:\n\n${code}\n\nEntra aquí con este correo y el código:\n${enlace}\n\nGuárdalo: te sirve para las próximas veces. Si lo pierdes, pide otro en ${TITULAR.email}.\n\n${aviso}\n\n${TITULAR.razonSocial} · ${web()}/privacidad`,
+    html: pagina(
+      `<h1 style="font-size:22px;margin:0 0 12px">Tu código de acceso</h1><p style="margin:0 0 8px">Con este código entras en tu área de comprador, donde ves las solicitudes que has hecho con este correo:</p><p style="margin:0 0 20px;font-size:24px;font-weight:700;letter-spacing:1px">${html(code)}</p><p style="margin:0 0 20px">${boton(enlace, "Entrar en mi área")}</p><p style="margin:0">Entra con este correo y el código. Guárdalo: te sirve para las próximas veces. Si lo pierdes, pide otro en ${TITULAR.email}.</p>`,
+      aviso,
     ),
   });
 }

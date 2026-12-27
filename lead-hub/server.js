@@ -7,7 +7,7 @@ import { legacyContact, normalizeContact } from "./contacts.js";
 import { requireHubToken } from "./auth.js";
 import { avisoDeSolicitud } from "./slack-aviso.js";
 import { capturaErroresAsync, codigoDeError, respondeErrores } from "./async-routes.js";
-import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeSeen } from "./alerts.js";
+import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeEmail, normalizeSeen } from "./alerts.js";
 
 const { Pool } = pg;
 
@@ -367,7 +367,7 @@ function generateOwnerCode() {
   const digits = "23456789"; // avoid 0/1 ambiguity
   const pick = (chars, n) => {
     const out = [];
-    for (let i = 0; i < n; i += 1) out.push(chars[Math.floor(Math.random() * chars.length)]);
+    for (let i = 0; i < n; i += 1) out.push(chars[crypto.randomInt(chars.length)]);
     return out.join("");
   };
   return `V2-${pick(letters, 4)}-${pick(digits, 4)}`;
@@ -604,6 +604,40 @@ app.post("/v1/buyers/create_code", async (req, res) => {
   res.status(200).json({ ok: true, code, buyer: buyer.rows[0] });
 });
 
+// Acceso de quien pide información con su correo. El código solo se devuelve al crear el
+// acceso, para que el portal lo envíe a ese correo; si ya tenía acceso, no cambia nada.
+app.post("/v1/buyers/access", async (req, res) => {
+  if (!BUYER_CODE_SALT) {
+    res.status(500).json({ ok: false, error: "buyer_code_salt_missing" });
+    return;
+  }
+  const email = isRecord(req.body) ? normalizeEmail(req.body.email) : "";
+  if (!email) {
+    res.status(400).json({ ok: false, error: "invalid_email" });
+    return;
+  }
+
+  const code = generateBuyerCode();
+  const created = await pool.query(
+    "insert into public.buyers(name, contact, code_hash) values ($1,$2,$3) on conflict (contact) do nothing returning id;",
+    [normalize(req.body.name) || null, email, hashBuyerCode(code)],
+  );
+  res.status(200).json(created.rows[0] ? { ok: true, code } : { ok: true });
+});
+
+// Si el correo no sale, se deshace el acceso: si no, quedaría un código que nadie conoce
+// y la siguiente solicitud ya no lo enviaría.
+app.post("/v1/buyers/access/discard", async (req, res) => {
+  const email = isRecord(req.body) ? normalizeEmail(req.body.email) : "";
+  const codeHash = isRecord(req.body) ? hashBuyerCode(req.body.code) : "";
+  if (!email || !codeHash) {
+    res.status(400).json({ ok: false, error: "missing_fields" });
+    return;
+  }
+  const removed = await pool.query("delete from public.buyers where contact=$1 and code_hash=$2 returning id;", [email, codeHash]);
+  res.status(200).json({ ok: removed.rowCount > 0 });
+});
+
 app.post("/v1/buyers/verify", async (req, res) => {
   if (!BUYER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "buyer_code_salt_missing" });
@@ -725,6 +759,11 @@ app.post("/v1/consents", async (req, res) => {
   res.status(200).json({ ok: true, consent: inserted.rows[0] });
 });
 
+// La solicitud guarda el teléfono como se escribió («+34 600 111 222») y el acceso, normalizado:
+// se compara igual que normalizeContact para que el comprador vea sus solicitudes.
+const TELEFONO_GUARDADO = (columna) =>
+  `regexp_replace(regexp_replace(coalesce(${columna},''), '[[:space:].()-]', '', 'g'), '^([+]34|0034)([0-9]{9})$', '\\2')`;
+
 app.get("/v1/buyers/leads", async (req, res) => {
   const contact = normalizeContact(req.query.contact);
   if (!contact) {
@@ -744,6 +783,8 @@ app.get("/v1/buyers/leads", async (req, res) => {
           lower(contact)=$1
           or lower(coalesce(payload->>'email',''))=$1
           or lower(coalesce(payload->>'phone',''))=$1
+          or ${TELEFONO_GUARDADO("contact")}=$1
+          or ${TELEFONO_GUARDADO("payload->>'phone'")}=$1
         )
       order by id desc
       limit 100;
@@ -1774,48 +1815,7 @@ app.post("/v1/leads", async (req, res) => {
   }
 
   const leadRow = insert.rows[0];
-  let buyerCode = "";
-  if (persona === "comprador" && BUYER_CODE_SALT) {
-    try {
-      const buyerContacts = [
-        normalizeContact(contact),
-        normalizeContact(payload.email),
-        normalizeContact(payload.phone),
-      ].filter(Boolean);
-      const uniqueBuyerContacts = [...new Set(buyerContacts)];
-      const existing = await pool.query(
-        "select id from public.buyers where contact = any($1::text[]) limit 1;",
-        [uniqueBuyerContacts],
-      );
-      if (!existing.rows[0]) {
-        buyerCode = generateBuyerCode();
-        const codeHash = hashBuyerCode(buyerCode);
-        for (const buyerContact of uniqueBuyerContacts) {
-          await pool.query(
-            "insert into public.buyers(name, contact, code_hash) values ($1,$2,$3) on conflict (contact) do nothing;",
-            [normalize(payload.name) || null, buyerContact, codeHash],
-          );
-        }
-      } else if (uniqueBuyerContacts.length > 1) {
-        const existingBuyer = await pool.query(
-          "select code_hash from public.buyers where contact = any($1::text[]) limit 1;",
-          [uniqueBuyerContacts],
-        );
-        const codeHash = existingBuyer.rows[0]?.code_hash || "";
-        for (const buyerContact of uniqueBuyerContacts) {
-          await pool.query(
-            "insert into public.buyers(name, contact, code_hash) values ($1,$2,$3) on conflict (contact) do nothing;",
-            [normalize(payload.name) || null, buyerContact, codeHash],
-          );
-        }
-      }
-    } catch (error) {
-      // eslint-disable-next-line no-console
-      console.warn("[lead-hub] buyer access creation failed", error?.code || error?.name || "error");
-    }
-  }
-
-  res.status(200).json({ ok: true, id: String(leadRow.id), buyer_code: buyerCode || undefined });
+  res.status(200).json({ ok: true, id: String(leadRow.id) });
 
   try {
     await notifySlack(leadRow);
