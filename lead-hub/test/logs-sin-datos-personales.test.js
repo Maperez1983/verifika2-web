@@ -20,5 +20,5 @@ test("el alta de una solicitud no escribe datos personales en el log", () => {
 
 test("los fallos del alta se registran con su código, no con el error entero", () => {
   // Un error de PostgreSQL lleva en `detail` los valores de la fila, contacto incluido.
-  for (const log of logs) assert.doesNotMatch(log, /,\s*error\s*,?\s*$/, log);
+  for (const log of logs) assert.doesNotMatch(log, /,\s*(error|failure)\s*,?\s*$|\$\{(error|failure)\}|\.(message|detail|where|stack)\b|String\(/, log);
 });
