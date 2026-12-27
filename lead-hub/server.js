@@ -379,7 +379,8 @@ async function postToSlack(text) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`slack_failed:${res.status}:${body.slice(0, 200)}`);
+    // El código deja ver el estado HTTP en el log sin escribir el error entero.
+    throw Object.assign(new Error(`slack_failed:${res.status}:${body.slice(0, 200)}`), { code: `slack_${res.status}` });
   }
 }
 
@@ -1719,7 +1720,7 @@ app.post("/v1/leads", async (req, res) => {
 
   // eslint-disable-next-line no-console
   console.log(
-    `[lead-hub] lead received intent=${intent} persona=${persona} contact=${contact}`,
+    `[lead-hub] lead received intent=${intent} persona=${persona}`,
   );
 
   const listing = isRecord(payload.listing) ? payload.listing : null;
@@ -1738,34 +1739,43 @@ app.post("/v1/leads", async (req, res) => {
     forwardedFor: req.headers["x-forwarded-for"] || "",
   };
 
-  const insert = await pool.query(
-    `
-      insert into public.leads(
-        persona, intent, contact, name, note,
-        listing_id, listing_title, listing_city,
-        source_path, source_href,
-        user_agent, forwarded_for,
-        payload
-      )
-      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
-      returning *
-    `,
-    [
-      persona,
-      intent,
-      contact,
-      normalize(payload.name) || null,
-      normalize(payload.note) || null,
-      listingId || null,
-      listingTitle || null,
-      listingCity || null,
-      sourcePath || null,
-      sourceHref || null,
-      req.headers["user-agent"] || "",
-      req.headers["x-forwarded-for"] || "",
-      envelope,
-    ],
-  );
+  // Sin este catch, Node vuelca al log el error entero de PostgreSQL, con datos de la fila, y se para.
+  let insert;
+  try {
+    insert = await pool.query(
+      `
+        insert into public.leads(
+          persona, intent, contact, name, note,
+          listing_id, listing_title, listing_city,
+          source_path, source_href,
+          user_agent, forwarded_for,
+          payload
+        )
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)
+        returning *
+      `,
+      [
+        persona,
+        intent,
+        contact,
+        normalize(payload.name) || null,
+        normalize(payload.note) || null,
+        listingId || null,
+        listingTitle || null,
+        listingCity || null,
+        sourcePath || null,
+        sourceHref || null,
+        req.headers["user-agent"] || "",
+        req.headers["x-forwarded-for"] || "",
+        envelope,
+      ],
+    );
+  } catch (error) {
+    // eslint-disable-next-line no-console
+    console.error("[lead-hub] lead save failed", error?.code || error?.name || "error");
+    res.status(500).json({ ok: false, error: "lead_not_saved" });
+    return;
+  }
 
   const leadRow = insert.rows[0];
   let buyerCode = "";
@@ -1805,7 +1815,7 @@ app.post("/v1/leads", async (req, res) => {
       }
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.warn("[lead-hub] buyer access creation failed:", error);
+      console.warn("[lead-hub] buyer access creation failed", error?.code || error?.name || "error");
     }
   }
 
@@ -1815,7 +1825,7 @@ app.post("/v1/leads", async (req, res) => {
     await notifySlack(leadRow);
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.warn("[lead-hub] Slack notify failed:", error);
+    console.warn("[lead-hub] Slack notify failed", error?.code || error?.name || "error");
   }
 
   try {
@@ -1832,10 +1842,15 @@ app.post("/v1/leads", async (req, res) => {
       );
     }
   } catch (error) {
-    await pool.query(
-      "update public.leads set crm_status='error', crm_error=$2 where id=$1;",
-      [leadRow.id, String(error).slice(0, 500)],
-    );
+    await pool
+      .query("update public.leads set crm_status='error', crm_error=$2 where id=$1;", [
+        leadRow.id,
+        String(error).slice(0, 500),
+      ])
+      .catch((failure) => {
+        // eslint-disable-next-line no-console
+        console.error("[lead-hub] crm status update failed", failure?.code || failure?.name || "error");
+      });
   }
 
   // eslint-disable-next-line no-console
