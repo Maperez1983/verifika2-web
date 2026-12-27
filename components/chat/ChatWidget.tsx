@@ -3,7 +3,8 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { FormEvent, ReactNode } from "react";
+import { PRIVACIDAD_VERSION, TITULAR } from "@/lib/legal";
 
 type ChatRole = "bot" | "user";
 type Persona = "comprador" | "propietario";
@@ -105,6 +106,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   const [leadSchedule, setLeadSchedule] = useState("");
   const [leadBudget, setLeadBudget] = useState("");
   const [leadNote, setLeadNote] = useState("");
+  const [leadConsent, setLeadConsent] = useState(false);
   const [sendingLead, setSendingLead] = useState(false);
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -285,10 +287,12 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     setLeadSchedule("");
     setLeadBudget("");
     setLeadNote("");
+    setLeadConsent(false);
   };
 
-  const submitLead = async () => {
-    if (sendingLead) return;
+  const submitLead = async (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (sendingLead || !leadConsent) return;
     const intent = leadIntent || "contacto";
     const safeName = leadName.trim();
     const safePhone = leadPhone.trim();
@@ -339,8 +343,14 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
           note,
           listing,
           source,
+          consent: leadConsent,
+          privacy_version: PRIVACIDAD_VERSION,
         }),
       });
+      if (res.status === 409) {
+        push("bot", "Hemos actualizado la política de privacidad. Recarga la página y acéptala de nuevo para enviar la solicitud.");
+        return;
+      }
       if (!res.ok) {
         push(
           "bot",
@@ -524,7 +534,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                   <p className="text-sm font-semibold tracking-tight">
                     {intentLabel(leadIntent)}
                   </p>
-                  <div className="pt-3 grid gap-2">
+                  <form className="pt-3 grid gap-2" onSubmit={submitLead}>
                     <div className="grid gap-2 sm:grid-cols-2">
                       <input
                         value={leadName}
@@ -578,9 +588,26 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                       placeholder="Mensaje o condiciones"
                       className="w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                     />
+                    <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm leading-6 text-slate-700">
+                      <input
+                        type="checkbox"
+                        required
+                        checked={leadConsent}
+                        onChange={(e) => setLeadConsent(e.target.checked)}
+                        className="mt-0.5 h-5 w-5 shrink-0"
+                      />
+                      <span>
+                        He leído la{" "}
+                        <Link href="/privacidad" target="_blank" className="underline underline-offset-2">
+                          política de privacidad
+                        </Link>{" "}
+                        y acepto que {TITULAR.razonSocial}
+                        {listing ? " y la agencia que publica este inmueble traten" : " trate"} mis datos para gestionar
+                        esta solicitud y contactarme.
+                      </span>
+                    </label>
                     <button
-                      type="button"
-                      onClick={submitLead}
+                      type="submit"
                       disabled={sendingLead}
                       className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742] disabled:opacity-60"
                     >
@@ -589,7 +616,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                     <p className="text-xs leading-5 text-slate-600">
                       La solicitud se registra con página, inmueble y contexto para priorizar la respuesta comercial.
                     </p>
-                  </div>
+                  </form>
                 </div>
               </div>
             ) : null}

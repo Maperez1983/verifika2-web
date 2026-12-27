@@ -14,12 +14,12 @@ export const TITULAR = {
   web: "https://www.verifika2.com",
 };
 
-export const ACTUALIZADO = "23 de diciembre de 2026";
+export const ACTUALIZADO = "27 de diciembre de 2026";
 
 // Versión de la política de privacidad del portal (/privacidad) que acepta quien deja sus
-// datos en un formulario propio del portal, como «Publicar». Se guarda con cada solicitud
+// datos en un formulario propio del portal, como «Publicar» o el del chat. Se guarda con cada solicitud
 // para saber qué texto aceptó. Cámbiala cuando cambie /privacidad (y ACTUALIZADO).
-export const PRIVACIDAD_VERSION = "privacidad-portal-2026-12-23";
+export const PRIVACIDAD_VERSION = "privacidad-portal-2026-12-27";
 
 export function dato(valor: string) {
   return valor.trim() || "Pendiente de completar por el titular";

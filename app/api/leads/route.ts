@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { leadHubFetch } from "@/lib/leadHub";
+import { PRIVACIDAD_VERSION } from "@/lib/legal";
 
 type LeadIntent = "info" | "visita" | "oferta" | "contacto";
 type Persona = "comprador" | "propietario";
@@ -12,6 +13,7 @@ type LeadPayload = {
   phone?: string;
   email?: string;
   note?: string;
+  privacy_version: string;
   listing?: {
     id: string;
     title?: string;
@@ -65,6 +67,15 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "missing_contact" }, { status: 400 });
   }
 
+  // Se comprueba también aquí: la casilla del chat no impide llamar a esta ruta sin ella.
+  // Se guarda qué versión del aviso aceptó (regla 4 de CLAUDE.md).
+  if (payload.consent !== true) {
+    return NextResponse.json({ ok: false, error: "missing_consent" }, { status: 400 });
+  }
+  if (payload.privacy_version !== PRIVACIDAD_VERSION) {
+    return NextResponse.json({ ok: false, error: "privacy_outdated" }, { status: 409 });
+  }
+
   const lead: LeadPayload = {
     persona: pickPersona(payload.persona),
     intent: pickIntent(payload.intent),
@@ -72,7 +83,8 @@ export async function POST(request: Request) {
     contact,
     phone: normalize(payload.phone) || undefined,
     email: normalize(payload.email) || undefined,
-    note: normalize(payload.note) || undefined,
+    note: [normalize(payload.note), `Privacidad: aceptada (${PRIVACIDAD_VERSION})`].filter(Boolean).join("\n"),
+    privacy_version: PRIVACIDAD_VERSION,
   };
 
   if (isRecord(payload.listing)) {
@@ -100,8 +112,6 @@ export async function POST(request: Request) {
   const envelope = {
     ...lead,
     createdAt: new Date().toISOString(),
-    userAgent: request.headers.get("user-agent") ?? "",
-    forwardedFor: request.headers.get("x-forwarded-for") ?? "",
   };
 
   let buyerCode = "";
