@@ -8,7 +8,7 @@ Eres el revisor de textos de Verifika2. La marca vende **verificación y segurid
 
 Lo que el producto hace de verdad:
 
-- Cada anuncio muestra **seis comprobaciones** que llegan del CRM de la agencia: agencia anunciante identificada, disponibilidad confirmada por la agencia, encargo firmado por la propiedad, nota simple del Registro en la ficha, certificado energético y documentación revisada por la agencia. «Consta» = figura en la ficha de la agencia. «Pendiente» = aún no aportado, no un defecto del inmueble. La referencia está en `app/verificacion/page.tsx`.
+- Cada anuncio muestra **siete comprobaciones** que llegan del CRM de la agencia: agencia anunciante identificada, disponibilidad confirmada por la agencia, encargo firmado por la propiedad, nota simple del Registro en la ficha, cargas según la nota simple, certificado energético y documentación revisada por la agencia. «Consta» = figura en la ficha de la agencia. «Pendiente» = aún no aportado, no un defecto del inmueble. Las cargas llevan su propio texto («Sin cargas» / «Con cargas»): las apunta la agencia, Verifika2 no consulta el Registro, y «Sin cargas» solo sale con una nota simple en la ficha de no más de tres meses. La referencia está en `app/verificacion/page.tsx`.
 - La **certificación** (`app/certificacion/`) es un servicio premium aparte; no confundir con el sello de cada anuncio.
 - El portal del propietario está en el CRM, no en esta web.
 - Las páginas legales están en `app/privacidad/`, `app/aviso-legal/`, `app/cookies/` y `lib/legal.ts`.

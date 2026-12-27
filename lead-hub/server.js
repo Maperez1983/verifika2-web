@@ -379,7 +379,8 @@ async function postToSlack(text) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => "");
-    throw new Error(`slack_failed:${res.status}:${body.slice(0, 200)}`);
+    // El código deja ver el estado HTTP en el log sin escribir el error entero.
+    throw Object.assign(new Error(`slack_failed:${res.status}:${body.slice(0, 200)}`), { code: `slack_${res.status}` });
   }
 }
 
@@ -1719,7 +1720,7 @@ app.post("/v1/leads", async (req, res) => {
 
   // eslint-disable-next-line no-console
   console.log(
-    `[lead-hub] lead received intent=${intent} persona=${persona} contact=${contact}`,
+    `[lead-hub] lead received intent=${intent} persona=${persona}`,
   );
 
   const listing = isRecord(payload.listing) ? payload.listing : null;
@@ -1805,7 +1806,7 @@ app.post("/v1/leads", async (req, res) => {
       }
     } catch (error) {
       // eslint-disable-next-line no-console
-      console.warn("[lead-hub] buyer access creation failed:", error);
+      console.warn("[lead-hub] buyer access creation failed", error?.code || error?.name || "error");
     }
   }
 
@@ -1815,7 +1816,7 @@ app.post("/v1/leads", async (req, res) => {
     await notifySlack(leadRow);
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.warn("[lead-hub] Slack notify failed:", error);
+    console.warn("[lead-hub] Slack notify failed", error?.code || error?.name || "error");
   }
 
   try {
