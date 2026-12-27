@@ -43,6 +43,7 @@ test("ciclo de vida de los avisos en PostgreSQL", async (t) => {
     t.skip(`PostgreSQL local no disponible: ${error.message}`);
     return;
   }
+  pool.on("error", () => {}); // Al cortar conexiones o parar PostgreSQL, el pool avisa por aquí.
   const avisos = createAlerts(pool);
   const crea = (cambio = {}) => avisos.create(normalizeAlert({ ...base, ...cambio }));
   const cuenta = async () => (await pool.query("select (select count(*) from portal_alert_people)::int as p, (select count(*) from portal_alerts)::int as a")).rows[0];
@@ -94,6 +95,24 @@ test("ciclo de vida de los avisos en PostgreSQL", async (t) => {
       assert.equal(await avisos.withdrawContact(eva.token), true);
       assert.deepEqual((await avisos.summary()).contactos, [], "el permiso se retira sin perder el aviso");
       assert.equal((await avisos.list(eva.token)).alerts.length, 1);
+    });
+
+    await t.test("si PostgreSQL corta la conexión a medias, falla ese aviso y nada más", async () => {
+      // Un bloqueo deja la transacción esperando, para poder cortarla justo ahí.
+      const bloqueo = await pool.connect();
+      await bloqueo.query("begin; lock table portal_alert_people in access exclusive mode");
+      const alta = assert.rejects(crea({ email: "corte@example.test" }));
+      let cortadas = 0;
+      for (let i = 0; i < 50 && !cortadas; i += 1) {
+        await new Promise((ok) => setTimeout(ok, 50));
+        cortadas = (await bloqueo.query("select pg_terminate_backend(pid) from pg_stat_activity where wait_event_type = 'Lock' and datname = current_database()")).rowCount;
+      }
+      assert.equal(cortadas, 1);
+      await alta;
+      await bloqueo.query("rollback");
+      bloqueo.release();
+      assert.equal((await crea({ email: "corte@example.test" })).send, true, "el siguiente funciona");
+      await pool.query("delete from portal_alert_people where email = 'corte@example.test'");
     });
 
     await t.test("la baja borra a la persona, y lo viejo caduca", async () => {
