@@ -29,12 +29,13 @@ export default function PrivacidadPage() {
             <strong>Solicitudes de información, de visita o de oferta</strong>, también las que envías con el formulario del chat: nombre,
             correo, teléfono, mensaje, el inmueble que te interesa, la página desde la que escribes y, si nos los indicas,
             la prioridad, el horario y el presupuesto o importe. Sirven para responderte, organizar la visita, tramitar tu
-            oferta y hacer el seguimiento de tu interés. En las que envías desde la ficha tratamos también tu dirección IP,
-            para limitar los envíos abusivos.
+            oferta y hacer el seguimiento de tu interés. En las que envías desde la ficha o el chat, y cuando pides un
+            aviso por correo, tratamos también tu dirección IP, para limitar los envíos abusivos.
           </li>
           <li>
             <strong>Área de comprador</strong>: tus datos de acceso y las solicitudes que has hecho, para que puedas
-            consultarlas.
+            consultarlas. Si nos dejas tu correo al pedir información, podemos crear tu acceso y enviarte el código a ese
+            correo; si no, te lo damos cuando nos lo pides.
           </li>
           <li>
             <strong>Solicitudes para vender o publicar un inmueble</strong>: nombre, correo, teléfono, ciudad, tipo de

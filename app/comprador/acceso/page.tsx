@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { TITULAR } from "@/lib/legal";
 
 export const metadata: Metadata = {
   title: "Acceso comprador",
@@ -46,7 +47,8 @@ export default async function BuyerAccessPage({ searchParams }: PageProps) {
         <div className="rounded-[28px] border border-[color:var(--border)] bg-[color:var(--surface)] p-6 shadow-sm">
           <p className="text-sm font-semibold tracking-tight">Acceso comprador</p>
           <p className="pt-2 text-sm leading-6 text-slate-600">
-            Usa el mismo teléfono o email con el que solicitaste información y el código que te facilite el equipo.
+            Entra con tu código y el teléfono o email con el que lo recibiste. Si no tienes código o lo has perdido, pídelo en{" "}
+            <a href={`mailto:${TITULAR.email}`} className="font-semibold underline">{TITULAR.email}</a>.
           </p>
 
           <form method="post" action="/api/buyer-auth" className="pt-6 grid gap-3">

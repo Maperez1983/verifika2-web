@@ -139,6 +139,8 @@ async function espera(condicion, mensaje, ms = 12000) {
 
 const captured = {
   leads: [],
+  accesos: new Set(),
+  descartes: 0,
   buyerVerify: [],
   ownerVerify: [],
   consents: [],
@@ -235,7 +237,22 @@ function createMockServer() {
     if (url.pathname === "/v1/leads" && req.method === "POST") {
       const body = await readJson(req);
       captured.leads.push(body);
-      return json(res, 200, { ok: true, buyer_code: "CB-QA-2026" });
+      return json(res, 200, { ok: true });
+    }
+
+    if (url.pathname === "/v1/buyers/create_code" && req.method === "POST") return json(res, 200, { ok: true, code: "CB-AG-2026" });
+
+    // Como el lead-hub: el código solo sale al crear el acceso.
+    if (url.pathname === "/v1/buyers/access" && req.method === "POST") {
+      const { email } = await readJson(req);
+      const nuevo = !captured.accesos.has(email);
+      if (nuevo) captured.accesos.add(email);
+      return json(res, 200, nuevo ? { ok: true, code: "CB-QA-2026" } : { ok: true });
+    }
+    if (url.pathname === "/v1/buyers/access/discard" && req.method === "POST") {
+      const { email, code } = await readJson(req);
+      captured.descartes += 1;
+      return json(res, 200, { ok: code === "CB-QA-2026" && captured.accesos.delete(email) });
     }
 
     if (url.pathname === "/v1/buyers/verify" && req.method === "POST") {
@@ -809,16 +826,40 @@ async function recorridoComprador(ctx) {
   assert(leadRes.status === 302, "interest POST should redirect");
   const leadLocation = leadRes.headers.get("location") || "";
   assert(leadLocation.includes("sent=1"), "interest POST should redirect with sent=1");
-  // El código del comprador no viaja en la URL: va en una cookie httpOnly de 5 minutos.
-  assert(!leadLocation.includes("buyer_code"), "interest POST must not put the buyer code in the URL");
-  const leadCookie = leadRes.headers.get("set-cookie") || "";
-  assert(leadCookie.includes("v2_buyer_code_flash=CB-QA-2026") && /httponly/i.test(leadCookie), "interest POST should hand the buyer code in an httpOnly cookie");
-  const sentPage = await get(baseUrl, leadLocation.replace(baseUrl, ""), "v2_buyer_code_flash=CB-QA-2026");
-  assert((await sentPage.text()).includes("CB-QA-2026"), "the sent page should show the buyer code from the cookie");
+  // El código llega solo al correo: ni en la URL, ni en una cookie, ni en la página.
+  const codigosPara = (email) => buzon.correos.map(legible).filter((c) => c.includes("Con este código entras") && c.includes(`To: ${email}`));
+  await espera(() => codigosPara("buyer@example.com").length === 1, "the buyer code should arrive by email");
+  const correoCodigo = codigosPara("buyer@example.com")[0];
+  assert(correoCodigo.includes("CB-QA-2026") && correoCodigo.includes(`${baseUrl}/comprador/acceso`), "the email should carry the code and where to use it");
+  assert(!correoCodigo.includes("Buyer QA") && !correoCodigo.includes("Necesito nota simple"), "the email must not carry text typed in the form");
+  const paginaEnviada = async (res) => (await get(baseUrl, res.headers.get("location").replace(baseUrl, ""))).text();
+  const sentHtml = await paginaEnviada(leadRes);
+  assert(!`${leadLocation}${leadRes.headers.get("set-cookie") || ""}${sentHtml}`.includes("CB-QA-2026"), "the buyer code must not reach the browser");
+  assert(!leadLocation.includes("buyer%40example.com") && !leadLocation.includes("buyer@example.com"), "the email must not travel in the URL");
+  assert(sentHtml.includes("te enviaremos a él un código"), "the sent page should say the code goes to the email");
+
+  // Repetir la solicitud responde igual y no envía otro código.
+  const repetida = await postForm(baseUrl, "/api/interes", { ...interestForm, event_id: "1b6fb5c0-1122-4c33-8444-556677889900" }, portalCookie);
+  assert(repetida.headers.get("location") === leadLocation, "a buyer who already has access should see the same answer");
+
+  // Con solo un teléfono no se crea acceso: se dice a quién pedirlo.
+  const soloTelefono = await postForm(baseUrl, "/api/interes", { ...interestForm, email: "", event_id: "2b6fb5c0-1122-4c33-8444-556677889900" }, portalCookie);
+  assert((await paginaEnviada(soloTelefono)).includes("Si aún no lo tienes, pídelo en"), "a phone-only request should be told to ask the agency for the code");
+
+  // Si el correo no sale, se deshace el acceso y la siguiente solicitud lo vuelve a intentar.
+  const otra = (event_id) => postForm(baseUrl, "/api/interes", { ...interestForm, email: "otra@example.com", event_id }, portalCookie);
+  buzon.rechaza = true;
+  const antes = captured.descartes;
+  await otra("3b6fb5c0-1122-4c33-8444-556677889900");
+  await espera(() => captured.descartes === antes + 1, "if the email fails the access should be undone");
+  buzon.rechaza = false;
+  await otra("4b6fb5c0-1122-4c33-8444-556677889900");
+  await espera(() => codigosPara("otra@example.com").length === 1, "the next request should send the code");
+  assert(codigosPara("buyer@example.com").length === 1 && captured.accesos.size === 2, "only the two emails get access, one code each");
+
   assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.listing?.id === listingId && String(lead?.note || "").includes("Motivo: documentacion")), "interest POST should send buyer lead to Lead Hub");
-  // El área comprador se abre con el teléfono o con el email: el hub los da de alta
-  // los dos solo si le llegan los dos. Con solo `contact` (el email) el teléfono no entraba.
-  assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.phone === "600000000" && lead?.email === "buyer@example.com"), "interest POST should send both phone and email so either opens the buyer area");
+  // El área de comprador enseña las solicitudes de cualquiera de los dos contactos.
+  assert(captured.leads.some((lead) => lead?.persona === "comprador" && lead?.phone === "600000000" && lead?.email === "buyer@example.com"), "interest POST should send both phone and email so the request shows up in the buyer area");
   assert(captured.crmContacts.some((contact) => contact?.listing_id === listingId && contact?.privacidad === true && contact?.privacy_version === "qa-privacy-v1" && contact?.external_event_id === "9b6fb5c0-1122-4c33-8444-556677889900" && contact?.motivo === "documentacion" && contact?.utm_source === "qa_campaign" && String(contact?.mensaje || "").includes("Privacidad: aceptada (qa-privacy-v1)")), "interest POST should create the structured commercial contact in CRM with privacy and attribution evidence");
 
   // Área privada: sin sesión no se ve, con un código equivocado no se entra.
@@ -932,6 +973,11 @@ async function recorridoPropietario(ctx) {
   assert((await postChat({})).status === 200, "chat lead with consent should be accepted");
   assert(leadsDelChat().length === 1 && leadsDelChat()[0].privacy_version === publishPrivacy && leadsDelChat()[0].note.includes(`Privacidad: aceptada (${publishPrivacy})`), "chat lead should store which privacy notice version was accepted");
 
+  // En el chat, el código de comprador tampoco vuelve al navegador.
+  const compradorDelChat = await (await postChat({ persona: "comprador", contact: "chat@example.com", email: "chat@example.com" })).json();
+  assert(compradorDelChat.acceso === "correo" && !JSON.stringify(compradorDelChat).includes("CB-QA-2026"), "chat should say the code goes by email without returning it");
+  await espera(() => buzon.correos.map(legible).some((c) => c.includes("To: chat@example.com") && c.includes("CB-QA-2026")), "the chat buyer should get the code by email");
+
   // El portal del propietario es el del CRM: el antiguo de aquí queda apagado y sus
   // enlaces viejos acaban en la página que lo explica.
   const ownerAuth = await postForm(baseUrl, "/api/owner-auth", { code: "V2-QA-2026", next: "/owner" });
@@ -999,6 +1045,13 @@ async function recorridoAgencia(ctx) {
   const adminBuyersHtml = await adminBuyers.text();
   assert(adminBuyers.status === 200, "admin buyers should return 200");
   assert(adminBuyersHtml.includes("Compradores existentes"), "admin buyers should list existing buyers");
+
+  // El código que genera la agencia no va en la URL, donde quedaba en el historial.
+  const codigoAgencia = await postForm(baseUrl, "/api/admin/buyers/create", { contact: "600777888" }, adminCookie);
+  const destinoCodigo = codigoAgencia.headers.get("location") || "";
+  assert(destinoCodigo.endsWith("/admin/buyers?created=1") && /v2_admin_buyer_code=[^;]+;.*httponly/i.test(codigoAgencia.headers.get("set-cookie") || ""), "the agency's code should travel in an httpOnly cookie, not in the URL");
+  const conCodigo = await (await get(baseUrl, "/admin/buyers?created=1", `${adminCookie}; ${cookieFrom(codigoAgencia, "v2_admin_buyer_code")}`)).text();
+  assert(conCodigo.includes("CB-AG-2026") && conCodigo.includes("600777888"), "admin should show the new code and whose it is");
 
   const activateService = await postForm(baseUrl, "/api/admin/services/activate", {
     return_to: "/admin/buyers",

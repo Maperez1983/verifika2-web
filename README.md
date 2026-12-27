@@ -28,6 +28,7 @@ Abrir `http://localhost:3000`.
 
 - `LEADS_WEBHOOK_URL` = `https://lead-hub.onrender.com/v1/leads` (o `LEAD_HUB_URL`)
 - `LEADS_WEBHOOK_TOKEN` = mismo valor que `HUB_TOKEN` (o `LEAD_HUB_TOKEN`)
+- Correo (avisos y códigos de comprador): `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `AVISOS_FROM`. Sin `SMTP_HOST` y `AVISOS_FROM` no se envía nada: los códigos los genera la agencia en `/admin/buyers`
 
 **Protección por contraseña del portal (opcional, recomendable en beta)**
 

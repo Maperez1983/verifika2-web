@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { daAccesoDeComprador } from "@/lib/accesoComprador";
 import { leadHubFetch } from "@/lib/leadHub";
 import { PRIVACIDAD_VERSION } from "@/lib/legal";
 
@@ -114,7 +115,6 @@ export async function POST(request: Request) {
     createdAt: new Date().toISOString(),
   };
 
-  let buyerCode = "";
   try {
     const res = await leadHubFetch("/v1/leads", {
       method: "POST",
@@ -128,8 +128,6 @@ export async function POST(request: Request) {
         { status: 502 },
       );
     }
-    const data = await res.json().catch(() => null);
-    buyerCode = String(data?.buyer_code ?? "").trim();
   } catch (error) {
     // Antes se volcaba aquí la solicitud entera (nombre, teléfono, email, IP) y se
     // contestaba «ok»: el interesado creía haberla enviado y sólo quedaba en el log.
@@ -143,5 +141,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ ok: false, error: "lead_hub_unavailable" }, { status: 503 });
   }
 
-  return NextResponse.json({ ok: true, buyerCode: buyerCode || undefined });
+  // Como en /interes: el código va al correo, nunca al navegador.
+  const acceso = lead.persona === "comprador" && daAccesoDeComprador(request, { email: lead.email || lead.contact, name: lead.name });
+  return NextResponse.json({ ok: true, acceso: acceso ? "correo" : undefined });
 }

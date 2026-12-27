@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import { FormularioConAviso } from "@/components/site/FormularioConAviso";
 import { randomUUID } from "node:crypto";
 import Link from "next/link";
-import { cookies } from "next/headers";
 import { fetchPortalContactNotice, fetchPortalListing } from "@/lib/crmPortal";
+import { TITULAR } from "@/lib/legal";
 import PublicFooter from "@/components/site/PublicFooter";
 import PublicHeader from "@/components/site/PublicHeader";
 
@@ -34,8 +34,9 @@ export default async function InterestPage({ searchParams }: PageProps) {
   const motivo = normalize(params.motivo) || tipo;
   const sent = normalize(params.sent) === "1";
   const error = normalize(params.error);
-  // El código llega en una cookie de un solo vistazo, no en la URL (ver /api/interes).
-  const buyerCode = sent ? normalize((await cookies()).get("v2_buyer_code_flash")?.value) : "";
+  // El código de acceso va al correo; aquí solo se dice cómo conseguirlo (ver /api/interes).
+  // Sin `acceso`, la solicitud no ha llegado al área de comprador y no se menciona.
+  const acceso = normalize(params.acceso);
   const next = sanitizeNextPath(params.next, "/inmuebles");
   const eventId = randomUUID();
   const isDossierRequest = ["dossier_basico", "dossier_completo"].includes(motivo);
@@ -125,34 +126,37 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 </li>
               </ol>
 
-              {buyerCode && !isOwnerAccess ? (
+              {isOwnerAccess || !["correo", "agencia"].includes(acceso) ? null : (
                 <div className="mt-6 rounded-3xl border border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950">
-                  <p className="font-semibold">Área comprador creada</p>
+                  <p className="font-semibold">Sigue tu solicitud en tu área de comprador</p>
                   <p className="pt-2 leading-6">
-                    Código: <span className="font-semibold">{buyerCode}</span>. Entra con tu teléfono/email y este código para seguir solicitudes, visitas y ofertas.
+                    {acceso === "correo"
+                      ? "Si aún no tienes acceso con este correo, te enviaremos a él un código para entrar. Si ya tenías uno, sigue siendo válido. ¿No te llega o lo has perdido? Pídelo en "
+                      : "Para entrar necesitas un código de acceso. Si aún no lo tienes, pídelo en "}
+                    <a href={`mailto:${TITULAR.email}`} className="font-semibold underline">{TITULAR.email}</a>.
                   </p>
                   <div className="pt-4">
                     <Link
                       href="/comprador"
-                      className="inline-flex h-10 items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-semibold text-white hover:bg-[#0F2742]"
+                      className="inline-flex h-11 items-center justify-center rounded-full bg-[#0B1D33] px-4 text-sm font-semibold text-white hover:bg-[#0F2742]"
                     >
                       Ir a mi área
                     </Link>
                   </div>
                 </div>
-              ) : null}
+              )}
 
               <div className="pt-6 flex flex-col gap-2 sm:flex-row">
                 <Link
                   href={next || "/inmuebles"}
-                  className="inline-flex h-11 flex-1 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
+                  className="inline-flex h-11 sm:flex-1 items-center justify-center rounded-full bg-[#0B1D33] px-5 text-sm font-medium text-white hover:bg-[#0F2742]"
                 >
                   Volver
                 </Link>
                 {listing ? (
                   <Link
                     href={`/inmuebles/${listing.id}`}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
+                    className="inline-flex h-11 sm:flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
                   >
                     Volver a la ficha
                   </Link>
@@ -318,21 +322,22 @@ export default async function InterestPage({ searchParams }: PageProps) {
                 </button>
 
                 <div className="pt-2 text-xs text-slate-600">
-                  La solicitud se registra vinculada al inmueble y puede crear tu área comprador.
+                  La solicitud se registra vinculada al inmueble.
+                  {isOwnerAccess ? null : " Para seguirla en tu área de comprador necesitas un código: al enviarla te decimos cómo conseguirlo."}
                 </div>
               </FormularioConAviso>
 
               <div className="pt-6 flex flex-col gap-2 sm:flex-row">
                 <Link
                   href="/inmuebles"
-                  className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
+                  className="inline-flex h-11 sm:flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
                 >
                   Volver al portal
                 </Link>
                 {listing ? (
                   <Link
                     href={`/inmuebles/${listing.id}`}
-                    className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
+                    className="inline-flex h-11 sm:flex-1 items-center justify-center rounded-full border border-[color:var(--border)] bg-[color:var(--surface)] px-5 text-sm font-medium hover:bg-[color:var(--surface-2)]"
                   >
                     Volver a la ficha
                   </Link>
@@ -376,7 +381,7 @@ export default async function InterestPage({ searchParams }: PageProps) {
                   <>
                     <ProcessStep index="01" title="Se registra el interés" desc="Queda vinculado al inmueble y al motivo indicado." />
                     <ProcessStep index="02" title="El equipo responde" desc="La inmobiliaria recibe contexto para priorizar la respuesta." />
-                    <ProcessStep index="03" title="Puedes hacer seguimiento" desc="Si se genera código, podrás entrar en tu área comprador." />
+                    <ProcessStep index="03" title="Puedes hacer seguimiento" desc="En tu área de comprador, con tu código de acceso." />
                   </>
                 )}
               </div>
