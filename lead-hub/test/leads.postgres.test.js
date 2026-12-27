@@ -8,6 +8,7 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import pg from "pg";
+import { archivaAccesosAntiguos } from "../buyer-access.js";
 
 const ejecuta = promisify(execFile);
 const servidorHub = fileURLToPath(new URL("../server.js", import.meta.url));
@@ -108,7 +109,20 @@ test("si no se puede guardar una solicitud, el hub responde, sigue en pie y no e
     assert.equal((await pide("/v1/buyers/access/discard", { email: "ana@example.com", code: "CB-AAAA-2222" })).body.ok, false);
     assert.equal((await entra("ana@example.com")).status, 200);
     assert.equal((await pide("/v1/buyers/access/discard", { email: "ana@example.com", code: acceso.body.code })).body.ok, true);
-    assert.ok((await pide("/v1/buyers/access", { email: "ana@example.com" })).body.code);
+    assert.equal((await entra("ana@example.com")).status, 401);
+    const nuevo = (await pide("/v1/buyers/access", { email: "ana@example.com" })).body.code;
+    assert.equal((await pide("/v1/buyers/verify", { contact: "ana@example.com", code: nuevo })).status, 200);
+
+    // Solo se archivan los accesos antiguos que la agencia no ha tocado, y una sola vez.
+    await pool.query(`insert into public.buyers(contact, code_hash, services, created_at, updated_at) values
+      ('antiguo@example.com', 'x', '[]', '2026-12-01', '2026-12-01'),
+      ('con-servicio@example.com', 'x', '["purchase_tracking"]', '2026-12-01', '2026-12-01'),
+      ('renovado@example.com', 'x', '[]', '2026-12-01', '2026-12-02')`);
+    assert.equal(await archivaAccesosAntiguos(pool), 1);
+    const archivados = async () => (await pool.query("select contact from public.buyers where status='archived'")).rows.map((r) => r.contact);
+    assert.deepEqual(await archivados(), ["antiguo@example.com"]);
+    await pool.query("update public.buyers set status='active' where contact='antiguo@example.com'");
+    assert.equal(await archivaAccesosAntiguos(pool), 0, "si se reactiva a mano, se respeta");
     assert.doesNotMatch(salida, /ana@example\.com|CB-[A-Z]{4}/i);
   } finally {
     hub.kill();
