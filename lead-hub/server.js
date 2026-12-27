@@ -5,6 +5,8 @@ import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 import { legacyContact, normalizeContact } from "./contacts.js";
 import { requireHubToken } from "./auth.js";
+import { avisoDeSolicitud } from "./slack-aviso.js";
+import { capturaErroresAsync, codigoDeError, respondeErrores } from "./async-routes.js";
 import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeSeen } from "./alerts.js";
 
 const { Pool } = pg;
@@ -12,6 +14,7 @@ const { Pool } = pg;
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "512kb" }));
+capturaErroresAsync(app);
 
 const PORT = Number(process.env.PORT || 10000);
 const DATABASE_URL = process.env.DATABASE_URL || "";
@@ -43,6 +46,10 @@ const pool = new Pool({
   connectionString: DATABASE_URL || undefined,
   ssl: DATABASE_URL && DATABASE_SSL_MODE !== "disable" ? { rejectUnauthorized: false } : false,
 });
+
+// Si PostgreSQL corta una conexión inactiva (un reinicio suyo), el pool abre otra. Sin este
+// aviso, Node lo toma por un error sin atender y para el hub.
+pool.on("error", (error) => console.error("[lead-hub] idle database connection lost", codigoDeError(error)));
 
 const contactOutbox = createContactOutbox({
   store: createPostgresContactOutboxStore(pool),
@@ -386,19 +393,7 @@ async function postToSlack(text) {
 
 async function notifySlack(leadRow) {
   if (!SLACK_WEBHOOK_URL) return;
-  const title = leadRow.listing_title
-    ? `${leadRow.listing_title} (${leadRow.listing_city || "—"})`
-    : "Sin inmueble";
-  const text = [
-    `Nuevo lead (${leadRow.intent}) · ${leadRow.persona}`,
-    `Contacto: ${leadRow.contact}${leadRow.name ? ` · ${leadRow.name}` : ""}`,
-    `Inmueble: ${title}`,
-    leadRow.source_href ? `Origen: ${leadRow.source_href}` : null,
-  ]
-    .filter(Boolean)
-    .join("\n");
-
-  await postToSlack(text);
+  await postToSlack(avisoDeSolicitud(leadRow));
 }
 
 async function pushToCrm(leadRow) {
@@ -448,8 +443,9 @@ app.get("/healthz", async (_req, res) => {
   try {
     await pool.query("select 1 as ok;");
     res.status(200).json({ ok: true });
-  } catch (error) {
-    res.status(500).json({ ok: false, error: String(error) });
+  } catch {
+    // Es pública: el error entero diría el servidor y el usuario de la base de datos.
+    res.status(500).json({ ok: false, error: "db_unavailable" });
   }
 });
 
@@ -1609,7 +1605,7 @@ app.post("/v1/signatures", async (req, res) => {
     );
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.warn("[lead-hub] Slack notify failed:", error);
+    console.warn("[lead-hub] Slack notify failed", codigoDeError(error));
   }
 
   res.status(200).json({ ok: true, signature: inserted.rows[0] });
@@ -1856,6 +1852,8 @@ app.post("/v1/leads", async (req, res) => {
   // eslint-disable-next-line no-console
   console.log(`[lead-hub] lead saved id=${leadRow.id}`);
 });
+
+app.use(respondeErrores);
 
 ensureSchema()
   .then(async () => {

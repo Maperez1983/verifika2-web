@@ -78,6 +78,11 @@ export async function ensureAlertsSchema(pool) {
 export function createAlerts(pool) {
   async function enTransaccion(tarea) {
     const client = await pool.connect();
+    // Mientras la conexión está prestada, el pool no atiende sus errores: si PostgreSQL la
+    // corta a medias, Node pararía el hub. La consulta en curso ya falla por su cuenta.
+    let cortada = null;
+    const alCortarse = (error) => { cortada = error; };
+    client.on("error", alCortarse);
     try {
       await client.query("begin");
       const resultado = await tarea(client);
@@ -87,7 +92,9 @@ export function createAlerts(pool) {
       await client.query("rollback").catch(() => {});
       throw error;
     } finally {
-      client.release();
+      // Una conexión rota se descarta y no vuelve al pool.
+      client.release(cortada || undefined);
+      client.off("error", alCortarse);
     }
   }
 

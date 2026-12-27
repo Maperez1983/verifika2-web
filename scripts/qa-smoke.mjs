@@ -915,6 +915,23 @@ async function recorridoPropietario(ctx) {
   assert(captured.leads.some((lead) => lead?.persona === "propietario" && String(lead?.note || "").includes("Solicitud: Publicar inmueble")), "publish POST should create owner lead");
   assert(captured.leads.some((lead) => lead?.persona === "propietario" && lead?.privacy_version === publishPrivacy && String(lead?.note || "").includes(`Privacidad: aceptada (${publishPrivacy})`)), "publish POST should store which privacy notice version the owner accepted");
 
+  // El chat recogía nombre, teléfono y email sin aviso de privacidad ni casilla.
+  const chatLead = { persona: "propietario", intent: "contacto", name: "Chat QA", contact: "600333444", phone: "600333444", note: "Motivo: contacto", consent: true, privacy_version: publishPrivacy };
+  const postChat = (cambio) => fetch(`${baseUrl}/api/leads`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...chatLead, ...cambio }) });
+  const leadsDelChat = () => captured.leads.filter((lead) => lead?.contact === "600333444");
+  for (const [cambio, status, error] of [
+    [{ consent: undefined }, 400, "missing_consent"],
+    [{ consent: "1" }, 400, "missing_consent"],
+    [{ privacy_version: undefined }, 409, "privacy_outdated"],
+    [{ privacy_version: "version-antigua" }, 409, "privacy_outdated"],
+  ]) {
+    const res = await postChat(cambio);
+    assert(res.status === status && (await res.json()).error === error, `chat lead ${JSON.stringify(cambio)} should answer ${status} ${error}`);
+  }
+  assert(leadsDelChat().length === 0, "chat lead without valid consent must not reach the lead-hub");
+  assert((await postChat({})).status === 200, "chat lead with consent should be accepted");
+  assert(leadsDelChat().length === 1 && leadsDelChat()[0].privacy_version === publishPrivacy && leadsDelChat()[0].note.includes(`Privacidad: aceptada (${publishPrivacy})`), "chat lead should store which privacy notice version was accepted");
+
   // El portal del propietario es el del CRM: el antiguo de aquí queda apagado y sus
   // enlaces viejos acaban en la página que lo explica.
   const ownerAuth = await postForm(baseUrl, "/api/owner-auth", { code: "V2-QA-2026", next: "/owner" });

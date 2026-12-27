@@ -26,8 +26,11 @@ export default function PrivacidadPage() {
       <Section title="Qué datos tratamos y para qué">
         <ul className="grid gap-2 pl-5 list-disc">
           <li>
-            <strong>Solicitudes de información o de visita</strong>: nombre, correo, teléfono, mensaje y el inmueble que
-            te interesa. Sirven para responderte, organizar la visita y hacer el seguimiento de tu interés.
+            <strong>Solicitudes de información, de visita o de oferta</strong>, también las que envías con el formulario del chat: nombre,
+            correo, teléfono, mensaje, el inmueble que te interesa, la página desde la que escribes y, si nos los indicas,
+            la prioridad, el horario y el presupuesto o importe. Sirven para responderte, organizar la visita, tramitar tu
+            oferta y hacer el seguimiento de tu interés. En las que envías desde la ficha tratamos también tu dirección IP,
+            para limitar los envíos abusivos.
           </li>
           <li>
             <strong>Área de comprador</strong>: tus datos de acceso y las solicitudes que has hecho, para que puedas

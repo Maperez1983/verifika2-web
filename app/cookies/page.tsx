@@ -15,7 +15,7 @@ const rows = [
   ["Visto de cada anuncio", "Almacenamiento local", "Contar una sola visita por anuncio y navegador", "Hasta que lo borres"],
   ["Tus guardados", "Almacenamiento local", "Recordar los inmuebles que guardas (título, zona, precio y fecha en que los guardaste), los que descartas y la fecha de tu última visita, para enseñarte los cambios cuando vuelvas. No sale de tu navegador salvo que envíes tu lista (el enlace lleva los identificadores de esos inmuebles) o que pidas que te avisemos si bajan de precio", "Hasta que lo borres"],
   ["Tu mejor resultado", "Almacenamiento local", "Recordar tu mejor puntuación en «¿Cuánto cuesta?». No sale de tu navegador", "Hasta que lo borres"],
-  ["Conversación del asistente", "Almacenamiento local", "Conservar la conversación del asistente de la ficha", "Hasta que lo borres"],
+  ["Conversación del asistente", "Almacenamiento local", "Conservar la conversación del asistente, que puede incluir el nombre, el teléfono o correo y el código de comprador que aparezcan en ella", "Hasta que lo borres"],
 ];
 
 export default function CookiesPage() {

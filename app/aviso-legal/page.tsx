@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 
 export default function AvisoLegalPage() {
   return (
-    <LegalPage title="Aviso legal">
+    <LegalPage title="Aviso legal" actualizado="23 de diciembre de 2026">
       <Section title="Titular del sitio web">
         <p>
           En cumplimiento del artículo 10 de la Ley 34/2002, de servicios de la sociedad de la información y de
