@@ -7,6 +7,7 @@ import { legacyContact, normalizeContact } from "./contacts.js";
 import { requireHubToken } from "./auth.js";
 import { avisoDeSolicitud } from "./slack-aviso.js";
 import { capturaErroresAsync, codigoDeError, respondeErrores } from "./async-routes.js";
+import { archivaAccesosAntiguos } from "./buyer-access.js";
 import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeEmail, normalizeSeen } from "./alerts.js";
 
 const { Pool } = pg;
@@ -230,6 +231,8 @@ async function ensureSchema() {
   await pool.query(
     "create index if not exists buyers_contact_idx on public.buyers(contact);",
   );
+  const archivados = await archivaAccesosAntiguos(pool);
+  if (archivados) console.log(`[lead-hub] accesos antiguos archivados: ${archivados}`);
 
   await pool.query(`
     create table if not exists public.milestones (
@@ -605,7 +608,8 @@ app.post("/v1/buyers/create_code", async (req, res) => {
 });
 
 // Acceso de quien pide información con su correo. El código solo se devuelve al crear el
-// acceso, para que el portal lo envíe a ese correo; si ya tenía acceso, no cambia nada.
+// acceso, para que el portal lo envíe a ese correo; si ya tenía acceso, no cambia nada, y si estaba
+// archivado, vuelve a estar activo con un código nuevo.
 app.post("/v1/buyers/access", async (req, res) => {
   if (!BUYER_CODE_SALT) {
     res.status(500).json({ ok: false, error: "buyer_code_salt_missing" });
@@ -619,7 +623,9 @@ app.post("/v1/buyers/access", async (req, res) => {
 
   const code = generateBuyerCode();
   const created = await pool.query(
-    "insert into public.buyers(name, contact, code_hash) values ($1,$2,$3) on conflict (contact) do nothing returning id;",
+    `insert into public.buyers(name, contact, code_hash) values ($1,$2,$3)
+     on conflict (contact) do update set code_hash=$3, status='active', updated_at=now() where public.buyers.status='archived'
+     returning id;`,
     [normalize(req.body.name) || null, email, hashBuyerCode(code)],
   );
   res.status(200).json(created.rows[0] ? { ok: true, code } : { ok: true });
@@ -634,7 +640,7 @@ app.post("/v1/buyers/access/discard", async (req, res) => {
     res.status(400).json({ ok: false, error: "missing_fields" });
     return;
   }
-  const removed = await pool.query("delete from public.buyers where contact=$1 and code_hash=$2 returning id;", [email, codeHash]);
+  const removed = await pool.query("update public.buyers set status='archived', updated_at=now() where contact=$1 and code_hash=$2 returning id;", [email, codeHash]);
   res.status(200).json({ ok: removed.rowCount > 0 });
 });
 
