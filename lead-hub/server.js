@@ -5,6 +5,7 @@ import pg from "pg";
 import { buildOperationalSnapshot, createContactOutbox, createPostgresContactOutboxStore, isOutboxReady, normalizeExternalEventId, parseBoundedNumber } from "./crm-contact-outbox.js";
 import { legacyContact, normalizeContact } from "./contacts.js";
 import { requireHubToken } from "./auth.js";
+import { capturaErroresAsync, codigoDeError, respondeErrores } from "./async-routes.js";
 import { createAlerts, ensureAlertsSchema, normalizeAlert, normalizeSeen } from "./alerts.js";
 
 const { Pool } = pg;
@@ -12,6 +13,7 @@ const { Pool } = pg;
 const app = express();
 app.disable("x-powered-by");
 app.use(express.json({ limit: "512kb" }));
+capturaErroresAsync(app);
 
 const PORT = Number(process.env.PORT || 10000);
 const DATABASE_URL = process.env.DATABASE_URL || "";
@@ -43,6 +45,10 @@ const pool = new Pool({
   connectionString: DATABASE_URL || undefined,
   ssl: DATABASE_URL && DATABASE_SSL_MODE !== "disable" ? { rejectUnauthorized: false } : false,
 });
+
+// Si PostgreSQL corta una conexión inactiva (un reinicio suyo), el pool abre otra. Sin este
+// aviso, Node lo toma por un error sin atender y para el hub.
+pool.on("error", (error) => console.error("[lead-hub] idle database connection lost", codigoDeError(error)));
 
 const contactOutbox = createContactOutbox({
   store: createPostgresContactOutboxStore(pool),
@@ -1609,7 +1615,7 @@ app.post("/v1/signatures", async (req, res) => {
     );
   } catch (error) {
     // eslint-disable-next-line no-console
-    console.warn("[lead-hub] Slack notify failed:", error);
+    console.warn("[lead-hub] Slack notify failed", codigoDeError(error));
   }
 
   res.status(200).json({ ok: true, signature: inserted.rows[0] });
@@ -1856,6 +1862,8 @@ app.post("/v1/leads", async (req, res) => {
   // eslint-disable-next-line no-console
   console.log(`[lead-hub] lead saved id=${leadRow.id}`);
 });
+
+app.use(respondeErrores);
 
 ensureSchema()
   .then(async () => {
