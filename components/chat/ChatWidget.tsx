@@ -108,8 +108,15 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   const [leadNote, setLeadNote] = useState("");
   const [leadConsent, setLeadConsent] = useState(false);
   const [sendingLead, setSendingLead] = useState(false);
+  const [leadError, setLeadError] = useState("");
 
   const scrollRef = useRef<HTMLDivElement | null>(null);
+  const errorRef = useRef<HTMLParagraphElement | null>(null);
+
+  // El aviso sale junto al botón; en el móvil podía quedar fuera de la vista.
+  useEffect(() => {
+    if (leadError) errorRef.current?.scrollIntoView({ block: "center" });
+  }, [leadError]);
 
   useEffect(() => {
     try {
@@ -133,6 +140,8 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     const fresh = [{ id: uid(), role: "bot" as const, text: botIntro(listing) }];
     setMessages(fresh);
     setLeadIntent(null);
+    setLeadConsent(false);
+    setLeadError("");
     setDraft("");
   };
 
@@ -241,6 +250,9 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   };
 
   const startLead = (intent: LeadIntent) => {
+    // Cada solicitud se acepta por separado.
+    setLeadConsent(false);
+    setLeadError("");
     setLeadIntent(intent);
     push("user", intentLabel(intent));
     if (intent === "visita") {
@@ -293,6 +305,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
   const submitLead = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     if (sendingLead || !leadConsent) return;
+    setLeadError("");
     const intent = leadIntent || "contacto";
     const safeName = leadName.trim();
     const safePhone = leadPhone.trim();
@@ -304,11 +317,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     const contact = safePhone || safeEmail;
 
     if (!contact) {
-      push("bot", "Necesito teléfono o email para registrar la solicitud.");
+      setLeadError("Necesito teléfono o email para registrar la solicitud.");
       return;
     }
     if ((intent === "visita" || intent === "oferta") && !safePhone) {
-      push("bot", "Para visita u oferta necesito teléfono para que el equipo pueda priorizar la respuesta.");
+      setLeadError("Para visita u oferta necesito teléfono para que el equipo pueda priorizar la respuesta.");
       return;
     }
 
@@ -348,14 +361,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
         }),
       });
       if (res.status === 409) {
-        push("bot", "Hemos actualizado la política de privacidad. Recarga la página y acéptala de nuevo para enviar la solicitud.");
+        setLeadError("No hemos enviado tu solicitud porque la política de privacidad ha cambiado. Copia lo que hayas escrito, recarga la página y revísala antes de volver a enviarla.");
         return;
       }
       if (!res.ok) {
-        push(
-          "bot",
-          "Ahora mismo no he podido registrar la solicitud. Inténtalo de nuevo en unos minutos.",
-        );
+        setLeadError("Ahora mismo no he podido registrar la solicitud. Inténtalo de nuevo en unos minutos.");
         return;
       }
       const data = await res.json().catch(() => null);
@@ -367,10 +377,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
         );
       }
     } catch {
-      push(
-        "bot",
-        "Ahora mismo no he podido registrar la solicitud. Inténtalo de nuevo en unos minutos.",
-      );
+      setLeadError("Ahora mismo no he podido registrar la solicitud. Inténtalo de nuevo en unos minutos.");
       return;
     } finally {
       setSendingLead(false);
@@ -382,7 +389,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
     );
     push(
       "bot",
-      "Listo. La solicitud queda registrada con el inmueble y el contexto comercial. Te contactarán lo antes posible.",
+      "Listo. Hemos registrado tu solicitud. Te contactaremos con los datos que nos has dejado.",
     );
     setLeadIntent(null);
     clearLeadFields();
@@ -540,10 +547,13 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                         value={leadName}
                         onChange={(e) => setLeadName(e.target.value)}
                         placeholder="Nombre"
+                        aria-label="Nombre"
+                        autoComplete="name"
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       />
                       <select
                         value={leadUrgency}
+                        aria-label="Prioridad"
                         onChange={(e) => setLeadUrgency(e.target.value)}
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       >
@@ -557,13 +567,20 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                       <input
                         value={leadPhone}
                         onChange={(e) => setLeadPhone(e.target.value)}
+                        type="tel"
+                        inputMode="tel"
+                        autoComplete="tel"
                         placeholder="Teléfono"
+                        aria-label="Teléfono"
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       />
                       <input
                         value={leadEmail}
                         onChange={(e) => setLeadEmail(e.target.value)}
+                        type="email"
+                        autoComplete="email"
                         placeholder="Email"
+                        aria-label="Email"
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       />
                     </div>
@@ -572,12 +589,14 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                         value={leadSchedule}
                         onChange={(e) => setLeadSchedule(e.target.value)}
                         placeholder="Horario preferido"
+                        aria-label="Horario preferido"
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       />
                       <input
                         value={leadBudget}
                         onChange={(e) => setLeadBudget(e.target.value)}
                         placeholder={leadIntent === "oferta" ? "Importe oferta" : "Presupuesto"}
+                        aria-label={leadIntent === "oferta" ? "Importe oferta" : "Presupuesto"}
                         className="w-full rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                       />
                     </div>
@@ -586,6 +605,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                       onChange={(e) => setLeadNote(e.target.value)}
                       rows={3}
                       placeholder="Mensaje o condiciones"
+                      aria-label="Mensaje o condiciones"
                       className="w-full resize-y rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 py-3 text-sm outline-none focus:border-slate-400"
                     />
                     <label className="flex items-start gap-3 rounded-2xl bg-[color:var(--surface-2)] px-4 py-3 text-sm leading-6 text-slate-700">
@@ -606,6 +626,11 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                         esta solicitud y contactarme.
                       </span>
                     </label>
+                    {leadError ? (
+                      <p ref={errorRef} role="alert" className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+                        {leadError}
+                      </p>
+                    ) : null}
                     <button
                       type="submit"
                       disabled={sendingLead}
@@ -614,7 +639,10 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                       {sendingLead ? "Enviando..." : "Enviar solicitud"}
                     </button>
                     <p className="text-xs leading-5 text-slate-600">
-                      La solicitud se registra con página, inmueble y contexto para priorizar la respuesta comercial.
+                      Guardamos también la página desde la que escribes{listing ? " y el inmueble" : ""}.
+                      {persona === "comprador"
+                        ? " Con tu primera solicitud se crea tu área de comprador y te damos aquí el código para entrar."
+                        : ""}
                     </p>
                   </form>
                 </div>
@@ -631,7 +659,7 @@ export default function ChatWidget({ listing, defaultPersona, scope }: Props) {
                   if (e.key === "Enter") handleSend();
                 }}
                 placeholder="Escribe aquí..."
-                className="h-11 flex-1 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
+                className="h-11 min-w-0 flex-1 rounded-2xl border border-[color:var(--border)] bg-[color:var(--surface)] px-4 text-sm outline-none focus:border-slate-400"
               />
               <button
                 type="button"
